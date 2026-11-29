@@ -4,15 +4,21 @@ import { getLineCredentials } from "@/lib/line-config";
 import { findCustomerByLine } from "@/lib/customers-store";
 import { sendTelegram, sendTelegramPhoto } from "@/lib/telegram";
 import { shouldNotifyUnanswered } from "@/lib/chat-watch-store";
+import { getSiteConfig } from "@/lib/config-store";
+import { aiChatReady, aiChatSettings, chatForTelegram, draftAiChatReply, replyLineText } from "@/lib/ai-chat";
 import { withResolvedTenant } from "@/lib/tenant-context";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+// AI ตอบแชทใช้เวลาหลายวินาที
+export const maxDuration = 30;
 
 /**
  * LINE Messaging API webhook
  * - มีคนเพิ่มเพื่อน LINE OA → ส่งแจ้งเตือนเข้า Telegram แอดมินทันที
- * - ลูกค้าตอบแชท → แจ้งเตือนเฉพาะตอนทักซ้ำหลังเงียบไปเกิน 10 นาที
+ * - ลูกค้าพิมพ์ข้อความ + ร้านเปิด AI ตอบแชทไว้ (ตั้งค่า › AI ตอบแชท · ค่าเริ่มต้นปิด) → AI ตอบกลับเป็นข้อความธรรมดา
+ *   ไม่แน่ใจ/ลูกค้าขอคน → แจ้ง Telegram
+ * - ลูกค้าตอบแชท (AI ไม่ได้ตอบ) → แจ้งเตือนเฉพาะตอนทักซ้ำหลังเงียบไปเกิน 10 นาที
  *   (ระบบไม่รู้ว่าพนักงานตอบผ่านแอป LINE OA ไปแล้วหรือยัง — ใช้ "ทักซ้ำหลังเงียบนาน"
  *   เป็นสัญญาณแทนว่าน่าจะยังไม่มีคนตอบ)
  *
@@ -26,6 +32,7 @@ export const dynamic = "force-dynamic";
 type LineMessage = { type: string; text?: string };
 type LineEvent = {
   type: string;
+  replyToken?: string;
   source?: { type?: string; userId?: string };
   message?: LineMessage;
 };
@@ -82,6 +89,40 @@ async function lineProfile(userId: string, token: string) {
   }
 }
 
+/**
+ * AI ตอบแชท — คืน true ถ้าตอบลูกค้าไปแล้ว (ไม่ต้องแจ้ง "ลูกค้ารอเกิน 10 นาที")
+ * ปิดอยู่ / หยุดชั่วคราวหลังส่งต่อพนักงาน / AI พัง → false ให้ไหลไปทางเดิม
+ */
+let lastAiErrorAlert = 0;
+
+async function tryAiReply(userId: string, text: string, replyToken: string, token: string) {
+  if (!token || !aiChatReady()) return false;
+  const config = await getSiteConfig();
+  if (!aiChatSettings(config, false).enabled) return false;
+  const customer = await findCustomerByLine(userId).catch(() => null);
+  const result = await draftAiChatReply({ config, userId, text, customer });
+  if (result.kind === "error") {
+    // แจ้งไม่เกินชั่วโมงละครั้ง (เช่น เครดิต OpenAI หมด จะได้ไม่เด้งทุกข้อความ)
+    if (Date.now() - lastAiErrorAlert < 60 * 60 * 1000) return false;
+    lastAiErrorAlert = Date.now();
+    await sendTelegram(`⚠️ AI ตอบแชทไม่ได้ — ให้พนักงานตอบแทน\n${result.error.slice(0, 200)}`).catch(() => null);
+    return false;
+  }
+  if (result.kind !== "reply") return false;
+  const sent = await replyLineText(replyToken, result.text, token);
+  if (!sent) return false;
+  const who = customer?.name || customer?.lineDisplayName || "ลูกค้า (ยังไม่ลงทะเบียน)";
+  if (result.handoff) {
+    const s = aiChatSettings(config, false);
+    await sendTelegram(
+      `🙋 ลูกค้ารอพนักงานตอบ (AI ส่งต่อให้)\n\n👤 ${who}\n${chatForTelegram(result.history)}\n\n👉 เปิดแอป LINE Official Account เพื่อตอบกลับ · AI จะเงียบกับลูกค้าคนนี้ ${s.pauseHours} ชม.`
+    ).catch(() => null);
+  } else if (aiChatSettings(config, false).notifyEachReply) {
+    await sendTelegram(`🤖 AI ตอบแชท\n👤 ${who}\n${chatForTelegram(result.history, 2)}`).catch(() => null);
+  }
+  return true;
+}
+
 /** ให้กด Verify / เช็คสถานะได้ */
 export async function GET() {
   return NextResponse.json({ ok: true, endpoint: "line-webhook" });
@@ -120,6 +161,11 @@ async function postHandler(req: NextRequest) {
         if (ev.type === "message") {
           const userId = ev.source?.userId || "";
           if (!userId) return;
+          // ตอบเฉพาะแชท 1:1 ที่เป็นข้อความ (รูป/สติกเกอร์/กลุ่ม → ให้พนักงานดูเหมือนเดิม)
+          if (ev.source?.type === "user" && ev.message?.type === "text" && ev.message.text?.trim() && ev.replyToken) {
+            const handled = await tryAiReply(userId, ev.message.text, ev.replyToken, token);
+            if (handled) return;
+          }
           const notify = await shouldNotifyUnanswered(userId);
           if (!notify) return;
           const customer = await findCustomerByLine(userId).catch(() => null);

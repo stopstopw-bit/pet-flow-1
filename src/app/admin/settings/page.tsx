@@ -46,6 +46,7 @@ import {
   type SpeciesDef,
 } from "@/lib/pet-kind";
 import { NumInput } from "@/components/NumInput";
+import { AI_CHAT_FACTS_DEFAULT, AI_CHAT_FACTS_EXAMPLE } from "@/lib/ai-chat-defaults";
 import { consentTextFor } from "@/lib/messages";
 import { RoomSeasonsEditor } from "@/components/RoomSeasonsEditor";
 import { HomeServiceSettings } from "@/components/HomeServiceSettings";
@@ -82,6 +83,7 @@ type Tab =
   | "linePromos"
   | "messages"
   | "automation"
+  | "aiChat"
   | "lists"
   | "billing"
   | "rooms"
@@ -143,6 +145,7 @@ const TAB_GROUPS: { title: string; items: { id: Tab; icon: string; hint?: string
     items: [
       { id: "messages", icon: "message" },
       { id: "automation", icon: "clock" },
+      { id: "aiChat", icon: "message", hint: "ให้ ChatGPT ช่วยตอบแชท LINE ลูกค้า" },
     ],
   },
   { title: "System", items: [{ id: "advanced", icon: "download", hint: "ดาวน์โหลดข้อมูลร้านเก็บไว้" }] },
@@ -156,6 +159,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "linePromos", label: "โปรลดเฉพาะรายการ" },
   { id: "messages", label: "ข้อความ" },
   { id: "automation", label: "อัตโนมัติ" },
+  { id: "aiChat", label: "AI ตอบแชท" },
   { id: "lists", label: "รายการ" },
   { id: "billing", label: "คิดเงิน" },
   { id: "rooms", label: "ห้อง" },
@@ -356,6 +360,9 @@ export default function SettingsPage() {
       )}
       {tab === "automation" && (
         <AutomationTab config={config} saving={saving} onSave={save} />
+      )}
+      {tab === "aiChat" && (
+        <AiChatTab config={config} saving={saving} onSave={save} />
       )}
       {tab === "lists" && (
         <ListsTab config={config} saving={saving} onSave={save} />
@@ -4567,6 +4574,178 @@ function ListsTab({
 
         </>
       )}
+
+      <SaveBtn saving={saving} />
+    </form>
+  );
+}
+
+/** AI ตอบแชท LINE (ChatGPT) — เปิด/ปิด, ตอบตลอดหรือนอกเวลา, ข้อมูลร้านที่ให้ AI ใช้, ลองถาม */
+function AiChatTab({
+  config,
+  saving,
+  onSave,
+}: {
+  config: SiteConfig;
+  saving: boolean;
+  onSave: (p: Partial<SiteConfig>) => void;
+}) {
+  const init = () => {
+    const c = config.aiChat || {};
+    return {
+      enabled: c.enabled ?? false,
+      mode: c.mode === "afterHours" ? ("afterHours" as const) : ("always" as const),
+      facts: c.facts?.trim() || AI_CHAT_FACTS_DEFAULT,
+      pauseHours: c.pauseHours ?? 3,
+      notifyEachReply: !!c.notifyEachReply,
+      openTime: c.openTime || "09:00",
+      closeTime: c.closeTime || "19:00",
+    };
+  };
+  const [form, setForm] = useState(init);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => setForm(init()), [config.aiChat]);
+  const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
+
+  const [ready, setReady] = useState<boolean | null>(null);
+  useEffect(() => {
+    adminJson<{ ready: boolean }>("/api/ai-chat").then((r) => setReady(r.ok ? r.data.ready : null));
+  }, []);
+
+  const [chat, setChat] = useState<{ role: "customer" | "shop"; text: string; handoff?: boolean }[]>([]);
+  const [ask, setAsk] = useState("");
+  const [asking, setAsking] = useState(false);
+  const [askErr, setAskErr] = useState("");
+  const send = async () => {
+    const text = ask.trim();
+    if (!text || asking) return;
+    setAsking(true);
+    setAskErr("");
+    const r = await adminJson<{ reply: string; handoff: boolean }>("/api/ai-chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, history: chat, aiChat: { facts: form.facts } }),
+    });
+    setAsking(false);
+    if (!r.ok) return setAskErr(r.error);
+    setChat((c) => [...c, { role: "customer", text }, { role: "shop", text: r.data.reply, handoff: r.data.handoff }]);
+    setAsk("");
+  };
+
+  return (
+    <form
+      className="space-y-3 rounded-petflow bg-card p-4 shadow-petflow-sm"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSave({
+          aiChat: {
+            ...form,
+            facts: form.facts.trim() === AI_CHAT_FACTS_DEFAULT ? "" : form.facts.trim(),
+            pauseHours: Math.max(0.5, Number(form.pauseHours) || 3),
+          },
+        });
+      }}
+    >
+      <p className="text-[11px] text-brown-soft">
+        ลูกค้าพิมพ์มาในแชท LINE → ChatGPT ตอบเป็นข้อความธรรมดาให้ทันที โดยตอบจากข้อมูลร้านด้านล่างเท่านั้น
+        ไม่แน่ใจ / ลูกค้าขอคุยกับพนักงาน / จะจองจริง → แจ้งเข้า Telegram ให้พนักงานตอบต่อ (ค่าเริ่มต้นปิด)
+        <br />
+        การส่งอัตโนมัติอื่น ๆ (เตือนนัด บิล ฯลฯ) ยังเป็นการ์ดเหมือนเดิม
+      </p>
+
+      {ready === false && (
+        <p className="rounded-petflow-sm bg-paper p-3 text-[11px] font-bold text-red-700">
+          ยังไม่ได้ใส่คีย์ ChatGPT — ใส่ OPENAI_API_KEY ใน Vercel (Settings › Environment Variables) แล้ว Redeploy ก่อน AI ถึงจะเริ่มตอบ
+        </p>
+      )}
+
+      <div className="rounded-petflow-sm border border-petflow-line p-3">
+        <Toggle label="ให้ AI ตอบแชทลูกค้า" checked={form.enabled} onChange={(v) => set({ enabled: v })} />
+        {form.enabled && (
+          <div className="mt-2 space-y-2">
+            <label className="block text-xs font-bold text-brown-soft">
+              ตอบเมื่อไหร่
+              <select
+                value={form.mode}
+                onChange={(e) => set({ mode: e.target.value === "afterHours" ? "afterHours" : "always" })}
+                className="mt-1 w-full rounded-petflow-sm border border-petflow-line bg-paper px-3 py-2.5 text-sm"
+              >
+                <option value="always">ตอบตลอดเวลา</option>
+                <option value="afterHours">เฉพาะนอกเวลาร้าน + วันหยุด</option>
+              </select>
+            </label>
+            {form.mode === "afterHours" && (
+              <div className="grid grid-cols-2 gap-2">
+                <Field label="ร้านเปิด" type="time" value={form.openTime} onChange={(v) => set({ openTime: v })} />
+                <Field label="ร้านปิด" type="time" value={form.closeTime} onChange={(v) => set({ closeTime: v })} />
+              </div>
+            )}
+            <Field
+              label="ส่งต่อพนักงานแล้ว ให้ AI เงียบกับลูกค้าคนนั้นกี่ชั่วโมง"
+              type="number"
+              value={String(form.pauseHours)}
+              onChange={(v) => set({ pauseHours: Number(v) || 0 })}
+            />
+            <Toggle
+              label="แจ้ง Telegram ทุกครั้งที่ AI ตอบ"
+              checked={form.notifyEachReply}
+              onChange={(v) => set({ notifyEachReply: v })}
+            />
+          </div>
+        )}
+      </div>
+
+      <TextAreaField
+        label="ข้อมูลร้านที่ให้ AI ใช้ตอบ"
+        rows={10}
+        value={form.facts}
+        onChange={(v) => set({ facts: v })}
+        placeholder={AI_CHAT_FACTS_EXAMPLE}
+        hint="บรรทัดละ 1 เรื่อง · AI ตอบได้เฉพาะเรื่องที่อยู่ตรงนี้ (+ ห้องพักและราคาอาบน้ำจากหน้าตั้งค่า) เรื่องอื่นจะส่งต่อพนักงาน"
+      />
+
+      <div className="space-y-2 rounded-petflow-sm border border-petflow-line p-3">
+        <p className="text-xs font-bold text-brown">ลองถามเหมือนเป็นลูกค้า (ไม่ส่งหาใคร)</p>
+        {chat.map((m, i) => (
+          <div
+            key={i}
+            className={`whitespace-pre-wrap rounded-petflow-sm px-3 py-2 text-sm ${
+              m.role === "customer" ? "ml-8 bg-paper" : "mr-8 bg-sage/20"
+            }`}
+          >
+            {m.text}
+            {m.handoff && <span className="mt-1 block text-[10px] font-bold text-brown-soft">→ ส่งต่อพนักงานทาง Telegram</span>}
+          </div>
+        ))}
+        <div className="flex gap-2">
+          <input
+            value={ask}
+            onChange={(e) => setAsk(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                send();
+              }
+            }}
+            placeholder="เช่น ฝากน้อง 3 คืนเท่าไหร่คะ"
+            className="min-w-0 flex-1 rounded-petflow-sm border border-petflow-line bg-paper px-3 py-2.5 text-sm"
+          />
+          <button
+            type="button"
+            onClick={send}
+            disabled={asking}
+            className="shrink-0 rounded-full bg-petflow-chocolate px-4 text-sm font-bold text-card disabled:opacity-50"
+          >
+            {asking ? "…" : "ถาม"}
+          </button>
+        </div>
+        {askErr && <p className="text-[11px] font-bold text-red-700">{askErr}</p>}
+        {chat.length > 0 && (
+          <button type="button" onClick={() => setChat([])} className="text-[11px] text-brown-soft underline">
+            เริ่มใหม่
+          </button>
+        )}
+      </div>
 
       <SaveBtn saving={saving} />
     </form>
