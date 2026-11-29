@@ -234,6 +234,8 @@ export type SiteConfig = {
   referral?: { amount?: number; expiresInDays?: number };
   /** ค่าระบบที่ร้านปรับเองได้ (ตั้งค่า › ค่าระบบ) — ไม่ตั้ง = ใช้ค่าเริ่มต้น ดู src/lib/shop-rules.ts */
   rules?: ShopRules;
+  /** AI ตอบแชท LINE ลูกค้า (ChatGPT) — ดู src/lib/ai-chat.ts · ไม่มีค่า = ปิด */
+  aiChat?: import("./ai-chat-defaults").AiChatConfig;
   crm: CrmConfig;
   messages: MessagesConfig;
   automation: AutomationConfig;
