@@ -1498,18 +1498,32 @@ export function BookingCalendar() {
                 </label>
                 <label className="min-w-0 text-xs font-bold text-brown-soft">
                   เวลา
-                  <select
+                  {/* กรอกเวลาเองได้ทุกนาที (ไม่ต้องอยู่ในรอบ) — ปุ่มรอบเวลาด้านล่างไว้กดเร็ว */}
+                  <input
+                    type="time"
+                    step={300}
                     value={moving.time}
                     onChange={(e) => setMoving({ ...moving, time: e.target.value })}
                     className="mt-1 min-h-[44px] w-full rounded-petflow-sm border border-petflow-line bg-paper px-3 py-2 text-sm text-brown"
-                  >
-                    {Array.from(new Set([moving.time, ...groomSlots].filter(Boolean))).map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </label>
+                {groomSlots.length > 0 && (
+                  <div className="col-span-full flex flex-wrap gap-1.5">
+                    {groomSlots.map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => setMoving({ ...moving, time: t })}
+                        aria-pressed={moving.time === t}
+                        className={`min-h-[36px] rounded-full px-3 text-xs font-bold ${
+                          moving.time === t ? "bg-latte-deep text-card" : "bg-paper text-brown-soft"
+                        }`}
+                      >
+                        {t}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <div className="col-span-full">
                   <GroomClashNote clashes={moveClashes} />
                 </div>
