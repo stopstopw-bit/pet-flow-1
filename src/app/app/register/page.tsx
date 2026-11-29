@@ -419,7 +419,6 @@ export default function RegisterPage() {
         body: JSON.stringify({
           lineUserId: profile.lineUserId,
           // ร้านเปิดการ์ดอังกฤษ = จำภาษาที่ลูกค้าเลือก (ปิด = ไม่ส่ง ไม่แตะค่าเดิม)
-          language: config.automation?.englishCards === true ? locale : undefined,
           name: contact.name,
           phone: contact.phone,
           address: contact.address,
@@ -529,7 +528,7 @@ export default function RegisterPage() {
         showLang={false}
       />
 
-      {/* ร้านเปิดการ์ด LINE ภาษาอังกฤษ — ถามภาษาก่อนเลย เลือกแล้วฟอร์มเปลี่ยนภาษาทันที และร้านจำไว้ส่งการ์ดภาษานี้ */}
+      {/* ร้านเปิดการ์ด LINE ภาษาอังกฤษ — ถามภาษาก่อนเลย เลือกแล้วฟอร์มเปลี่ยนภาษาทันที (ไม่เปลี่ยนภาษาการ์ด LINE — ร้านตั้งในหน้าลูกค้า) */}
       <LanguagePicker className="mb-4" />
 
       {fromLink && referralOn && (

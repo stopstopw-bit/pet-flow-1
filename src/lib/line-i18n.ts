@@ -47,19 +47,13 @@ export async function customerLangFor(lineUserId: string): Promise<CardLang> {
   }
 }
 
-/** ภาษาที่จะใช้ส่งหาคนนี้: แอดมินเลือก (และจำไว้) > ภาษาลูกค้า · ร้านปิดสวิตช์ = ไทย */
+/**
+ * ภาษาที่จะใช้ส่งหาคนนี้: แอดมินเลือกตอนส่ง (ครั้งนี้ครั้งเดียว) > ภาษาที่ร้านตั้งในหน้าลูกค้า > ไทย · ร้านปิดสวิตช์ = ไทย
+ * ไม่จำภาษาจากป๊อปอัปพรีวิวแล้ว — ร้านตั้งอังกฤษในหน้าลูกค้าเท่านั้น (เจ้าของสั่ง 2026-11-29)
+ */
 export async function resolveCardLang(lineUserId: string): Promise<CardLang> {
   if (!(await englishCardsEnabled())) return "th";
-  const forced = await cardLangOverride();
-  if (!forced) return customerLangFor(lineUserId);
-  try {
-    const { findCustomerByLine, updateCustomer } = await import("./customers-store");
-    const c = await findCustomerByLine(lineUserId);
-    if (c && (c.language || "th") !== forced) await updateCustomer(c.id, { language: forced });
-  } catch {
-    // จำไม่สำเร็จไม่เป็นไร — ส่งการ์ดต่อได้
-  }
-  return forced;
+  return (await cardLangOverride()) ?? customerLangFor(lineUserId);
 }
 
 /** แบ่งผู้รับตามภาษา (ส่งกลุ่ม) — แอดมินเลือกภาษาไว้ = ทุกคนภาษานั้น (ไม่จำ) */

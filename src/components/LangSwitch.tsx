@@ -1,9 +1,7 @@
 "use client";
 
 import { useLocale } from "./LocaleProvider";
-import { useLiff } from "./LiffProvider";
 import { useConfig } from "./ConfigProvider";
-import { customerFetch } from "@/lib/customer-fetch";
 import { t } from "@/lib/i18n";
 import type { Locale } from "@/lib/business";
 
@@ -18,32 +16,21 @@ export function useEnglishCards() {
 }
 
 /**
- * เปลี่ยนภาษา + (ร้านเปิดการ์ดอังกฤษ) ลูกค้าที่สมัครแล้ว จำภาษาไว้ที่ร้าน การ์ด LINE ต่อจากนี้ส่งภาษานี้
- * saveEnglish=false (ปุ่มเล็กมุมจอ): กดเป็นอังกฤษ = เปลี่ยนแค่หน้าจอ ไม่เปลี่ยนการ์ด LINE
- *   กันลูกค้าคนไทยกดเล่น/กดพลาดแล้วการ์ดกลายเป็นอังกฤษไปตลอด · กดกลับเป็นไทย = จำไทยไว้เสมอ
- * การ์ดอังกฤษตั้งได้จากคำถามภาษาตอนสมัคร (LanguagePicker) หรือร้านตั้งให้ในหน้าลูกค้าเท่านั้น
+ * เปลี่ยนภาษาหน้าจอเท่านั้น — ไม่เปลี่ยนภาษาการ์ด LINE
+ * การ์ด LINE เป็นไทยเสมอ ร้านตั้งอังกฤษให้เองในหน้าลูกค้า (เจ้าของสั่ง 2026-11-29)
  */
-function useChooseLang(saveEnglish = true) {
+function useChooseLang() {
   const { locale, setLocale } = useLocale();
-  const { profile, customer } = useLiff();
   const remember = useEnglishCards();
   const choose = (next: Locale) => {
-    if (next === locale) return;
-    setLocale(next);
-    if (remember && customer && profile?.lineUserId && (saveEnglish || next === "th")) {
-      void customerFetch("/api/customers/self", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ lineUserId: profile.lineUserId, language: next }),
-      }).catch(() => {});
-    }
+    if (next !== locale) setLocale(next);
   };
   return { locale, choose, remember };
 }
 
 /** ปุ่มเล็กมุมจอ — กดสลับไทย/อังกฤษ (ร้านเปิดการ์ดอังกฤษ = โชว์ธงของภาษาที่จะเปลี่ยนไป) */
 export function LangSwitch() {
-  const { locale, choose, remember } = useChooseLang(false);
+  const { locale, choose, remember } = useChooseLang();
   const next: Locale = locale === "th" ? "en" : "th";
   return (
     <button
@@ -69,7 +56,7 @@ export function LanguagePicker({ className = "" }: { className?: string }) {
         <span className="block text-[11px] font-normal text-brown-faint">
           {locale === "en"
             ? "We'll send your LINE cards in this language"
-            : "Which language do you prefer? · ร้านจะส่งการ์ด LINE เป็นภาษานี้"}
+            : "Which language do you prefer?"}
         </span>
       </p>
       <div className="grid grid-cols-2 gap-2">
