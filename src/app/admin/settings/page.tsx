@@ -3498,6 +3498,7 @@ const AUTOMATION_DEFAULT = {
   groomVaccineOnce: false,
   telegramDocPhotos: false,
   billExtras: false,
+  stayNotes: false,
   transportReminders: false,
   groomInfoEnabled: true,
   intakeAutoEnabled: true,
@@ -4132,6 +4133,15 @@ function AutomationTab({
             sends: "เปิด = บริการที่ใส่ในบิลนอกจากค่าห้อง/รับ-ส่ง ขึ้นบอกพนักงานว่าน้องตัวไหนต้องทำอะไรเพิ่ม · ปิด = เหมือนเดิม",
             on: form.billExtras === true,
             onToggle: (v) => set({ billExtras: v }),
+          })}
+          {item({
+            emoji: "📝",
+            title: "โน้ตบ้านต่อรอบ + เตือนโน้ตรอบที่แล้ว",
+            services: ["groom", "stay"],
+            when: "การ์ดนัดในตารางนัด · หน้าวันนี้ (ลูกค้าวันนี้)",
+            sends: "เปิด = จดโน้ตของบ้านเฉพาะรอบนี้บนการ์ดนัดได้ และบ้านที่มาใหม่ขึ้นป้ายเตือนโน้ตรอบที่แล้ว (พนักงานเห็นเท่านั้น) · ปิด = เหมือนเดิม",
+            on: form.stayNotes === true,
+            onToggle: (v) => set({ stayNotes: v }),
           })}
           {item({
             emoji: "⏰",
