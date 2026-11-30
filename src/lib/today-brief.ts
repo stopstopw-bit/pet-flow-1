@@ -2,6 +2,8 @@ import { stayInfoDone } from "./intake-rules";
 import { listBookings, type StoredBooking } from "@/lib/bookings-store";
 import { bookingMatchesCustomer } from "@/lib/booking-customer-match";
 import { stayForGroom } from "@/lib/booking-group";
+import { loadStayNotesMany } from "@/lib/stay-notes";
+import { houseKeyOf, pickStayNotes, stayNoteWhen, type StayNoteEntry } from "@/lib/stay-notes-shared";
 import { catNameKey } from "@/lib/cat-name-replace";
 import { getSiteConfig } from "@/lib/config-store";
 import { listCustomers, type CatRecord, type CustomerRecord } from "@/lib/customers-store";
@@ -188,6 +190,13 @@ export async function buildTodayBrief(date: string): Promise<TodayBrief[]> {
   );
   const invoices = relatedIds.size ? await listInvoicesForBookings(Array.from(relatedIds)).catch(() => []) : [];
 
+  // โน้ตบ้านต่อรอบ (ร้านจดบนการ์ดนัด) — รอบนี้ + เตือนโน้ตรอบที่แล้ว · เปิดรายร้าน
+  const stayNotesOn = cfg.automation?.stayNotes === true;
+  const houseOf = (b: StoredBooking) => houseKeyOf({ ...b, customerId: customerOf(b)?.id });
+  const stayNotes = stayNotesOn
+    ? await loadStayNotesMany(drafted.map((d) => houseOf(d.rows[0]))).catch(() => new Map<string, StayNoteEntry[]>())
+    : new Map<string, StayNoteEntry[]>();
+
   const out: TodayBrief[] = drafted.map((d) => {
     const first = d.rows[0];
     const customer = customerOf(first);
@@ -207,6 +216,11 @@ export async function buildTodayBrief(date: string): Promise<TodayBrief[]> {
     }
     for (const n of Array.from(new Set(d.rows.map((r) => r.careNote?.trim()).filter(Boolean)))) {
       cautions.push({ text: `ลูกค้าฝาก: ${n}`, tone: "amber" });
+    }
+    if (stayNotesOn && !d.inStay) {
+      const { current, previous } = pickStayNotes(stayNotes.get(houseOf(first)) || [], d.rows);
+      if (current?.text) cautions.push({ text: `โน้ตรอบนี้: ${current.text}`, tone: "info" });
+      if (previous) cautions.push({ text: `โน้ตรอบที่แล้ว (${stayNoteWhen(previous)}): ${previous.text}`, tone: "amber" });
     }
     cautions.sort((a, b) => ["red", "amber", "info"].indexOf(a.tone) - ["red", "amber", "info"].indexOf(b.tone));
 

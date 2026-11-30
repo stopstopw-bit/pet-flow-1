@@ -17,6 +17,7 @@ import { bookingOnDate } from "@/lib/booking-customer-match";
 import { toast } from "@/components/Toast";
 import { PreviewSendModal } from "@/components/PreviewSendModal";
 import { bookingGroupKey, groupBookings, stayForGroom } from "@/lib/booking-group";
+import { StayNoteBox } from "@/components/StayNoteBox";
 import {
   attachClosures,
   buildRoomBoard,
@@ -847,6 +848,7 @@ export function BookingCalendar() {
   const [billList, setBillList] = useState<ExtraInvoiceLike[]>([]);
   // ร้านเปิด "บอกงานเพิ่มในบิล" ในตั้งค่า › อัตโนมัติ (ปิด = ไม่โชว์ เหมือนเดิม)
   const [extrasOn, setExtrasOn] = useState(false);
+  const [stayNotesOn, setStayNotesOn] = useState(false);
 
   /** 📅 เลื่อนนัดทั้งบ้าน — เปิดหน้าต่างเลือกวัน/เวลาใหม่ แล้วเลื่อนทุกตัวในบ้านพร้อมกัน */
   const [moving, setMoving] = useState<{
@@ -1053,6 +1055,7 @@ export function BookingCalendar() {
     if (d.config?.rooms) setRooms(attachClosures(roomsInView(d.config, d.config.rooms), d.config.roomClosures));
     setRoomClosures(d.config?.roomClosures || []);
     setExtrasOn(d.config?.automation?.billExtras === true);
+    setStayNotesOn(d.config?.automation?.stayNotes === true);
     // รอบเวลา/วันหยุด = ของสาขาที่เลือกดูอยู่ (ดูทุกสาขา หรือสาขาไม่ได้ตั้งเอง = ค่ากลางของร้าน)
     const view = d.config ? configInView(d.config) : d.config;
     if (view?.groomSlots) setGroomSlots(view.groomSlots);
@@ -2597,6 +2600,8 @@ export function BookingCalendar() {
                   </div>
                 </div>
                 <CatTags group={group} />
+                {/* โน้ตของบ้านนี้เฉพาะรอบนี้ + เตือนโน้ตรอบที่แล้ว (เปิดรายร้าน) */}
+                {stayNotesOn && (b.service === "room" || !stayForGroom(b, liveBookings)) && <StayNoteBox group={group} />}
                 {/* มัดจำตอนลูกค้าจองเอง — เห็นทันทีว่าใครโอนแล้ว/ยังไม่โอน (แตะเพื่อเปิดดูสลิป/กดรับมัดจำ) */}
                 {(() => {
                   const dep = group.find((x) => x.depositAmount);
