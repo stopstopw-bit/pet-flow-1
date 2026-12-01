@@ -296,6 +296,13 @@ export type StayAssignment = {
   compositeId?: string;
 };
 
+const assignCacheMoves = new WeakMap<
+  BoardBooking[],
+  {
+    key: string;
+    result: { assign: Map<string, StayAssignment>; overflow: Set<string>; occ: Map<string, Occupant[]> };
+  }
+>();
 const assignCache = new WeakMap<
   BoardBooking[],
   {
@@ -316,14 +323,21 @@ const assignCache = new WeakMap<
  *    ถ้าบ้านเก่าแจ้งเวลามารับแล้ว ถือว่าห้องว่างหลังเวลานั้น (เว้นแต่บ้านใหม่แจ้งว่าจะมาส่งก่อน)
  *    ให้ห้องที่ว่างจริงทั้งวันก่อน ห้องรับต่อวันเดียวกันใช้เป็นทางเลือกสุดท้ายเมื่อไม่มีห้องอื่นแล้ว
  */
-export function assignStays(rooms: BoardRoomType[], bookings: BoardBooking[]) {
+export function assignStays(
+  rooms: BoardRoomType[],
+  bookings: BoardBooking[],
+  /** allowMoves = ลองย้ายนัดที่ยังไม่ถึงวันเข้าเพื่อเปิดทางให้ห้องเชื่อม — ใช้คำนวณข้อเสนอเท่านั้น ผังจริงไม่ย้ายเอง */
+  opts: { allowMoves?: boolean } = {}
+) {
+  const allowMoves = !!opts.allowMoves;
+  const cache = allowMoves ? assignCacheMoves : assignCache;
   const today = bangkokToday();
   // ร้านที่เปิด "จัดตามผังห้องจริง" — แมวที่เข้าพักแล้วห้ามย้าย นัดอนาคตย้ายหลบได้ (ร้านอื่นเหมือนเดิม)
   const realLayout = rooms.some((r) => r.composedOf?.some((c) => c.strict));
   const key = today + "/" + rooms
     .map((r) => `${r.id}:${r.count}:${r.maxCats || 1}:${(r.composedOf || []).map((c) => `${c.typeId}*${c.units}${c.strict ? "!" : ""}`).join("+")}:${(r.closures || []).map((c) => `${c.unit}@${c.from}-${c.to || ""}`).join("|")}`)
     .join(",");
-  const cached = assignCache.get(bookings);
+  const cached = cache.get(bookings);
   if (cached && cached.key === key) return cached.result;
 
   const physical = rooms.filter((r) => (r.count || 0) > 0);
@@ -378,6 +392,7 @@ export function assignStays(rooms: BoardRoomType[], bookings: BoardBooking[]) {
   };
   // ห้องเชื่อมหาชุดว่างไม่ได้ — ลองย้ายห้องเดี่ยวที่ระบบจัดเอง (ไม่ปักหมุด) ไปห้องอื่นแบบเดียวกันเพื่อเปิดทาง
   const tryClear = (cells: { typeId: string; unit: number }[], me: TimeSlot, allowPinned = false): boolean => {
+    if (!allowMoves) return false;
     const removed: { typeId: string; unit: number; o: Occupant }[] = [];
     for (const c of cells) {
       for (const o of occ.get(slot(c.typeId, c.unit)) || []) {
@@ -442,7 +457,7 @@ export function assignStays(rooms: BoardRoomType[], bookings: BoardBooking[]) {
     const type = physical.find((t) => typeMatches(b, t));
     const u = b.roomUnit;
     if (type && u && u >= 1 && u <= type.count) {
-      const notYet = realLayout && !!b.checkin && b.checkin > today;
+      const notYet = realLayout && !!b.checkin && b.checkin > today && !b.segKey.includes("@");
       add(type.id, u, { segKey: notYet ? b.segKey : undefined, pinned: true, range: stayRange(b), hh: householdKey(b), composite: false, dayCare: isSameDay(b), inTime: inTimeOf(b), outTime: outTimeOf(b) });
       assign.set(b.segKey, { units: [{ typeId: type.id, unit: u }] });
     } else rest.push(b);
@@ -482,7 +497,7 @@ export function assignStays(rooms: BoardRoomType[], bookings: BoardBooking[]) {
         picked = best(ok.filter((u) => !tight(type.id, u, range, hh, inT, outT))) || best(ok);
       }
       if (picked) {
-        add(type.id, picked, { segKey: realLayout && started(b) ? undefined : b.segKey, range, hh, composite: false, dayCare, inTime: inT, outTime: outT });
+        add(type.id, picked, { segKey: (realLayout && started(b)) || b.segKey.includes("@") ? undefined : b.segKey, range, hh, composite: false, dayCare, inTime: inT, outTime: outT });
         assign.set(b.segKey, { units: [{ typeId: type.id, unit: picked }] });
       } else overflow.add(b.segKey);
       continue;
@@ -582,7 +597,7 @@ export function assignStays(rooms: BoardRoomType[], bookings: BoardBooking[]) {
   }
 
   const result = { assign, overflow, occ };
-  assignCache.set(bookings, { key, result });
+  cache.set(bookings, { key, result });
   return result;
 }
 
@@ -793,7 +808,7 @@ export function typeAvailability(
   }
   if (parts && strict && total > 0) {
     // ผังห้องจริง: ลองจองหลอกทีละห้องดูว่าจัดได้จริงกี่ห้อง (ระบบย้ายห้องเดี่ยวหลบให้ได้)
-    const base = assignStays(rooms, pool).overflow.size;
+    const base = assignStays(rooms, pool, { allowMoves: true }).overflow.size;
     let sim = 0;
     for (let k = 1; k <= total; k++) {
       const probes: BoardBooking[] = Array.from({ length: k }, (_, i) => ({
@@ -807,7 +822,7 @@ export function typeAvailability(
         arrivalTime: times?.inTime,
         pickupTime: times?.outTime,
       }));
-      if (assignStays(rooms, [...pool, ...probes]).overflow.size > base) break;
+      if (assignStays(rooms, [...pool, ...probes], { allowMoves: true }).overflow.size > base) break;
       sim = k;
     }
     free = sim;
@@ -917,4 +932,67 @@ export function nightsBetween(checkin: string, checkout: string): string[] {
     d.setDate(d.getDate() + 1);
   }
   return out;
+}
+
+export type RoomMove = {
+  bookingId: string;
+  catName: string;
+  customerName: string;
+  typeId: string;
+  typeName: string;
+  from: number;
+  to: number;
+  checkin?: string;
+};
+
+/**
+ * ข้อเสนอย้ายห้อง — ห้องเชื่อม (Duo / Cat Tower) จองไว้แต่ไม่มีชุดห้องว่าง
+ * แต่ถ้าย้ายนัดที่ยังไม่ถึงวันเข้าไปห้องอื่นแบบเดียวกันจะได้ห้อง → ให้ร้านเห็นแล้วกดย้ายเอง
+ * กดย้าย = ปักหมุดเลขห้องใหม่ให้นัดในรายการ (moves) ระบบไม่ย้ายเองเงียบๆ
+ * คืน null ถ้าไม่มีอะไรต้องย้าย หรือย้ายแล้วก็ไม่ช่วย
+ */
+export function suggestRoomMoves(
+  rooms: BoardRoomType[],
+  bookings: BoardBooking[]
+): { moves: RoomMove[]; fixes: BoardBooking[] } | null {
+  const base = assignStays(rooms, bookings);
+  if (base.overflow.size === 0) return null;
+  const plan = assignStays(rooms, bookings, { allowMoves: true });
+  if (plan.overflow.size >= base.overflow.size) return null;
+  const byId = new Map(bookings.map((b) => [b.id, b]));
+  const typeName = (id: string) => rooms.find((r) => r.id === id)?.name || id;
+  const moves: RoomMove[] = [];
+  for (const [segKey, a] of plan.assign) {
+    if (a.partOf || a.units.length !== 1 || segKey.includes("@")) continue;
+    const before = base.assign.get(segKey);
+    const b = byId.get(segKey);
+    if (!b || !before || before.units.length !== 1) continue;
+    const [p] = a.units;
+    const [q] = before.units;
+    if (p.typeId !== q.typeId || p.unit === q.unit) continue;
+    moves.push({
+      bookingId: b.id,
+      catName: b.catName,
+      customerName: b.customerName,
+      typeId: p.typeId,
+      typeName: typeName(p.typeId),
+      from: q.unit,
+      to: p.unit,
+      checkin: b.checkin,
+    });
+  }
+  if (moves.length === 0) return null;
+  // ตรวจว่าปักหมุดตามนี้แล้ว (ไม่ย้ายอัตโนมัติ) ห้องเชื่อมได้ห้องจริง
+  const moved = new Map(moves.map((m) => [m.bookingId, m.to]));
+  const after = assignStays(
+    rooms,
+    bookings.map((b) => (moved.has(b.id) ? { ...b, roomUnit: moved.get(b.id) } : b))
+  );
+  if (after.overflow.size >= base.overflow.size) return null;
+  const fixes = bookings.filter((b) => {
+    const k = [...base.overflow].some((s) => s === b.id || s.startsWith(`${b.id}@`));
+    return k && ![...after.overflow].some((s) => s === b.id || s.startsWith(`${b.id}@`));
+  });
+  moves.sort((x, y) => (x.checkin || "").localeCompare(y.checkin || "") || x.catName.localeCompare(y.catName));
+  return { moves, fixes };
 }

@@ -28,6 +28,7 @@ import {
   nightsBetween,
   typeAvailability,
   type RoomClosure,
+  suggestRoomMoves,
 } from "@/lib/room-board";
 import { roomOn, roomSummary } from "@/lib/room-segments";
 import { RoomClosureSheet } from "@/components/RoomClosureSheet";
@@ -822,6 +823,7 @@ export function BookingCalendar() {
   >([]);
   const roomColors = useMemo(() => roomColorMap(rooms), [rooms]);
   const [roomClosures, setRoomClosures] = useState<RoomClosure[]>([]);
+  const [applyingMoves, setApplyingMoves] = useState(false);
   /** ห้องที่กำลังตั้งปิด/เปิด (แตะห้องว่างหรือห้องที่ปิดในผังห้อง) */
   const [closingUnit, setClosingUnit] = useState<{ typeId: string; typeName: string; unit: number; current?: RoomClosure } | null>(null);
   const [groomSlots, setGroomSlots] = useState<string[]>(["09:30", "12:30", "15:30"]);
@@ -1389,19 +1391,42 @@ export function BookingCalendar() {
   const hours = Array.from({ length: endHour - startHour + 1 }, (_, i) => startHour + i);
 
   // ผังห้องของวันที่เลือก — ห้องไหนมีใคร ว่างกี่ห้องจริง วันไหนต้องรับต่อกัน
-  const board = buildRoomBoard(
-    rooms.map((r) => ({
-      id: r.id,
-      name: r.name,
-      count: r.count,
-      maxCats: roomCapacity(r),
-      baseCats: roomPricing(r).base,
-      composedOf: r.composedOf,
-      closures: r.closures,
-    })),
-    liveBookings,
-    activeDate
-  );
+  const boardRoomTypes = rooms.map((r) => ({
+    id: r.id,
+    name: r.name,
+    count: r.count,
+    maxCats: roomCapacity(r),
+    baseCats: roomPricing(r).base,
+    composedOf: r.composedOf,
+    closures: r.closures,
+  }));
+  const board = buildRoomBoard(boardRoomTypes, liveBookings, activeDate);
+  // ห้องเชื่อมไม่มีชุดว่าง แต่ย้ายนัดที่ยังไม่ถึงวันเข้าแล้วได้ห้อง — แจ้งเตือนให้ร้านตัดสินใจย้ายเอง
+  const moveSuggestion = suggestRoomMoves(boardRoomTypes, liveBookings);
+  const applyRoomMoves = async () => {
+    if (!moveSuggestion || applyingMoves) return;
+    const list = moveSuggestion.moves
+      .map((m) => `${m.catName} · ${m.typeName} #${m.from} → #${m.to}`)
+      .join("\n");
+    if (!confirm(`ย้ายห้องตามนี้?\n${list}`)) return;
+    setApplyingMoves(true);
+    try {
+      const results = await Promise.all(
+        moveSuggestion.moves.map((m) =>
+          fetch("/api/bookings", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: m.bookingId, action: "update", roomUnit: m.to }),
+          }).then((r) => r.ok)
+        )
+      );
+      if (results.every(Boolean)) toast("ย้ายห้องแล้ว ✔️", "success");
+      else toast("ย้ายบางห้องไม่สำเร็จ ลองอีกครั้ง", "error");
+    } finally {
+      setApplyingMoves(false);
+      load();
+    }
+  };
   // นัดที่จองเกินห้อง — จัดเป็นบ้าน แล้ววางไว้ใต้ประเภทห้องที่จอง (ห้องเชื่อม = ใต้ห้องจริงตัวแรก)
   // จะได้ไม่หายไปจากผัง กดเปิดย้ายห้อง/เลื่อนวันได้เลย
   const overflowGroups = groupBookings(board.overflow as CalendarDay[]).map((g) => {
@@ -1895,6 +1920,36 @@ export function BookingCalendar() {
             </div>
 
             <p className="-mt-1 mb-3 px-1 text-[10px] text-brown-faint">แตะห้องว่างเพื่อปิดห้อง (ซ่อม/ใช้งานไม่ได้) · แตะห้องที่ปิดเพื่อเปิด</p>
+
+            {/* ต้องย้ายห้องถึงจะได้ห้องเชื่อม — ระบบไม่ย้ายเอง ร้านกดย้ายเอง */}
+            {moveSuggestion && (
+              <div className="mb-3 rounded-petflow-sm bg-wait/10 px-3 py-2.5 ring-1 ring-wait/50">
+                <p className="flex items-center gap-1.5 text-[11px] font-extrabold text-wait">
+                  <Icon name="alert" size={14} />
+                  ย้ายห้องแล้วรับ {moveSuggestion.fixes.map((b) => b.catName).join(", ")} ได้
+                </p>
+                <p className="mt-0.5 text-[10px] text-brown-soft">
+                  ห้องเชื่อมยังไม่มีห้องติดกันว่าง ถ้าย้ายนัดที่ยังไม่ถึงวันเข้าตามนี้จะได้ห้อง (ตัวที่เข้าพักแล้วไม่ย้าย)
+                </p>
+                <ul className="mt-1.5 space-y-1">
+                  {moveSuggestion.moves.map((m) => (
+                    <li key={m.bookingId} className="rounded-lg bg-card px-2 py-1.5 text-[10px] text-brown-soft">
+                      <span className="font-extrabold text-petflow-chocolate">{m.catName}</span> · {m.customerName} ·{" "}
+                      {m.typeName} <span className="font-bold">#{m.from} → #{m.to}</span>
+                      {m.checkin && <span className="text-brown-faint"> · เข้า {m.checkin}</span>}
+                    </li>
+                  ))}
+                </ul>
+                <button
+                  type="button"
+                  onClick={applyRoomMoves}
+                  disabled={applyingMoves}
+                  className="mt-2 h-9 w-full rounded-full bg-petflow-chocolate text-xs font-extrabold text-white disabled:opacity-50"
+                >
+                  {applyingMoves ? "กำลังย้าย…" : "ย้ายห้องตามนี้"}
+                </button>
+              </div>
+            )}
 
             {/* จองเกินจำนวนห้อง — ต้องเห็นก่อนเพื่อน */}
             {board.overflow.length > 0 && (
