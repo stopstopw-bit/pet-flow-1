@@ -12,6 +12,7 @@
  * วันย้าย = ออกจากห้องเก่า + เข้าห้องใหม่ในวันเดียวกัน (ดู room-segments.ts)
  */
 import { expandBySegments, type RoomSegment } from "./room-segments";
+import { bangkokToday } from "./bangkok-date";
 
 export type BoardRoomType = {
   id: string;
@@ -258,6 +259,8 @@ const typeMatches = (b: BoardBooking, type: { id: string; name: string }) => {
 type Occupant = {
   /** ห้องเดี่ยวที่ระบบจัดเอง (ไม่ได้ปักหมุด) — ย้ายหลบให้ห้องเชื่อมแบบผังห้องจริงได้ */
   segKey?: string;
+  /** ปักหมุดเลขห้องไว้ — ย้ายหลบได้เป็นทางสุดท้ายเท่านั้น (และเฉพาะนัดที่ยังไม่ถึงวันเข้า) */
+  pinned?: boolean;
   range: [string, string];
   hh: string;
   composite: boolean;
@@ -314,7 +317,10 @@ const assignCache = new WeakMap<
  *    ให้ห้องที่ว่างจริงทั้งวันก่อน ห้องรับต่อวันเดียวกันใช้เป็นทางเลือกสุดท้ายเมื่อไม่มีห้องอื่นแล้ว
  */
 export function assignStays(rooms: BoardRoomType[], bookings: BoardBooking[]) {
-  const key = rooms
+  const today = bangkokToday();
+  // ร้านที่เปิด "จัดตามผังห้องจริง" — แมวที่เข้าพักแล้วห้ามย้าย นัดอนาคตย้ายหลบได้ (ร้านอื่นเหมือนเดิม)
+  const realLayout = rooms.some((r) => r.composedOf?.some((c) => c.strict));
+  const key = today + "/" + rooms
     .map((r) => `${r.id}:${r.count}:${r.maxCats || 1}:${(r.composedOf || []).map((c) => `${c.typeId}*${c.units}${c.strict ? "!" : ""}`).join("+")}:${(r.closures || []).map((c) => `${c.unit}@${c.from}-${c.to || ""}`).join("|")}`)
     .join(",");
   const cached = assignCache.get(bookings);
@@ -371,12 +377,12 @@ export function assignStays(rooms: BoardRoomType[], bookings: BoardBooking[]) {
     return score;
   };
   // ห้องเชื่อมหาชุดว่างไม่ได้ — ลองย้ายห้องเดี่ยวที่ระบบจัดเอง (ไม่ปักหมุด) ไปห้องอื่นแบบเดียวกันเพื่อเปิดทาง
-  const tryClear = (cells: { typeId: string; unit: number }[], me: TimeSlot): boolean => {
+  const tryClear = (cells: { typeId: string; unit: number }[], me: TimeSlot, allowPinned = false): boolean => {
     const removed: { typeId: string; unit: number; o: Occupant }[] = [];
     for (const c of cells) {
       for (const o of occ.get(slot(c.typeId, c.unit)) || []) {
         if (!slotsClash(o, me)) continue;
-        if (!o.segKey || o.composite) return false;
+        if (!o.segKey || o.composite || (o.pinned && !allowPinned)) return false;
         removed.push({ ...c, o });
       }
     }
@@ -436,13 +442,20 @@ export function assignStays(rooms: BoardRoomType[], bookings: BoardBooking[]) {
     const type = physical.find((t) => typeMatches(b, t));
     const u = b.roomUnit;
     if (type && u && u >= 1 && u <= type.count) {
-      add(type.id, u, { range: stayRange(b), hh: householdKey(b), composite: false, dayCare: isSameDay(b), inTime: inTimeOf(b), outTime: outTimeOf(b) });
+      const notYet = realLayout && !!b.checkin && b.checkin > today;
+      add(type.id, u, { segKey: notYet ? b.segKey : undefined, pinned: true, range: stayRange(b), hh: householdKey(b), composite: false, dayCare: isSameDay(b), inTime: inTimeOf(b), outTime: outTimeOf(b) });
       assign.set(b.segKey, { units: [{ typeId: type.id, unit: u }] });
     } else rest.push(b);
   }
 
   // 2) ที่เหลือ — มาก่อนได้ก่อน (เรียงวันเข้า แล้ว id เพื่อให้ผลเหมือนเดิมทุกครั้ง)
-  rest.sort((a, b) => (a.checkin || "").localeCompare(b.checkin || "") || a.segKey.localeCompare(b.segKey));
+  const started = (b: Piece) => !!b.checkin && b.checkin <= today;
+  rest.sort(
+    (a, b) =>
+      (realLayout ? Number(started(b)) - Number(started(a)) : 0) ||
+      (a.checkin || "").localeCompare(b.checkin || "") ||
+      a.segKey.localeCompare(b.segKey)
+  );
   for (const b of rest) {
     const range = stayRange(b);
     const hh = householdKey(b);
@@ -469,7 +482,7 @@ export function assignStays(rooms: BoardRoomType[], bookings: BoardBooking[]) {
         picked = best(ok.filter((u) => !tight(type.id, u, range, hh, inT, outT))) || best(ok);
       }
       if (picked) {
-        add(type.id, picked, { segKey: b.segKey, range, hh, composite: false, dayCare, inTime: inT, outTime: outT });
+        add(type.id, picked, { segKey: realLayout && started(b) ? undefined : b.segKey, range, hh, composite: false, dayCare, inTime: inT, outTime: outT });
         assign.set(b.segKey, { units: [{ typeId: type.id, unit: picked }] });
       } else overflow.add(b.segKey);
       continue;
@@ -500,8 +513,10 @@ export function assignStays(rooms: BoardRoomType[], bookings: BoardBooking[]) {
       }
       const colTight = (u: number) => parts.some((p) => tight(p.typeId, u, range, hh, inT, outT));
       let u = cols.find((c) => !colTight(c)) ?? cols[0];
-      for (let c = 1; c <= maxU && !u; c++) {
-        if (tryClear(parts.map((p) => ({ typeId: p.typeId, unit: c })), me)) u = c;
+      for (const allowPinned of [false, true]) {
+        for (let c = 1; c <= maxU && !u; c++) {
+          if (tryClear(parts.map((p) => ({ typeId: p.typeId, unit: c })), me, allowPinned)) u = c;
+        }
       }
       if (!u) {
         overflow.add(b.segKey);
@@ -542,10 +557,12 @@ export function assignStays(rooms: BoardRoomType[], bookings: BoardBooking[]) {
         if (best) pick = best;
         else if (strict) {
           // ไม่มีชุดติดกันว่าง — ย้ายห้องเดี่ยวหลบให้
-          for (let st = 1; st + part.units - 1 <= (t?.count || 0) && !best; st++) {
-            const w = Array.from({ length: part.units }, (_, j) => st + j);
-            if (w.some((u) => claimed.some((c) => c.typeId === part.typeId && c.unit === u))) continue;
-            if (tryClear(w.map((unit) => ({ typeId: part.typeId, unit })), me)) best = w;
+          for (const allowPinned of [false, true]) {
+            for (let st = 1; st + part.units - 1 <= (t?.count || 0) && !best; st++) {
+              const w = Array.from({ length: part.units }, (_, j) => st + j);
+              if (w.some((u) => claimed.some((c) => c.typeId === part.typeId && c.unit === u))) continue;
+              if (tryClear(w.map((unit) => ({ typeId: part.typeId, unit })), me, allowPinned)) best = w;
+            }
           }
           pick = best || [];
         }
