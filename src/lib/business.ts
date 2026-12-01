@@ -68,7 +68,7 @@ export type RoomType = {
    * เช่น Duo = ห้อง S 2 ห้อง → [{ typeId: "<id ห้อง S>", units: 2 }]
    * ห้องแบบนี้ตั้ง count เป็น 0 แล้วที่ว่างจะคิดจากห้องจริงที่ใช้ประกอบแทน
    */
-  composedOf?: { typeId: string; units: number }[];
+  composedOf?: { typeId: string; units: number; strict?: boolean }[];
   price: number;
   cats: { th: string; en: string };
   extra: { th: string; en: string };

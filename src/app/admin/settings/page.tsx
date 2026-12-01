@@ -2119,6 +2119,23 @@ function RoomsTab({
                   );
                 })}
             </div>
+            {(room.composedOf?.length || 0) > 0 && (
+              <label className="mt-2 flex items-start gap-2">
+                <input
+                  type="checkbox"
+                  checked={!!room.composedOf?.some((c) => c.strict)}
+                  onChange={(e) =>
+                    updateRoom(idx, {
+                      composedOf: (room.composedOf || []).map((c) => ({ ...c, strict: e.target.checked || undefined })),
+                    })
+                  }
+                  className="mt-0.5 h-3.5 w-3.5 accent-latte-deep"
+                />
+                <span className="text-[10px] font-bold text-brown-soft">
+                  จัดตามผังห้องจริง — ห้องซ้อนบน-ล่างใช้เลขเดียวกัน (เช่น #2 บน + #2 ล่าง) ห้องแบบเดียวกันใช้เลขติดกันเท่านั้น
+                </span>
+              </label>
+            )}
           </div>
         </div>
       ))}

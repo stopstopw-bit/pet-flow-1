@@ -22,8 +22,12 @@ export type BoardRoomType = {
   maxCats?: number;
   /** ราคาห้องรวมแมวกี่ตัว ตัวที่เกินนี้คือ "ตัวเพิ่ม" ที่คิดเงินเพิ่ม (ไม่ระบุ = เท่ากับ maxCats) */
   baseCats?: number;
-  /** ห้องเชื่อมประกอบจากห้องจริงอะไรบ้าง — ตั้งได้ต่อร้านในหน้าตั้งค่า */
-  composedOf?: { typeId: string; units: number }[];
+  /**
+   * ห้องเชื่อมประกอบจากห้องจริงอะไรบ้าง — ตั้งได้ต่อร้านในหน้าตั้งค่า
+   * strict = จัดตามผังห้องจริง (เปิดเองต่อร้าน ไม่ตั้ง = แบบเดิม): ห้องซ้อนหลายแบบใช้เลขห้องเดียวกัน
+   * (เช่น S #n ซ้อนบน M #n) ห้องแบบเดียวกันหลายห้องต้องเป็นเลขติดกันเท่านั้น
+   */
+  composedOf?: { typeId: string; units: number; strict?: boolean }[];
   /** ช่วงที่ปิดห้อง (ซ่อม/ใช้งานไม่ได้) — ไม่รับแมวเข้าห้องนั้นในช่วงนี้ */
   closures?: RoomClosure[];
 };
@@ -66,7 +70,7 @@ function closureRange(c: RoomClosure): [string, string] {
 export function compositionOf(
   typeId: string,
   rooms: BoardRoomType[]
-): { typeId: string; units: number }[] | undefined {
+): { typeId: string; units: number; strict?: boolean }[] | undefined {
   const parts = rooms.find((r) => r.id === typeId)?.composedOf;
   return parts && parts.length > 0 ? parts : undefined;
 }
@@ -309,7 +313,7 @@ const assignCache = new WeakMap<
  */
 export function assignStays(rooms: BoardRoomType[], bookings: BoardBooking[]) {
   const key = rooms
-    .map((r) => `${r.id}:${r.count}:${r.maxCats || 1}:${(r.composedOf || []).map((c) => `${c.typeId}*${c.units}`).join("+")}:${(r.closures || []).map((c) => `${c.unit}@${c.from}-${c.to || ""}`).join("|")}`)
+    .map((r) => `${r.id}:${r.count}:${r.maxCats || 1}:${(r.composedOf || []).map((c) => `${c.typeId}*${c.units}${c.strict ? "!" : ""}`).join("+")}:${(r.closures || []).map((c) => `${c.unit}@${c.from}-${c.to || ""}`).join("|")}`)
     .join(",");
   const cached = assignCache.get(bookings);
   if (cached && cached.key === key) return cached.result;
@@ -414,6 +418,25 @@ export function assignStays(rooms: BoardRoomType[], bookings: BoardBooking[]) {
 
     const claimed: { typeId: string; unit: number }[] = [];
     let ok = true;
+    const strict = parts.some((p) => p.strict);
+    if (strict && parts.length > 1 && parts.every((p) => p.units === 1)) {
+      // ผังห้องจริง: ห้องซ้อนบน-ล่าง ทุกส่วนต้องเป็นเลขห้องเดียวกัน (ห้องที่ไม่ต้องรับต่อวันเดียวกันได้ก่อน)
+      const maxU = Math.min(...parts.map((p) => physical.find((x) => x.id === p.typeId)?.count || 0));
+      const cols: number[] = [];
+      for (let u = 1; u <= maxU; u++) {
+        if (parts.every((p) => fits(p.typeId, u, me, hh, true))) cols.push(u);
+      }
+      const colTight = (u: number) => parts.some((p) => tight(p.typeId, u, range, hh, inT, outT));
+      const u = cols.find((c) => !colTight(c)) ?? cols[0];
+      if (!u) {
+        overflow.add(b.segKey);
+        continue;
+      }
+      claimed.push(...parts.map((p) => ({ typeId: p.typeId, unit: u })));
+      for (const c of claimed) add(c.typeId, c.unit, { range, hh, composite: true, dayCare, inTime: inT, outTime: outT });
+      assign.set(b.segKey, { units: claimed, partOf: compType.name, compositeId: compType.id });
+      continue;
+    }
     for (const part of parts) {
       const t = physical.find((x) => x.id === part.typeId);
       const free: number[] = [];
@@ -440,7 +463,9 @@ export function assignStays(rooms: BoardRoomType[], bookings: BoardBooking[]) {
           }
           best = best || w;
         }
+        // ผังห้องจริง: ต้องเป็นห้องเลขติดกันเท่านั้น ไม่มีชุดติดกัน = ไม่มีห้อง
         if (best) pick = best;
+        else if (strict) pick = [];
       }
       if (pick.length < part.units) {
         ok = false;
@@ -604,8 +629,20 @@ export function typeAvailability(
   const pool = ignoreBookingId ? bookings.filter((b) => b.id !== ignoreBookingId) : bookings;
 
   // ห้องเชื่อมขายได้กี่ชุด = ห้องจริงที่ว่างหารด้วยจำนวนห้องที่ต้องใช้ (ส่วนประกอบที่ตึงที่สุด)
+  const strict = !!parts?.some((p) => p.strict);
+  const unitFree = (s: UnitState | undefined) => !!s && s.staying.length === 0 && !s.partOf && !s.closed;
   const totalFor = (board: RoomBoard | null) => {
     if (!parts) return type?.count || 0;
+    if (strict && parts.length > 1 && parts.every((p) => p.units === 1)) {
+      // ห้องซ้อนบน-ล่าง: นับเฉพาะเลขห้องที่ว่างครบทุกชั้น
+      const maxU = Math.min(...parts.map((p) => rooms.find((r) => r.id === p.typeId)?.count || 0));
+      if (!board) return Math.max(0, maxU);
+      let n = 0;
+      for (let u = 1; u <= maxU; u++) {
+        if (parts.every((p) => unitFree(board.byType.find((x) => x.typeId === p.typeId)?.units[u - 1]))) n++;
+      }
+      return n;
+    }
     return Math.min(
       ...parts.map((p) => {
         const t = board
@@ -614,7 +651,18 @@ export function typeAvailability(
         const avail = board
           ? t?.free ?? 0
           : rooms.find((r) => r.id === p.typeId)?.count || 0;
-        return Math.floor(avail / p.units);
+        if (!strict || !board || p.units <= 1 || !t) return Math.floor(avail / p.units);
+        // ผังห้องจริง: นับชุดห้องว่างที่อยู่ติดกันจริง (ว่าง #4 กับ #6 ไม่นับเป็น 1 ชุด)
+        let sets = 0;
+        let run = 0;
+        for (const s of t.units) {
+          if (unitFree(s)) run++;
+          else {
+            sets += Math.floor(run / p.units);
+            run = 0;
+          }
+        }
+        return sets + Math.floor(run / p.units);
       })
     );
   };
