@@ -1989,7 +1989,8 @@ export function BookingCalendar() {
                     const inn = u.staying[0];
                     const outNames = u.leaving.map((x) => x.catName).join(", ");
                     const innNames = u.staying.map((x) => x.catName).join(", ");
-                    const gapOk = out.pickupTime && inn.arrivalTime
+                    // ห้องที่ถูกห้องเชื่อมยึดต่อ (ห้องย่อยของห้องเชื่อม) — ไม่มีสัตว์นอนในห้องนี้เอง inn จึงว่างได้
+                    const gapOk = out?.pickupTime && inn?.arrivalTime
                       ? out.pickupTime <= inn.arrivalTime
                       : true;
                     return (
@@ -2006,19 +2007,23 @@ export function BookingCalendar() {
                             {out.pickupTime ? `รับ ${out.pickupTime} น.` : "ยังไม่แจ้งเวลารับ"}
                           </span>
                         </p>
-                        <p className="text-brown-soft">
-                          เข้า: {innNames} · {inn.customerName} —{" "}
-                          <span className={inn.arrivalTime ? "font-bold text-ok" : "text-brown-faint"}>
-                            {inn.arrivalTime ? `ส่ง ${inn.arrivalTime} น.` : "ยังไม่แจ้งเวลาส่ง"}
-                          </span>
-                        </p>
-                        {!gapOk && (
+                        {inn ? (
+                          <p className="text-brown-soft">
+                            เข้า: {innNames} · {inn.customerName} —{" "}
+                            <span className={inn.arrivalTime ? "font-bold text-ok" : "text-brown-faint"}>
+                              {inn.arrivalTime ? `ส่ง ${inn.arrivalTime} น.` : "ยังไม่แจ้งเวลาส่ง"}
+                            </span>
+                          </p>
+                        ) : (
+                          <p className="text-brown-soft">เข้า: ใช้เป็นส่วนของ {u.partOf || "ห้องเชื่อม"}</p>
+                        )}
+                        {!gapOk && inn && (
                           <p className="mt-1 rounded bg-red-50 px-1.5 py-1 font-bold text-red-700">
                             เวลาชนกัน — คนใหม่มาส่ง {inn.arrivalTime} น. ก่อนคนเก่ามารับ{" "}
                             {out.pickupTime} น.
                           </p>
                         )}
-                        {gapOk && (!out.pickupTime || !inn.arrivalTime) && (
+                        {gapOk && inn && (!out.pickupTime || !inn.arrivalTime) && (
                           <p className="mt-1 text-brown-faint">
                             ใส่เวลารับ-ส่งในหน้าแก้ไขนัด จะเช็คให้ว่าคิวชนกันไหม
                           </p>
