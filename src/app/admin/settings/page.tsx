@@ -1878,6 +1878,17 @@ function RoomsTab({
     ]);
   };
 
+  // เรียงลำดับห้อง — ผังห้อง/หน้าจองเรียงตามนี้ (เช่น ห้องชั้นบนไว้ก่อนชั้นล่างให้ตรงตึกจริง)
+  const moveRoom = (idx: number, dir: -1 | 1) => {
+    setRooms((prev) => {
+      const j = idx + dir;
+      if (j < 0 || j >= prev.length) return prev;
+      const next = [...prev];
+      [next[idx], next[j]] = [next[j], next[idx]];
+      return next;
+    });
+  };
+
   const removeRoom = (idx: number) => {
     if (!confirm(`ลบ "${rooms[idx].name}" ออกจากรายการห้องเลยไหม?`)) return;
     setRooms((prev) => prev.filter((_, i) => i !== idx));
@@ -1940,6 +1951,24 @@ function RoomsTab({
                 </select>
               </label>
             )}
+            <button
+              type="button"
+              onClick={() => moveRoom(idx, -1)}
+              disabled={idx === 0}
+              className="flex h-10 w-9 shrink-0 items-center justify-center rounded-full bg-paper text-brown-soft disabled:opacity-30"
+              aria-label="เลื่อนห้องขึ้น"
+            >
+              <Icon name="chevron" size={16} className="-rotate-90" />
+            </button>
+            <button
+              type="button"
+              onClick={() => moveRoom(idx, 1)}
+              disabled={idx === rooms.length - 1}
+              className="flex h-10 w-9 shrink-0 items-center justify-center rounded-full bg-paper text-brown-soft disabled:opacity-30"
+              aria-label="เลื่อนห้องลง"
+            >
+              <Icon name="chevron" size={16} className="rotate-90" />
+            </button>
             <button
               type="button"
               onClick={() => removeRoom(idx)}
