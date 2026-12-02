@@ -116,6 +116,10 @@ export type UnitState = {
   extraCats: number;
   /** ห้องนี้ถูกใช้เป็นส่วนหนึ่งของห้องเชื่อม (เช่น Mini Duo) — ชื่อห้องเชื่อมที่ยึดอยู่ */
   partOf?: string;
+  /** ห้องเชื่อม: ทุกห้องในชุดเดียวกัน (ห้องแรก = ห้องหลักที่มีชื่อแมว) — ใช้บอกว่า "คู่กับ #n" */
+  linkUnits?: { typeId: string; typeName: string; unit: number }[];
+  /** ห้องเชื่อม (ห้องที่ไม่ใช่ห้องหลัก): แมวที่พักอยู่ในชุดนี้ — โชว์ชื่อในทุกห้องของชุด */
+  linkStay?: BoardBooking[];
   /** ห้องปิดอยู่วันนี้ (ซ่อม/ใช้งานไม่ได้) — ไม่นับเป็นห้องว่าง */
   closed?: RoomClosure;
 };
@@ -675,9 +679,17 @@ export function buildRoomBoard(
           host.capacity = Math.max(1, comp.maxCats || 1);
           host.baseCats = Math.min(host.capacity, Math.max(1, comp.baseCats || host.capacity));
         }
+        const nameOf = (id: string) => rooms.find((r) => r.id === id)?.name || id;
+        const linkUnits = a.units.map((x) => ({ typeId: x.typeId, typeName: nameOf(x.typeId), unit: x.unit }));
+        host.linkUnits = linkUnits;
         for (const o of others) {
           const u = unitsByType.get(o.typeId)?.[o.unit - 1];
-          if (u) u.partOf = a.partOf;
+          if (u) {
+            u.partOf = a.partOf;
+            u.linkUnits = linkUnits;
+            // ใช้ array เดียวกับห้องหลัก — แมวตัวต่อๆ ไปของบ้านเดียวกันจะตามมาเอง
+            u.linkStay = host.staying;
+          }
         }
       }
     }
@@ -998,4 +1010,96 @@ export function suggestRoomMoves(
   });
   moves.sort((x, y) => (x.checkin || "").localeCompare(y.checkin || "") || x.catName.localeCompare(y.catName));
   return { moves, fixes };
+}
+
+export type NearestUnitSet = {
+  /** ชุดห้องที่ใกล้ว่างที่สุด เช่น "#2+#3" (Cat Tower = "#2" บน+ล่าง) */
+  label: string;
+  /** จำนวนคืนที่ยังติดคนอื่นอยู่ */
+  blockedNights: number;
+  /** ใครยึดห้องไว้ คืนไหนบ้าง */
+  blockers: { unitLabel: string; names: string[]; nights: string[] }[];
+};
+
+/**
+ * การ์ด "เกินห้อง": ลองทุกชุดห้องที่นัดนี้ใช้ได้ (ห้องเดี่ยว / Cat Tower เลขเดียวกัน / Duo เลขติดกัน)
+ * ดูทุกคืนจากผังของบ้านอื่น แล้วเลือกชุดที่ติดคนอื่นน้อยคืนที่สุด — จะได้รู้ว่าต้องย้ายใครหรือเลื่อนวันไหน
+ */
+export function nearestUnitSet(
+  rooms: BoardRoomType[],
+  bookings: BoardBooking[],
+  household: BoardBooking[]
+): NearestUnitSet | null {
+  const first = household[0];
+  if (!first?.checkin) return null;
+  const roomId = first.room || "";
+  // เปิดเองต่อร้าน: ใช้เฉพาะร้านที่ตั้ง "จัดตามผังห้องจริง" (strict) ไว้
+  if (!rooms.some((r) => r.composedOf?.some((c) => c.strict))) return null;
+  const parts = compositionOf(roomId, rooms);
+  if (parts && !parts.some((p) => p.strict)) return null;
+  const countOf = (id: string) => rooms.find((r) => r.id === id)?.count || 0;
+  const nameOf = (id: string) => rooms.find((r) => r.id === id)?.name || id;
+
+  type Cand = { label: string; units: { typeId: string; unit: number }[] };
+  const cands: Cand[] = [];
+  if (!parts) {
+    for (let u = 1; u <= countOf(roomId); u++) cands.push({ label: `#${u}`, units: [{ typeId: roomId, unit: u }] });
+  } else if (parts.length > 1 && parts.every((p) => p.units === 1)) {
+    const maxU = Math.min(...parts.map((p) => countOf(p.typeId)));
+    for (let u = 1; u <= maxU; u++) cands.push({ label: `#${u}`, units: parts.map((p) => ({ typeId: p.typeId, unit: u })) });
+  } else if (parts.length === 1) {
+    const p = parts[0];
+    for (let st = 1; st + p.units - 1 <= countOf(p.typeId); st++) {
+      const us = Array.from({ length: p.units }, (_, j) => st + j);
+      cands.push({ label: us.map((u) => `#${u}`).join("+"), units: us.map((unit) => ({ typeId: p.typeId, unit })) });
+    }
+  }
+  if (cands.length === 0) return null;
+
+  const ids = new Set(household.map((b) => b.id));
+  const pool = bookings.filter((b) => !ids.has(b.id));
+  const nights = nightsBetween(first.checkin, first.checkout || "");
+  const boards = nights.map((d) => ({ d, board: buildRoomBoard(rooms, pool, d) }));
+  const multiType = new Set(cands[0].units.map((x) => x.typeId)).size > 1;
+
+  let best: NearestUnitSet | null = null;
+  for (const c of cands) {
+    const blockers = new Map<string, { unitLabel: string; names: Set<string>; nights: string[] }>();
+    let blockedNights = 0;
+    for (const { d, board } of boards) {
+      let blocked = false;
+      for (const x of c.units) {
+        const s = board.byType.find((t) => t.typeId === x.typeId)?.units[x.unit - 1];
+        if (!s) continue;
+        const who = s.staying.length > 0 ? s.staying : s.linkStay || [];
+        if (!who.length && !s.partOf && !s.closed) continue;
+        blocked = true;
+        const unitLabel = multiType ? `${nameOf(x.typeId)} #${x.unit}` : `#${x.unit}`;
+        const k = `${x.typeId}#${x.unit}`;
+        const e = blockers.get(k) || { unitLabel, names: new Set<string>(), nights: [] };
+        if (who.length) who.forEach((w) => e.names.add(w.catName));
+        else if (s.closed) e.names.add(`ปิด${s.closed.reason ? ` ${s.closed.reason}` : ""}`);
+        if (!e.nights.includes(d)) e.nights.push(d);
+        blockers.set(k, e);
+      }
+      if (blocked) blockedNights++;
+    }
+    if (!best || blockedNights < best.blockedNights) {
+      best = {
+        label: c.label,
+        blockedNights,
+        blockers: [...blockers.values()].map((e) => ({ unitLabel: e.unitLabel, names: [...e.names], nights: e.nights })),
+      };
+    }
+  }
+  return best;
+}
+
+/** "30/12–2/1" — ช่วงคืนแบบสั้น */
+export function shortNightRange(nights: string[]) {
+  if (!nights.length) return "";
+  const f = (d: string) => `${Number(d.slice(8, 10))}/${Number(d.slice(5, 7))}`;
+  const a = f(nights[0]);
+  const b = f(nights[nights.length - 1]);
+  return a === b ? a : `${a}–${b}`;
 }
