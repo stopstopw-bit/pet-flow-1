@@ -313,6 +313,31 @@
   .pf-foot { margin-top: 40px; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-dim); }
   .pf-foot b { color: var(--aqua-dim); }
 
+
+  /* ═══ CAPABILITY CARDS (ไม่ใช้ภาพหน้าจอระบบ — กันคู่แข่งลอกแบบ, ผู้ใช้สั่ง 2026-12-02) ═══ */
+  .pf-cap-grid { display:grid; grid-template-columns: repeat(2, 1fr); gap: 12px; max-width: 480px; margin-left: auto; }
+  @media (max-width: 880px) { .pf-cap-grid { margin: 0 auto; } }
+  .pf-cap-tile { background: var(--panel); border:1px solid var(--line); border-radius:18px; padding: 18px 16px; display:flex; flex-direction:column; gap:8px; box-shadow: 0 18px 36px -26px rgba(18,181,205,0.55); }
+  .pf-cap-tile:nth-child(3n+1) { background: linear-gradient(135deg, #fff, var(--aqua-soft)); }
+  .pf-cap-tile:nth-child(3n+2) { background: linear-gradient(135deg, #fff, #ffe9f2); }
+  .pf-cap-tile:nth-child(3n) { background: linear-gradient(135deg, #fff, #fff5d6); }
+  .pf-cap-tile .em { font-size: 28px; }
+  .pf-cap-tile b { font-size: 14px; font-weight: 800; }
+  .pf-feats { display:grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: clamp(24px, 3.5vw, 36px); }
+  @media (max-width: 1000px) { .pf-feats { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 720px) { .pf-feats { grid-template-columns: repeat(2, 1fr); } }
+  .pf-feat { background: var(--panel); border:1px solid var(--line); border-radius:16px; padding:16px; display:flex; flex-direction:column; gap:6px; box-shadow: 0 12px 26px -22px rgba(35,37,92,0.45); }
+  .pf-feat .em { font-size: 24px; }
+  .pf-feat b { font-size: 13.5px; font-weight: 800; }
+  .pf-feat span:not(.em) { font-size: 11.5px; color: var(--text-dim); }
+  .pf-msgchips { display:flex; flex-wrap:wrap; gap:10px; margin-top: clamp(22px, 3vw, 32px); }
+  .pf-msgchip { display:inline-flex; align-items:center; gap:8px; background:#f6fff9; border:1px solid #bdeccd; border-radius:999px; padding:8px 14px; font-size:13px; }
+  .pf-msgchip b { font-weight:800; }
+  .pf-msgchip i { font-style:normal; font-size:10.5px; font-weight:800; color:#15803d; background:#dcfce7; border-radius:99px; padding:2px 8px; }
+  .pf-msgchip.hand i { color:#b45309; background:#fff0d1; }
+  .pf-pillar { padding: 16px; }
+  .pf-pillar .tags { margin: 10px 0 0; font-size: 11px; font-weight: 700; color: var(--aqua-dim); }
+
   @media (prefers-reduced-motion: reduce) {
     .petflow *, .petflow *::before, .petflow *::after { animation-duration: 0.01s !important; animation-iteration-count: 1 !important; }
     .pf-msg, .pf-card, .pf-toast, .pf-mini-row, .pf-bar-line, .pf-money, .pf-tg { opacity: 1 !important; }
@@ -410,14 +435,15 @@
       </div>
 
       <figure style="margin:0">
-        <div class="pf-device">
-          <div class="pf-browser">
-            <div class="bar"><i></i><i></i><i></i><span>petflow.online · หลังบ้านร้าน</span></div>
-            <img src="/home/desk-schedule.webp" alt="หน้าตารางนัดของหลังบ้าน PetFlow (ภาพหน้าจอจริง ข้อมูลตัวอย่าง)" width="1600" height="1000" loading="eager" />
-          </div>
-          <div class="pf-overphone"><img src="/home/card-bookingConfirm.webp" alt="การ์ด LINE ยืนยันนัดที่ลูกค้าได้รับ (ภาพจริง)" width="560" height="576" loading="eager" /></div>
+        <div class="pf-cap-grid">
+          <div class="pf-cap-tile"><span class="em">📲</span><b>ลูกค้าจองเองใน LINE</b></div>
+          <div class="pf-cap-tile"><span class="em">📅</span><b>ปฏิทินนัด + ห้องพัก</b></div>
+          <div class="pf-cap-tile"><span class="em">💳</span><b>บิล มัดจำ ใบเสร็จ</b></div>
+          <div class="pf-cap-tile"><span class="em">🤖</span><b>แจ้งเตือนลูกค้าอัตโนมัติ</b></div>
+          <div class="pf-cap-tile"><span class="em">💎</span><b>แต้ม คูปอง สมาชิก</b></div>
+          <div class="pf-cap-tile"><span class="em">📊</span><b>สรุปร้านทุกวัน</b></div>
         </div>
-        <figcaption class="pf-phone-caption">ภาพหน้าจอจริงจากระบบ — <b>หลังบ้านร้าน + การ์ด LINE ที่ลูกค้าได้รับ</b> (ใช้ข้อมูลตัวอย่าง)</figcaption>
+        <figcaption class="pf-phone-caption">ทุกงานของร้าน <b>อยู่ในระบบเดียว</b> — ร้านใช้บนเว็บ ลูกค้าใช้ผ่าน LINE</figcaption>
       </figure>
     </div>
   </header>
@@ -472,25 +498,25 @@
     </div>
   </section>
 
-  <!-- ═══════════ ฝั่งร้าน: ภาพหน้าจอจริง (เลื่อนดูได้) ═══════════ -->
+  <!-- ═══════════ ฝั่งร้าน: ทำอะไรได้บ้าง (ไม่ใช้ภาพหน้าจอ) ═══════════ -->
   <section class="pf-section" id="screens">
     <div class="pf-wrap">
       <p class="pf-kicker">หลังบ้านร้าน</p>
       <h2 class="pf-h2">ทุกงานของร้าน <span class="glow">อยู่ในมือถือเครื่องเดียว</span></h2>
-      <p class="pf-lead">ภาพหน้าจอจริงของระบบ (ข้อมูลตัวอย่าง) — เลื่อนดูได้เลย</p>
-      <div class="pf-strip">
-        <div class="pf-strip-item"><div class="ph"><img src="/home/own-dashboard.webp" alt="🏠 หน้าแรกหลังบ้าน — ภาพหน้าจอจริง" width="585" height="1140" loading="lazy" /></div><p class="cap"><b>🏠 หน้าแรกหลังบ้าน</b>เปิดมาเห็นทั้งวันในหน้าเดียว</p></div>
-        <div class="pf-strip-item"><div class="ph"><img src="/home/own-schedule.webp" alt="🗓️ ตารางนัดทั้งเดือน — ภาพหน้าจอจริง" width="585" height="1140" loading="lazy" /></div><p class="cap"><b>🗓️ ตารางนัดทั้งเดือน</b>อาบน้ำ เข้าพัก เช็คอิน-เอาท์ ในปฏิทินเดียว</p></div>
-        <div class="pf-strip-item"><div class="ph"><img src="/home/own-roomsMonth.webp" alt="🏨 เช็คห้องว่าง — ภาพหน้าจอจริง" width="585" height="1140" loading="lazy" /></div><p class="cap"><b>🏨 เช็คห้องว่าง</b>ปฏิทินบอกห้องว่างทุกวัน เลือกช่วงเข้า-ออกเช็คว่างได้ทันที</p></div>
-        <div class="pf-strip-item"><div class="ph"><img src="/home/own-billing.webp" alt="🧾 คิดเงิน · ออกบิล — ภาพหน้าจอจริง" width="585" height="1140" loading="lazy" /></div><p class="cap"><b>🧾 คิดเงิน · ออกบิล</b>เลือกลูกค้าแล้วออกบิล ส่งการ์ดเก็บเงินทาง LINE</p></div>
-        <div class="pf-strip-item"><div class="ph"><img src="/home/own-customers.webp" alt="🐾 รายชื่อลูกค้า + น้อง — ภาพหน้าจอจริง" width="585" height="1140" loading="lazy" /></div><p class="cap"><b>🐾 รายชื่อลูกค้า + น้อง</b>ค้นจากชื่อ ชื่อน้อง หรือเบอร์</p></div>
-        <div class="pf-strip-item"><div class="ph"><img src="/home/own-finance.webp" alt="💰 รายรับ-รายจ่าย — ภาพหน้าจอจริง" width="585" height="1140" loading="lazy" /></div><p class="cap"><b>💰 รายรับ-รายจ่าย</b>บิลที่จ่ายแล้วลงบัญชีเอง</p></div>
-        <div class="pf-strip-item"><div class="ph"><img src="/home/own-promos.webp" alt="🎯 โปรโมชั่น + ส่งหา LINE — ภาพหน้าจอจริง" width="585" height="1140" loading="lazy" /></div><p class="cap"><b>🎯 โปรโมชั่น + ส่งหา LINE</b>ตั้งโปรเอง เลือกกลุ่มลูกค้า แล้วส่งการ์ดตรงถึง LINE</p></div>
-        <div class="pf-strip-item"><div class="ph"><img src="/home/own-queue.webp" alt="🛁 บอร์ดคิวอาบน้ำวันนี้ — ภาพหน้าจอจริง" width="585" height="1140" loading="lazy" /></div><p class="cap"><b>🛁 บอร์ดคิวอาบน้ำวันนี้</b>ช่างกด "เริ่มทำ" → "เสร็จ" ทีละตัว</p></div>
-        <div class="pf-strip-item"><div class="ph"><img src="/home/own-care.webp" alt="✅ เช็คลิสต์ดูแลรายวัน — ภาพหน้าจอจริง" width="585" height="1140" loading="lazy" /></div><p class="cap"><b>✅ เช็คลิสต์ดูแลรายวัน</b>น้องที่พักอยู่มีรายการให้ติ๊ก อาหาร ยา เปลี่ยนน้ำ</p></div>
-        <div class="pf-strip-item"><div class="ph"><img src="/home/own-payroll.webp" alt="💵 เงินเดือน &amp;amp; ค่าคอม — ภาพหน้าจอจริง" width="585" height="1140" loading="lazy" /></div><p class="cap"><b>💵 เงินเดือน &amp; ค่าคอม</b>ทุกตัวที่ช่างอาบเสร็จ นับเป็นค่าคอมให้เอง สิ้นเดือนไม่ต้องนั่งนับ</p></div>
-        <div class="pf-strip-item"><div class="ph"><img src="/home/own-staff.webp" alt="🏅 ผลงานพนักงาน — ภาพหน้าจอจริง" width="585" height="1140" loading="lazy" /></div><p class="cap"><b>🏅 ผลงานพนักงาน</b>ใครอาบไปกี่ตัว ยอดเท่าไหร่ เทียบเดือนก่อน</p></div>
-        <div class="pf-strip-item"><div class="ph"><img src="/home/own-insights.webp" alt="📊 สรุปข้อมูลร้าน — ภาพหน้าจอจริง" width="585" height="1140" loading="lazy" /></div><p class="cap"><b>📊 สรุปข้อมูลร้าน</b>บริการไหนขายดี ห้องไหนเต็ม จำนวนน้องต่อเดือน</p></div>
+      <p class="pf-lead">งานที่ระบบช่วยร้านได้ทุกวัน ใช้ได้ทั้งมือถือ แท็บเล็ต และคอม</p>
+      <div class="pf-feats">
+        <div class="pf-feat"><span class="em">🏠</span><b>หน้าแรกหลังบ้าน</b><span>เห็นงานทั้งวันในหน้าเดียว</span></div>
+        <div class="pf-feat"><span class="em">🗓️</span><b>ตารางนัด</b><span>อาบน้ำ เข้าพัก เช็คอิน-เอาท์ รวมในปฏิทินเดียว</span></div>
+        <div class="pf-feat"><span class="em">🏨</span><b>เช็คห้องว่าง</b><span>รู้ทันทีว่าห้องไหนว่างช่วงไหน</span></div>
+        <div class="pf-feat"><span class="em">🧾</span><b>คิดเงิน · ออกบิล</b><span>ออกบิลและส่งแจ้งยอดทาง LINE</span></div>
+        <div class="pf-feat"><span class="em">🐾</span><b>ลูกค้า + น้อง</b><span>ข้อมูลลูกค้าและสัตว์เลี้ยงอยู่ที่เดียว ค้นหาได้ง่าย</span></div>
+        <div class="pf-feat"><span class="em">💰</span><b>รายรับ-รายจ่าย</b><span>บิลที่จ่ายแล้วลงบัญชีให้เอง</span></div>
+        <div class="pf-feat"><span class="em">🎯</span><b>โปรโมชั่น</b><span>ตั้งโปรเองและส่งหาลูกค้าทาง LINE</span></div>
+        <div class="pf-feat"><span class="em">🛁</span><b>คิวอาบน้ำวันนี้</b><span>ทั้งทีมเห็นคิวตรงกันทุกเครื่อง</span></div>
+        <div class="pf-feat"><span class="em">✅</span><b>ดูแลน้องที่พัก</b><span>เช็คลิสต์ดูแลรายวันสำหรับทีมงาน</span></div>
+        <div class="pf-feat"><span class="em">💵</span><b>เงินเดือน & ค่าคอม</b><span>คิดค่าคอมจากงานจริง ไม่ต้องนั่งนับ</span></div>
+        <div class="pf-feat"><span class="em">🏅</span><b>ผลงานพนักงาน</b><span>ดูผลงานแต่ละคนได้ทุกเดือน</span></div>
+        <div class="pf-feat"><span class="em">📊</span><b>สรุปข้อมูลร้าน</b><span>รู้ว่าบริการไหนขายดี ห้องไหนเต็ม</span></div>
       </div>
     </div>
   </section>
@@ -500,19 +526,18 @@
     <div class="pf-wrap">
       <p class="pf-kicker">ฝั่งลูกค้า</p>
       <h2 class="pf-h2">ลูกค้าจอง กรอกข้อมูล แนบวัคซีน <span class="glow">เองใน LINE</span></h2>
-      <p class="pf-lead">ไม่ต้องโหลดแอป เปิดจากเมนูแชทของร้าน — ข้อมูลครบก่อนน้องมาถึงร้าน</p>
-      <div class="pf-strip">
-        <div class="pf-strip-item"><div class="ph"><img src="/home/cus-home.webp" alt="หน้าแรกของลูกค้า — ภาพหน้าจอจริง" width="585" height="1140" loading="lazy" /></div><p class="cap"><b>หน้าแรกของลูกค้า</b>จองคิว ดูคูปอง ดูนัด และน้องของฉันในหน้าเดียว</p></div>
-        <div class="pf-strip-item"><div class="ph"><img src="/home/cus-register.webp" alt="สมัครครั้งเดียว — ภาพหน้าจอจริง" width="585" height="1140" loading="lazy" /></div><p class="cap"><b>สมัครครั้งเดียว</b>กรอกข้อมูลเจ้าของ + น้อง เข้าการ์ดลูกค้าของร้านทันที</p></div>
-        <div class="pf-strip-item"><div class="ph"><img src="/home/cus-grooming.webp" alt="เมนูอาบน้ำ + ราคา — ภาพหน้าจอจริง" width="585" height="1140" loading="lazy" /></div><p class="cap"><b>เมนูอาบน้ำ + ราคา</b>ร้านใส่รูปเมนู/ราคาเองได้ ลูกค้ากดจองต่อได้เลย</p></div>
-        <div class="pf-strip-item"><div class="ph"><img src="/home/cus-rooms.webp" alt="ห้องพักน้อง — ภาพหน้าจอจริง" width="585" height="1140" loading="lazy" /></div><p class="cap"><b>ห้องพักน้อง</b>รูปห้อง ราคา สิ่งที่ได้</p></div>
-        <div class="pf-strip-item"><div class="ph"><img src="/home/cus-bookings.webp" alt="คิวของฉัน — ภาพหน้าจอจริง" width="585" height="1140" loading="lazy" /></div><p class="cap"><b>คิวของฉัน</b>เห็นนัดทุกนัด และรู้ว่ายังต้องทำอะไรก่อนวันนัด</p></div>
-        <div class="pf-strip-item"><div class="ph"><img src="/home/cus-points.webp" alt="แต้มสะสม — ภาพหน้าจอจริง" width="585" height="1140" loading="lazy" /></div><p class="cap"><b>แต้มสะสม</b>ลูกค้าเห็นแต้มตัวเองและกดแลกของรางวัลเอง</p></div>
-        <div class="pf-strip-item"><div class="ph"><img src="/home/cus-coupons.webp" alt="กระเป๋าคูปอง — ภาพหน้าจอจริง" width="585" height="1140" loading="lazy" /></div><p class="cap"><b>กระเป๋าคูปอง</b>คูปองชวนเพื่อน คูปองวันเกิด เก็บไว้ที่เดียว</p></div>
-        <div class="pf-strip-item"><div class="ph"><img src="/home/cus-groomForm.webp" alt="ฟอร์มประวัติน้องก่อนอาบน้ำ — ภาพหน้าจอจริง" width="585" height="1140" loading="lazy" /></div><p class="cap"><b>ฟอร์มประวัติน้องก่อนอาบน้ำ</b>นิสัย สุขภาพ โรคประจำตัว แตะเลือกได้เลย ไม่ต้องพิมพ์</p></div>
-        <div class="pf-strip-item"><div class="ph"><img src="/home/cus-vaccine.webp" alt="แนบสมุดวัคซีน — ภาพหน้าจอจริง" width="585" height="1140" loading="lazy" /></div><p class="cap"><b>แนบสมุดวัคซีน</b>ถ่ายรูปสมุดวัคซีนจากมือถือ ส่งถึงร้านทันที แยกรายตัว</p></div>
-        <div class="pf-strip-item"><div class="ph"><img src="/home/cus-stayForm.webp" alt="ข้อมูลน้องก่อนเข้าพัก — ภาพหน้าจอจริง" width="585" height="1140" loading="lazy" /></div><p class="cap"><b>ข้อมูลน้องก่อนเข้าพัก</b>อาหาร ยา นิสัย สิ่งที่ต้องระวัง กรอกก่อนวันเข้าพัก</p></div>
-        <div class="pf-strip-item"><div class="ph"><img src="/home/cus-consent.webp" alt="อ่านกฎ + กดยินยอมเข้าพัก — ภาพหน้าจอจริง" width="585" height="1140" loading="lazy" /></div><p class="cap"><b>อ่านกฎ + กดยินยอมเข้าพัก</b>ข้อตกลงของร้าน เซ็นจากมือถือ ร้านเก็บเป็นหลักฐาน</p></div>
+      <div class="pf-feats">
+        <div class="pf-feat"><span class="em">🏠</span><b>หน้าแรกของลูกค้า</b><span>จองคิว ดูนัด ดูคูปอง ในเมนู LINE ของร้าน</span></div>
+        <div class="pf-feat"><span class="em">📝</span><b>สมัครครั้งเดียว</b><span>ข้อมูลเจ้าของและน้องเข้าระบบร้านทันที</span></div>
+        <div class="pf-feat"><span class="em">🛁</span><b>เมนูอาบน้ำ + ราคา</b><span>ร้านใส่เมนูและราคาเอง ลูกค้าจองต่อได้เลย</span></div>
+        <div class="pf-feat"><span class="em">🏨</span><b>ห้องพักน้อง</b><span>ลูกค้าดูห้องและราคาก่อนจอง</span></div>
+        <div class="pf-feat"><span class="em">📅</span><b>คิวของฉัน</b><span>ลูกค้าเห็นนัดทั้งหมดของตัวเอง</span></div>
+        <div class="pf-feat"><span class="em">⭐</span><b>แต้มสะสม</b><span>ลูกค้าเห็นแต้มและแลกของรางวัลเอง</span></div>
+        <div class="pf-feat"><span class="em">🎟️</span><b>คูปอง</b><span>คูปองชวนเพื่อน คูปองวันเกิด เก็บไว้ที่เดียว</span></div>
+        <div class="pf-feat"><span class="em">📋</span><b>ฟอร์มก่อนอาบน้ำ</b><span>ลูกค้าบอกข้อมูลน้องล่วงหน้า ร้านไม่ต้องถามซ้ำ</span></div>
+        <div class="pf-feat"><span class="em">💉</span><b>แนบสมุดวัคซีน</b><span>ส่งรูปวัคซีนจากมือถือถึงร้าน</span></div>
+        <div class="pf-feat"><span class="em">🧳</span><b>ข้อมูลก่อนเข้าพัก</b><span>อาหาร ยา สิ่งที่ต้องระวัง กรอกก่อนวันเข้าพัก</span></div>
+        <div class="pf-feat"><span class="em">✍️</span><b>ยินยอมข้อตกลงร้าน</b><span>เซ็นจากมือถือ ร้านเก็บเป็นหลักฐาน</span></div>
       </div>
     </div>
   </section>
@@ -522,247 +547,114 @@
     <div class="pf-wrap">
       <p class="pf-kicker">ข้อความ LINE อัตโนมัติ</p>
       <h2 class="pf-h2">ตั้งแต่จองจนน้องกลับบ้าน <span class="glow">ระบบส่งให้เอง</span></h2>
-      <p class="pf-lead">การ์ดจริงที่ลูกค้าได้รับ ร้านแก้สีและข้อความได้ทุกใบ</p>
-      <div class="pf-strip">
-        <div class="pf-strip-item pf-card-item"><div class="cardph"><img src="/home/card-bookingConfirm.webp" alt="การ์ด LINE: ยืนยันนัด (ภาพจริง)" width="560" height="576" loading="lazy" /></div><p class="cap"><b>ยืนยันนัด</b><span class="auto">ส่งอัตโนมัติ</span></p></div>
-        <div class="pf-strip-item pf-card-item"><div class="cardph"><img src="/home/card-intake.webp" alt="การ์ด LINE: เตรียมตัวก่อนเข้าพัก (ภาพจริง)" width="560" height="595" loading="lazy" /></div><p class="cap"><b>เตรียมตัวก่อนเข้าพัก</b><span class="auto">ส่งอัตโนมัติ</span></p></div>
-        <div class="pf-strip-item pf-card-item"><div class="cardph"><img src="/home/card-timePicker.webp" alt="การ์ด LINE: เลือกเวลามาส่งน้อง (ภาพจริง)" width="560" height="273" loading="lazy" /></div><p class="cap"><b>เลือกเวลามาส่งน้อง</b><span class="auto">ส่งอัตโนมัติ</span></p></div>
-        <div class="pf-strip-item pf-card-item"><div class="cardph"><img src="/home/card-depositRequest.webp" alt="การ์ด LINE: แจ้งมัดจำ (ภาพจริง)" width="560" height="622" loading="lazy" /></div><p class="cap"><b>แจ้งมัดจำ</b><span class="auto hand">ร้านกดส่ง 1 คลิก</span></p></div>
-        <div class="pf-strip-item pf-card-item"><div class="cardph"><img src="/home/card-billSummary.webp" alt="การ์ด LINE: แจ้งยอดชำระ (ภาพจริง)" width="560" height="610" loading="lazy" /></div><p class="cap"><b>แจ้งยอดชำระ</b><span class="auto hand">ร้านกดส่ง 1 คลิก</span></p></div>
-        <div class="pf-strip-item pf-card-item"><div class="cardph"><img src="/home/card-readyForPickup.webp" alt="การ์ด LINE: น้องพร้อมกลับบ้าน (ภาพจริง)" width="560" height="333" loading="lazy" /></div><p class="cap"><b>น้องพร้อมกลับบ้าน</b><span class="auto">ส่งอัตโนมัติ</span></p></div>
-        <div class="pf-strip-item pf-card-item"><div class="cardph"><img src="/home/card-receipt.webp" alt="การ์ด LINE: ใบเสร็จรับเงิน (ภาพจริง)" width="560" height="636" loading="lazy" /></div><p class="cap"><b>ใบเสร็จรับเงิน</b><span class="auto hand">ร้านกดส่ง 1 คลิก</span></p></div>
-        <div class="pf-strip-item pf-card-item"><div class="cardph"><img src="/home/card-pointsAward.webp" alt="การ์ด LINE: ได้แต้มสะสม (ภาพจริง)" width="560" height="353" loading="lazy" /></div><p class="cap"><b>ได้แต้มสะสม</b><span class="auto hand">ร้านกดส่ง 1 คลิก</span></p></div>
-        <div class="pf-strip-item pf-card-item"><div class="cardph"><img src="/home/card-review.webp" alt="การ์ด LINE: ขอรีวิว (ภาพจริง)" width="560" height="423" loading="lazy" /></div><p class="cap"><b>ขอรีวิว</b><span class="auto">ส่งอัตโนมัติ</span></p></div>
-        <div class="pf-strip-item pf-card-item"><div class="cardph"><img src="/home/card-missYou.webp" alt="การ์ด LINE: คิดถึงน้อง (ภาพจริง)" width="560" height="397" loading="lazy" /></div><p class="cap"><b>คิดถึงน้อง</b><span class="auto hand">ร้านกดส่ง 1 คลิก</span></p></div>
-        <div class="pf-strip-item pf-card-item"><div class="cardph"><img src="/home/card-birthday.webp" alt="การ์ด LINE: สุขสันต์วันเกิดน้อง (ภาพจริง)" width="560" height="356" loading="lazy" /></div><p class="cap"><b>สุขสันต์วันเกิดน้อง</b><span class="auto">ส่งอัตโนมัติ</span></p></div>
+      <p class="pf-lead">ข้อความ LINE ทุกจังหวะ ใส่ชื่อร้านและชื่อน้องให้ แก้ข้อความเองได้</p>
+      <div class="pf-msgchips">
+        <span class="pf-msgchip"><b>ยืนยันนัด</b><i>ส่งอัตโนมัติ</i></span>
+        <span class="pf-msgchip"><b>เตรียมตัวก่อนเข้าพัก</b><i>ส่งอัตโนมัติ</i></span>
+        <span class="pf-msgchip"><b>เลือกเวลามาส่งน้อง</b><i>ส่งอัตโนมัติ</i></span>
+        <span class="pf-msgchip hand"><b>แจ้งมัดจำ</b><i>ร้านกดส่ง 1 คลิก</i></span>
+        <span class="pf-msgchip hand"><b>แจ้งยอดชำระ</b><i>ร้านกดส่ง 1 คลิก</i></span>
+        <span class="pf-msgchip"><b>น้องพร้อมกลับบ้าน</b><i>ส่งอัตโนมัติ</i></span>
+        <span class="pf-msgchip hand"><b>ใบเสร็จรับเงิน</b><i>ร้านกดส่ง 1 คลิก</i></span>
+        <span class="pf-msgchip hand"><b>ได้แต้มสะสม</b><i>ร้านกดส่ง 1 คลิก</i></span>
+        <span class="pf-msgchip"><b>ขอรีวิว</b><i>ส่งอัตโนมัติ</i></span>
+        <span class="pf-msgchip hand"><b>คิดถึงน้อง</b><i>ร้านกดส่ง 1 คลิก</i></span>
+        <span class="pf-msgchip"><b>สุขสันต์วันเกิดน้อง</b><i>ส่งอัตโนมัติ</i></span>
       </div>
     </div>
   </section>
 
   <!-- ═══════════ FEATURE PILLARS ═══════════ -->
-  <section class="pf-section">
+  <section class="pf-section" id="features">
     <div class="pf-wrap">
-      <p class="pf-kicker">ฟังก์ชันทั้งหมด</p>
-      <h2 class="pf-h2">แตะดูรายละเอียดได้<span class="glow">ทุกหมวด</span></h2>
+      <p class="pf-kicker">ระบบทำอะไรได้บ้าง</p>
+      <h2 class="pf-h2">ครบทุกงานของร้าน<span class="glow">ในระบบเดียว</span></h2>
 
       <div class="pf-pillars">
 
-        <div class="pf-pillar"><details>
-          <summary>
-            <div class="ic">📅</div>
-            <h3>จองคิว &amp; ปฏิทิน</h3>
-            <p class="sub">คิวไม่ซ้อน บิลไม่ซ้ำ ทีมเห็นตรงกัน</p>
-            <p class="more"><span class="plus"></span></p>
-          </summary>
-          <ul>
-            <li><b>ปฏิทินรวม</b> ห้องพัก + อาบน้ำ ในหน้าเดียว</li>
-            <li><b>จองทั้งบ้าน</b> หลายตัวพร้อมกัน รวมเป็นการ์ดเดียว</li>
-            <li><b>1 นัด = 1 บิล</b> ระบบกันออกบิลซ้ำให้เอง</li>
-            <li>ลูกค้าเลือกเวลามาส่ง-มารับเองจาก LINE</li>
-            <li>ซิงก์ Google Calendar + ไฟล์ iCal</li>
-            <li><b>บริการนวด</b> แยกคิวจากอาบน้ำ ตั้งราคาเองได้</li>
-            <li><b>ตารางเช็คห้องว่าง</b> รายวัน + ผังรายห้อง เลือกช่วงเข้า-ออกแล้วรู้ทันทีว่าว่างไหม</li>
-            <li><b>ราคาห้อง Low / High season</b> ตามช่วงวันที่ร้านกำหนด</li>
-            <li>ตั้งวันหยุดร้าน และจำนวนรับต่อรอบ — เต็มแล้วจองไม่ได้</li>
-            <li>เลือกได้ว่าให้ลูกค้าจองเอง หรือทักร้านแล้วร้านลงนัดให้</li>
-          </ul>
-        </details></div>
+        <div class="pf-pillar">
+          <div class="ic">📅</div>
+          <h3>จองคิว &amp; ปฏิทิน</h3>
+          <p class="sub">คิวไม่ซ้อน บิลไม่ซ้ำ ทีมเห็นตรงกัน</p>
+          <p class="tags">อาบน้ำ · ห้องพัก · นวด · บริการนอกสถานที่</p>
+        </div>
 
-        <div class="pf-pillar"><details>
-          <summary>
-            <div class="ic">💳</div>
-            <h3>บิล มัดจำ การเงิน</h3>
-            <p class="sub">เก็บเงินครบ ไม่มีหลุดสักบาท</p>
-            <p class="more"><span class="plus"></span></p>
-          </summary>
-          <ul>
-            <li><b>มัดจำผูกบิลอัตโนมัติ</b> เก็บจากหน้าไหนก็ตามระบบจำให้</li>
-            <li>ส่งการ์ดเก็บเงินทาง LINE พร้อมเลขบัญชีก๊อปได้</li>
-            <li>จ่ายแล้ว → <b>ใบเสร็จสวย + ลงบัญชี + แต้ม</b> ในคลิกเดียว</li>
-            <li>บัญชีรายรับ-รายจ่ายในตัว แยกหมวดอัตโนมัติ</li>
-            <li>ยกเลิกชำระผิด → ย้อนรายการให้ครบ ไม่ต้องแก้มือ</li>
-            <li><b>เลือกวันที่บิลได้</b> บิลที่จ่ายแล้วก็แก้วันที่ได้จากเมนู</li>
-            <li><b>ยกเลิกแล้วเก็บเป็นเครดิต</b> ไว้ใช้ครั้งหน้าได้</li>
-            <li>ตั้งช่องทางรับเงินเอง โอน พร้อมเพย์ เงินสด บัตร</li>
-          </ul>
-        </details></div>
+        <div class="pf-pillar">
+          <div class="ic">💳</div>
+          <h3>บิล มัดจำ การเงิน</h3>
+          <p class="sub">เก็บเงินครบ ไม่มีหลุดสักบาท</p>
+          <p class="tags">บิล · มัดจำ · ใบเสร็จ · รายรับ-รายจ่าย</p>
+        </div>
 
-        <div class="pf-pillar"><details>
-          <summary>
-            <div class="ic">🐾</div>
-            <h3>โปรไฟล์สัตว์เลี้ยง</h3>
-            <p class="sub">ความรู้ของร้านอยู่ในระบบ ไม่ใช่ในหัวคน</p>
-            <p class="more"><span class="plus"></span></p>
-          </summary>
-          <ul>
-            <li>พันธุ์ ขน สี เพศ อายุ วันเกิด รูปถ่าย <b>รายตัว</b></li>
-            <li><b>แบบสอบถามก่อนอาบน้ำ</b> — นิสัย วัคซีน น้ำหนัก อาการแพ้</li>
-            <li>โน้ตลับเฉพาะพนักงาน (ลูกค้าไม่เห็น)</li>
-            <li>อัลบั้มรูป/วิดีโอหลังบ้านต่อน้องแต่ละตัว</li>
-            <li>ลูกค้าอัปรูปน้องเองได้จากแอป</li>
-            <li><b>ร้านหมา ร้านแมว</b> หรือรับทั้งสองอย่างก็ได้</li>
-            <li>น้ำหนัก ทำหมัน วัคซีน ประวัติการใช้บริการ ครบในการ์ดน้อง</li>
-          </ul>
-        </details></div>
+        <div class="pf-pillar">
+          <div class="ic">🐾</div>
+          <h3>โปรไฟล์สัตว์เลี้ยง</h3>
+          <p class="sub">ความรู้ของร้านอยู่ในระบบ ไม่ใช่ในหัวคน</p>
+          <p class="tags">ประวัติน้อง · วัคซีน · รูปถ่าย · หมา แมว และอื่น ๆ</p>
+        </div>
 
-        <div class="pf-pillar"><details>
-          <summary>
-            <div class="ic">🤖</div>
-            <h3>ข้อความอัตโนมัติ</h3>
-            <p class="sub">ระบบคุยกับลูกค้าแทนคุณ 24 ชม.</p>
-            <p class="more"><span class="plus"></span></p>
-          </summary>
-          <ul>
-            <li>การ์ด LINE ทุกจังหวะ: <b>ยืนยันนัด · เตือนเข้าพัก · เก็บเงิน · ใบเสร็จ · ขอรีวิว</b></li>
-            <li>เตือนอัตโนมัติล่วงหน้า (ตั้งจำนวนวันเองได้)</li>
-            <li>แก้ข้อความทุกใบเองได้จากหลังบ้าน ไม่ต้องแก้โค้ด</li>
-            <li>แจ้ง Telegram ทีมงานทุกครั้งที่ลูกค้าตอบ/จอง/จ่าย</li>
-            <li>สั่งงานผ่านแชท Telegram ได้เลย — เพิ่มนัด เช็คยอด ค้นลูกค้า</li>
-            <li><b>สรุปคำตอบลูกค้าเข้า Telegram</b> ทุกเช้า 08:00 ของวันนัด</li>
-            <li>การ์ดแจ้งเตรียมตัว/ของที่ต้องนำมาก่อนเข้าพัก</li>
-          </ul>
-        </details></div>
+        <div class="pf-pillar">
+          <div class="ic">🤖</div>
+          <h3>ข้อความอัตโนมัติ</h3>
+          <p class="sub">ระบบคุยกับลูกค้าแทนคุณ 24 ชม.</p>
+          <p class="tags">การ์ด LINE · เตือนนัด · แจ้งทีมงาน</p>
+        </div>
 
-        <div class="pf-pillar"><details>
-          <summary>
-            <div class="ic">🎯</div>
-            <h3>ตามลูกค้า &amp; การตลาด</h3>
-            <p class="sub">ลูกค้าเก่าไม่หาย ลูกค้าใหม่เพิ่ม</p>
-            <p class="more"><span class="plus"></span></p>
-          </summary>
-          <ul>
-            <li><b>การ์ดตามลูกค้าที่หายไป</b> — กำหนดเองว่ากี่วัน ใส่ชื่อน้องให้อัตโนมัติ</li>
-            <li>บรอดแคสต์เฉพาะกลุ่ม: พันธุ์ / ระดับลูกค้า / ความถี่ที่มา</li>
-            <li>อวยพรวันเกิดน้อง + แจกคูปองอัตโนมัติ</li>
-            <li>ระบบชวนเพื่อน — คูปอง 2 ต่อเมื่อเพื่อนมาใช้จริง</li>
-            <li>เก็บรหัสไปรษณีย์ → รู้ว่าลูกค้าส่วนใหญ่อยู่โซนไหน ยิงแอดถูกที่</li>
-          </ul>
-        </details></div>
+        <div class="pf-pillar">
+          <div class="ic">🎯</div>
+          <h3>ตามลูกค้า &amp; การตลาด</h3>
+          <p class="sub">ลูกค้าเก่าไม่หาย ลูกค้าใหม่เพิ่ม</p>
+          <p class="tags">ทักลูกค้าที่หายไป · วันเกิดน้อง · ชวนเพื่อน</p>
+        </div>
 
-        <div class="pf-pillar"><details>
-          <summary>
-            <div class="ic">📁</div>
-            <h3>เอกสาร &amp; หลักฐาน</h3>
-            <p class="sub">มีปัญหาเมื่อไหร่ เปิดดูได้ทันที</p>
-            <p class="more"><span class="plus"></span></p>
-          </summary>
-          <ul>
-            <li><b>ลายเซ็นดิจิทัล</b>ยอมรับข้อตกลงก่อนเข้าพัก — แยกทุกรอบ</li>
-            <li>บันทึกวัน-เวลาที่ลูกค้ากดยอมรับ เป็นหลักฐาน</li>
-            <li>คำตอบลูกค้าทุกแบบฟอร์มเก็บถาวรในระบบ</li>
-            <li>ประวัติบิล/การชำระย้อนหลังครบทุกใบ</li>
-            <li>ลบผิด? <b>ถังขยะกู้คืนได้</b> ไม่หายถาวร</li>
-            <li><b>แนบสมุดวัคซีน</b> ลูกค้าส่งเองจากมือถือ แยกรายตัว</li>
-            <li><b>ฟอร์มก่อนอาบน้ำ / ก่อนเข้าพัก</b> ร้านตั้งคำถามเอง เลือกข้อบังคับได้</li>
-            <li><b>แนบบัตรประชาชน</b> พร้อมลายน้ำกันนำไปใช้ที่อื่น</li>
-            <li>ไฟล์ส่วนตัวเก็บแบบปิด เปิดได้เฉพาะคนในร้าน</li>
-          </ul>
-        </details></div>
+        <div class="pf-pillar">
+          <div class="ic">📁</div>
+          <h3>เอกสาร &amp; หลักฐาน</h3>
+          <p class="sub">มีปัญหาเมื่อไหร่ เปิดดูได้ทันที</p>
+          <p class="tags">ข้อตกลงเข้าพัก · ฟอร์มลูกค้า · ไฟล์เก็บปลอดภัย</p>
+        </div>
 
-        <div class="pf-pillar"><details>
-          <summary>
-            <div class="ic">💎</div>
-            <h3>สมาชิก แต้ม โปรโมชั่น</h3>
-            <p class="sub">ขาจรกลายเป็นขาประจำ</p>
-            <p class="more"><span class="plus"></span></p>
-          </summary>
-          <ul>
-            <li>แต้มสะสมอัตโนมัติทุกบิล + ของรางวัลแลกแต้ม</li>
-            <li>เครดิตสมาชิกเติมเงินล่วงหน้า (Member)</li>
-            <li>โปรโมชั่น/คูปอง <b>ตัดสิทธิ์อัตโนมัติ ใช้ซ้ำไม่ได้</b></li>
-            <li>คอร์สเหมา (แพ็กเกจ) ขายแล้วกดหักครั้งต่อครั้ง</li>
-            <li>จัดกลุ่ม VIP/ประจำ/ใหม่ อัตโนมัติจากยอดใช้จริง</li>
-            <li><b>ซื้อคอร์ส / เติมเครดิตเอง</b> ลูกค้าทำได้ในแอป</li>
-            <li>สมัครในนามบริษัท + ขอใบกำกับภาษีได้ตั้งแต่ตอนสมัคร</li>
-          </ul>
-        </details></div>
+        <div class="pf-pillar">
+          <div class="ic">💎</div>
+          <h3>สมาชิก แต้ม โปรโมชั่น</h3>
+          <p class="sub">ขาจรกลายเป็นขาประจำ</p>
+          <p class="tags">แต้ม · คูปอง · คอร์ส · เครดิตสมาชิก</p>
+        </div>
 
-        <div class="pf-pillar"><details>
-          <summary>
-            <div class="ic">📊</div>
-            <h3>รายงาน &amp; ข้อมูล</h3>
-            <p class="sub">รู้ตัวเลขร้านโดยไม่ต้องนั่งรวมเอง</p>
-            <p class="more"><span class="plus"></span></p>
-          </summary>
-          <ul>
-            <li><b>สรุปร้านประจำวัน</b>ส่งเข้า Telegram อัตโนมัติ — ยอดขาย บิลค้าง ลูกค้าใหม่</li>
-            <li><b>รายงานเตรียมตัวพรุ่งนี้</b> — กี่คิว กี่โมง เช็คอิน/เช็คเอาท์ใคร</li>
-            <li><b>ข้อมูลไหลลง Google Sheets ทุกวันอัตโนมัติ</b> เลือกคอลัมน์เองได้</li>
-            <li>ยอดขาย/กำไร รายวัน รายเดือน ดูย้อนหลังได้</li>
-            <li>ข้อมูลเป็นของร้าน 100% — ส่งออกได้ตลอดเวลา</li>
-            <li><b>สรุปข้อมูลที่บอกว่าควรทำอะไร</b> + กลุ่มลูกค้าที่ควรทัก กดส่งโปรได้ทันที</li>
-            <li>สรุปจำนวนน้อง อาบน้ำ/เข้าพัก แยกโปรแกรมและห้อง</li>
-          </ul>
-        </details></div>
+        <div class="pf-pillar">
+          <div class="ic">📊</div>
+          <h3>รายงาน &amp; ข้อมูล</h3>
+          <p class="sub">รู้ตัวเลขร้านโดยไม่ต้องนั่งรวมเอง</p>
+          <p class="tags">สรุปประจำวัน · ยอดขาย · Google Sheets</p>
+        </div>
 
-        <div class="pf-pillar"><details>
-          <summary>
-            <div class="ic">🛁</div>
-            <h3>คิวงาน &amp; ดูแลรายวัน <span class="pf-new-badge" style="font-size:8px;padding:2px 7px">NEW</span></h3>
-            <p class="sub">หน้าร้านทำงานตรงกันทั้งทีม</p>
-            <p class="more"><span class="plus"></span></p>
-          </summary>
-          <ul>
-            <li><b>บอร์ดคิวอาบน้ำ</b> รอคิว · กำลังทำ · เสร็จแล้ว อัปเดตเองทุกเครื่อง</li>
-            <li>เลือกช่างที่รับงาน + นับเวลาที่ใช้ต่อตัว</li>
-            <li>เสร็จแล้วแจ้งเจ้าของทาง LINE ให้มารับน้อง</li>
-            <li><b>เช็คลิสต์ดูแลน้องที่พัก</b> อาหาร น้ำ ทราย ยา จดเวลาให้</li>
-            <li>แก้หัวข้อเช็คลิสต์เองให้เข้ากับร้าน</li>
-          </ul>
-        </details></div>
+        <div class="pf-pillar">
+          <div class="ic">🛁</div>
+          <h3>คิวงาน &amp; ดูแลรายวัน <span class="pf-new-badge" style="font-size:8px;padding:2px 7px">NEW</span></h3>
+          <p class="sub">หน้าร้านทำงานตรงกันทั้งทีม</p>
+          <p class="tags">คิวอาบน้ำ · เช็คลิสต์ดูแลน้องที่พัก</p>
+        </div>
 
-        <div class="pf-pillar"><details>
-          <summary>
-            <div class="ic">👥</div>
-            <h3>ทีมงาน &amp; เงินเดือน <span class="pf-new-badge" style="font-size:8px;padding:2px 7px">NEW</span></h3>
-            <p class="sub">ค่าคอมแม่น ไม่ต้องนั่งนับ</p>
-            <p class="more"><span class="plus"></span></p>
-          </summary>
-          <ul>
-            <li><b>เงินเดือน + ค่าคอม</b> คิดจากงานที่ช่างทำเสร็จจริง</li>
-            <li>ค่าคอมเป็น % หรือบาทต่อตัวก็ได้ + โบนัส/หักลา-สาย</li>
-            <li>กดจ่ายแล้วลงบัญชีรายจ่ายให้อัตโนมัติ</li>
-            <li><b>ผลงานพนักงาน</b> เทียบยอด ยอดขายเสริม อัตรานัดต่อ</li>
-            <li>แบ่งสิทธิ์ว่าพนักงานคนไหนเห็นเมนูไหน</li>
-          </ul>
-        </details></div>
+        <div class="pf-pillar">
+          <div class="ic">👥</div>
+          <h3>ทีมงาน &amp; เงินเดือน <span class="pf-new-badge" style="font-size:8px;padding:2px 7px">NEW</span></h3>
+          <p class="sub">ค่าคอมแม่น ไม่ต้องนั่งนับ</p>
+          <p class="tags">เงินเดือน · ค่าคอม · สิทธิ์พนักงาน</p>
+        </div>
 
-        <div class="pf-pillar"><details>
-          <summary>
-            <div class="ic">🚗</div>
-            <h3>รับ-ส่งน้อง &amp; จองหลายตัว</h3>
-            <p class="sub">ลูกค้าบอกทุกอย่างได้ในการจองครั้งเดียว</p>
-            <p class="more"><span class="plus"></span></p>
-          </summary>
-          <ul>
-            <li>ลูกค้า<b>เลือกน้องหลายตัว</b>ในการจองเดียว</li>
-            <li>ขอบริการรับ-ส่งน้อง พร้อมเวลามาส่ง/มารับ</li>
-            <li>แนบรูปบัตรประชาชน + เซ็นข้อตกลงเข้าพักจากมือถือ</li>
-            <li>ลูกค้าดูประวัติการใช้บริการของตัวเองได้</li>
-            <li>ร้านเพิ่มลูกค้าเองได้ พร้อมที่อยู่และหมุดแผนที่</li>
-          </ul>
-        </details></div>
+        <div class="pf-pillar">
+          <div class="ic">🚗</div>
+          <h3>รับ-ส่งน้อง &amp; จองหลายตัว</h3>
+          <p class="sub">ลูกค้าบอกทุกอย่างได้ในการจองครั้งเดียว</p>
+          <p class="tags">รับ-ส่งน้อง · จองหลายตัวในครั้งเดียว</p>
+        </div>
 
-        <div class="pf-pillar"><details>
-          <summary>
-            <div class="ic">🏪</div>
-            <h3>ร้านของคุณเอง 100%</h3>
-            <p class="sub">โลโก้ สี ลิงก์ ข้อมูล แยกเป็นของร้าน</p>
-            <p class="more"><span class="plus"></span></p>
-          </summary>
-          <ul>
-            <li><b>ลิงก์และการเข้าระบบของร้านเอง</b> ไม่ปนกับร้านอื่น</li>
-            <li>ใส่โลโก้แล้วระบบดึงสีร้านให้อัตโนมัติ</li>
-            <li>ชื่อร้านขึ้นในทุกข้อความและการ์ด LINE</li>
-            <li>แก้ข้อความการ์ด LINE ได้ทุกใบ ตามกลุ่มลูกค้า</li>
-            <li>ขายหน้าร้าน + เอกสารรายได้/ภาษีในตัว</li>
-            <li><b>เปิด/ปิดฟีเจอร์ทีละอย่าง</b> ให้ตรงกับบริการของร้าน</li>
-            <li>ราคา หมวด เมนู ห้อง ข้อความ แก้เองได้ทั้งหมดในหน้าตั้งค่า</li>
-            <li><b>2 ภาษา ไทย / อังกฤษ</b> ในแอปลูกค้า</li>
-            <li><b>คู่มือภาพทีละขั้น</b> สำหรับเจ้าของร้านและพนักงาน</li>
-            <li>ปุ่มตั้งค่า LINE อัตโนมัติ + ตรวจสุขภาพระบบให้</li>
-          </ul>
-        </details></div>
+        <div class="pf-pillar">
+          <div class="ic">🏪</div>
+          <h3>ร้านของคุณเอง 100%</h3>
+          <p class="sub">โลโก้ สี ลิงก์ ข้อมูล แยกเป็นของร้าน</p>
+          <p class="tags">โลโก้ · สีร้าน · ไทย/อังกฤษ · หลายสาขา</p>
+        </div>
 
       </div>
     </div>
@@ -812,25 +704,12 @@
         <a href="/pet-booking-system">ระบบจองคิวร้านสัตว์เลี้ยงผ่าน LINE</a>
         <a href="/pet-shop-pos">โปรแกรมออกบิล ใบเสร็จ ขายหน้าร้านสัตว์เลี้ยง</a>
         <a href="/pet-shop-crm">ระบบสมาชิก สะสมแต้ม ร้านสัตว์เลี้ยง</a>
-        <a href="/product">ฟีเจอร์ทั้งหมด</a>
+        <a href="/#features">ฟีเจอร์ทั้งหมด</a>
       </nav>
     </div>
   </footer>
 
 </div>
 
-<script>
-/* ปุ่มเลื่อนซ้าย-ขวาให้แถบภาพ (คอมที่ใช้เมาส์) — มือถือปัดนิ้วได้อยู่แล้ว */
-document.querySelectorAll('.pf-strip').forEach(function (strip) {
-  var wrap = document.createElement('div'); wrap.className = 'pf-strip-wrap';
-  strip.parentNode.insertBefore(wrap, strip); wrap.appendChild(strip);
-  [['prev', '‹', -1], ['next', '›', 1]].forEach(function (b) {
-    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'pf-strip-btn ' + b[0];
-    btn.setAttribute('aria-label', b[2] < 0 ? 'เลื่อนซ้าย' : 'เลื่อนขวา'); btn.textContent = b[1];
-    btn.onclick = function () { strip.scrollBy({ left: b[2] * strip.clientWidth * 0.8, behavior: 'smooth' }); };
-    wrap.appendChild(btn);
-  });
-});
-</script>
 </body>
 </html>
