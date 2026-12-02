@@ -30,14 +30,19 @@ const nextConfig: NextConfig = {
   // หน้าแรก (/) ให้เสิร์ฟหน้าขาย PetFlow (public/petflow.html) แทนหน้า demo โรงแรมแมว
   // ใช้ beforeFiles เพื่อให้ทำงานก่อน route page.tsx — URL ยังเป็น "/" สะอาดๆ
   // หน้า SEO เดิมยังเข้าได้ที่ /petflow.html ไม่ได้ถูกลบ
+  // หน้าทัวร์ฟีเจอร์แบบภาพหน้าจอ (/product) ถูกเอาออก 2026-12-02 — ไม่โชว์หน้าจอระบบให้คู่แข่งเห็น
+  async redirects() {
+    return [
+      { source: "/product", destination: "/#features", permanent: true },
+      { source: "/product.html", destination: "/#features", permanent: true },
+    ];
+  },
   async rewrites() {
     return {
       beforeFiles: [
         { source: "/", destination: "/petflow.html" },
         // แบบสอบถามเจ้าของร้านใหม่ (ส่งลิงก์ให้ตอบก่อนตั้งค่าร้าน) — คำตอบเข้า /api/shop-questions
         { source: "/shop-questions", destination: "/shop-questions.html" },
-        // หน้าแนะนำฟีเจอร์แบบแท็บ (public/product.html)
-        { source: "/product", destination: "/product.html" },
       ],
       afterFiles: [],
       fallback: [],

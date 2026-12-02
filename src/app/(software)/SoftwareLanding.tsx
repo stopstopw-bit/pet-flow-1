@@ -1,4 +1,4 @@
-/* eslint-disable @next/next/no-html-link-for-pages -- "/", /product, /shop-questions เป็นไฟล์ HTML ใน public (rewrite) ใช้ <Link> ไม่ได้ ต้องโหลดเต็มหน้า */
+/* eslint-disable @next/next/no-html-link-for-pages -- "/", /shop-questions เป็นไฟล์ HTML ใน public (rewrite) ใช้ <Link> ไม่ได้ ต้องโหลดเต็มหน้า */
 import type { Metadata } from "next";
 import {
   ORG_ID,
@@ -6,7 +6,6 @@ import {
   SEO_SOFTWARE_PAGES,
   SITE_URL,
   SOFTWARE_ID,
-  type SeoShot,
   type SeoSoftwarePage,
 } from "@/lib/seo-software-pages";
 
@@ -86,7 +85,7 @@ function jsonLd(p: SeoSoftwarePage) {
         description: p.description,
         inLanguage: "th",
         about: { "@id": SOFTWARE_ID },
-        primaryImageOfPage: `${SITE_URL}${p.hero.src}`,
+        primaryImageOfPage: `${SITE_URL}/og-petflow.jpg`,
         breadcrumb: { "@id": `${url}#breadcrumb` },
       },
       {
@@ -108,22 +107,6 @@ function jsonLd(p: SeoSoftwarePage) {
       },
     ],
   };
-}
-
-function Shot({ s, className, eager }: { s: SeoShot; className?: string; eager?: boolean }) {
-  const isPhone = s.h > s.w * 1.5;
-  return (
-    // eslint-disable-next-line @next/next/no-img-element -- ไฟล์ webp ย่อขนาดไว้แล้ว ไม่ต้องผ่าน next/image
-    <img
-      src={s.src}
-      alt={s.alt}
-      width={s.w}
-      height={s.h}
-      loading={eager ? "eager" : "lazy"}
-      decoding="async"
-      className={`${isPhone ? "sw-shot-phone" : s.w > 1000 ? "sw-shot-desk" : "sw-shot-card"} ${className || ""}`}
-    />
-  );
 }
 
 export function SoftwareLanding({ page }: { page: SeoSoftwarePage }) {
@@ -163,17 +146,23 @@ export function SoftwareLanding({ page }: { page: SeoSoftwarePage }) {
               <a href={CTA_HREF} className="sw-btn">
                 🐾 สนใจใช้ PetFlow
               </a>
-              <a href="/#screens" className="sw-btn sw-btn-ghost">
-                ดูหน้าจอจริงทั้งหมด
+              <a href="/#features" className="sw-btn sw-btn-ghost">
+                ดูว่าระบบทำอะไรได้บ้าง
               </a>
             </div>
             <p className="sw-note">ใช้งานบนเว็บ เปิดได้จากมือถือ แท็บเล็ต คอม · ลูกค้าใช้ผ่าน LINE ไม่ต้องโหลดแอป</p>
           </div>
-          <figure className="sw-hero-fig">
-            <Shot s={page.hero} eager />
-            {page.heroSide && <Shot s={page.heroSide} className="sw-hero-side" eager />}
-            <figcaption>ภาพหน้าจอจริงจากระบบ PetFlow (ข้อมูลตัวอย่าง)</figcaption>
-          </figure>
+          {/* ไม่ใช้ภาพหน้าจอระบบ (กันคู่แข่งลอกแบบ) — โชว์แค่หัวข้อว่าระบบทำอะไรได้ */}
+          <ul className="sw-cap-grid" aria-label="PetFlow ทำอะไรได้บ้าง">
+            {page.features.slice(0, 6).map((f) => (
+              <li key={f.title} className="sw-cap-tile">
+                <span aria-hidden className="sw-cap-ic">
+                  {f.icon}
+                </span>
+                <b>{f.title}</b>
+              </li>
+            ))}
+          </ul>
         </div>
       </header>
 
@@ -194,11 +183,6 @@ export function SoftwareLanding({ page }: { page: SeoSoftwarePage }) {
           <div className="sw-features">
             {page.features.map((f) => (
               <article key={f.title} className="sw-feature">
-                {f.shot && (
-                  <div className="sw-feature-shot">
-                    <Shot s={f.shot} />
-                  </div>
-                )}
                 <h3>
                   <span aria-hidden>{f.icon}</span> {f.title}
                 </h3>
@@ -272,7 +256,7 @@ export function SoftwareLanding({ page }: { page: SeoSoftwarePage }) {
                 {o.title.split(" | ")[0]}
               </a>
             ))}
-            <a href="/product">ฟีเจอร์ทั้งหมด</a>
+            <a href="/#features">ฟีเจอร์ทั้งหมด</a>
           </nav>
           <p className="sw-foot">© PetFlow — Pet Business Operating System</p>
         </div>
