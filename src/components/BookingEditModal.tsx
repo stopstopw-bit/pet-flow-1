@@ -318,10 +318,14 @@ export function BookingEditModal({
     });
   }, [boardRooms, roomBookings, roomSel, checkinSel, checkoutSel, firstOut, booking.id, arrivalSel, pickupSel]);
 
-  // เปลี่ยนห้อง/วัน แล้วเลขที่เคยเลือกไว้ไม่ว่างแล้ว → เคลียร์ทิ้ง (ให้ระบบเดาเองแทน)
+  // เปลี่ยนประเภทห้อง แล้วเลขที่เคยเลือกไว้ไม่มีในห้องแบบใหม่ → เคลียร์ทิ้ง
+  // เลื่อนวันอย่างเดียวห้ามล้างเลขห้อง: ล้างแล้วนัดที่จองแยกห้องโดนผังจับไปรวมกับน้องในบ้าน
+  // (ยกจาก Catcha #287) — เลขห้องเดิมชนกับนัดอื่นก็คงไว้ ให้ผังห้องเตือนให้เห็น
+  const roomsLoaded = boardRooms.some((r) => r.id === roomSel);
   useEffect(() => {
-    if (roomUnit != null && !freeUnits.includes(roomUnit)) setRoomUnit(null);
-  }, [freeUnits, roomUnit]);
+    if (roomUnit == null || !roomsLoaded || freeUnits.includes(roomUnit)) return;
+    if (roomSel !== (booking.room || booking.roomType || "")) setRoomUnit(null);
+  }, [freeUnits, roomUnit, roomsLoaded, roomSel, booking.room, booking.roomType]);
   // ค่าเริ่มต้นติ๊กไว้เลย — ปกติเจ้าของเลื่อนนัด ก็อยากเลื่อนให้ครบทุกตัวในบ้านอยู่แล้ว
   const [applyToSiblings, setApplyToSiblings] = useState(true);
   const [groomProgram, setGroomProgram] = useState(booking.groomProgram || "");
