@@ -32,6 +32,7 @@ import {
 } from "@/lib/room-board";
 import { roomOn, roomSummary } from "@/lib/room-segments";
 import { RoomClosureSheet } from "@/components/RoomClosureSheet";
+import { RoomMoveSheet } from "@/components/RoomMoveSheet";
 import { BOOKING_STATUS_LABELS, type BookingStatus } from "@/lib/business";
 import { effectiveBookingStatus } from "@/lib/booking-status";
 import { GROOM_PROGRAMS, lookupGroomPrograms, type GroomProgram } from "@/lib/grooming-prices";
@@ -825,6 +826,8 @@ export function BookingCalendar() {
   const [roomClosures, setRoomClosures] = useState<RoomClosure[]>([]);
   const [applyingMoves, setApplyingMoves] = useState(false);
   /** ห้องที่กำลังตั้งปิด/เปิด (แตะห้องว่างหรือห้องที่ปิดในผังห้อง) */
+  /** ห้องที่กำลังย้ายน้องเอง (แตะห้องที่มีน้องในผังห้อง) */
+  const [movingUnit, setMovingUnit] = useState<{ typeId: string; typeName: string; unit: number; cats: CalendarDay[] } | null>(null);
   const [closingUnit, setClosingUnit] = useState<{ typeId: string; typeName: string; unit: number; current?: RoomClosure } | null>(null);
   const [groomSlots, setGroomSlots] = useState<string[]>(["09:30", "12:30", "15:30"]);
   const [groomPrograms, setGroomPrograms] = useState<GroomProgram[]>(GROOM_PROGRAMS);
@@ -1644,6 +1647,27 @@ export function BookingCalendar() {
           </div>
         </div>
       )}
+      {movingUnit && (
+        <RoomMoveSheet
+          typeId={movingUnit.typeId}
+          typeName={movingUnit.typeName}
+          unit={movingUnit.unit}
+          cats={movingUnit.cats}
+          rooms={boardRoomTypes}
+          bookings={liveBookings}
+          onClose={() => setMovingUnit(null)}
+          onEdit={() => {
+            const m = movingUnit;
+            setMovingUnit(null);
+            openEdit(m.cats[0], m.cats);
+          }}
+          onSaved={() => {
+            setMovingUnit(null);
+            toast("ย้ายห้องแล้ว ✔️", "success");
+            load();
+          }}
+        />
+      )}
       {closingUnit && (
         <RoomClosureSheet
           typeName={closingUnit.typeName}
@@ -1919,7 +1943,7 @@ export function BookingCalendar() {
               </div>
             </div>
 
-            <p className="-mt-1 mb-3 px-1 text-[10px] text-brown-faint">แตะห้องว่างเพื่อปิดห้อง (ซ่อม/ใช้งานไม่ได้) · แตะห้องที่ปิดเพื่อเปิด</p>
+            <p className="-mt-1 mb-3 px-1 text-[10px] text-brown-faint">แตะห้องที่มีน้องเพื่อย้าย/แยกห้อง · แตะห้องว่างเพื่อปิดห้อง (ซ่อม/ใช้งานไม่ได้) · แตะห้องที่ปิดเพื่อเปิด</p>
 
             {/* ต้องย้ายห้องถึงจะได้ห้องเชื่อม — ระบบไม่ย้ายเอง ร้านกดย้ายเอง */}
             {moveSuggestion && (
@@ -2063,7 +2087,9 @@ export function BookingCalendar() {
                           type="button"
                           onClick={() =>
                             host
-                              ? openEdit(host as CalendarDay, u.staying as CalendarDay[])
+                              ? u.partOf
+                                ? openEdit(host as CalendarDay, u.staying as CalendarDay[])
+                                : setMovingUnit({ typeId: t.typeId, typeName: t.typeName, unit: u.unit, cats: u.staying as CalendarDay[] })
                               : !u.partOf &&
                                 setClosingUnit({ typeId: t.typeId, typeName: t.typeName, unit: u.unit, current: u.closed })
                           }
