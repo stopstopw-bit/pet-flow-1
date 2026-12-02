@@ -29,6 +29,9 @@ import {
   typeAvailability,
   type RoomClosure,
   suggestRoomMoves,
+  nearestUnitSet,
+  shortNightRange,
+  type NearestUnitSet,
 } from "@/lib/room-board";
 import { roomOn, roomSummary } from "@/lib/room-segments";
 import { RoomClosureSheet } from "@/components/RoomClosureSheet";
@@ -1403,6 +1406,8 @@ export function BookingCalendar() {
     composedOf: r.composedOf,
     closures: r.closures,
   }));
+  // ร้านที่ตั้ง "จัดตามผังห้องจริง" — ห้องคู่ขึ้นชื่อทุกห้อง + สีม่วง + การ์ดเกินห้องบอกห้องที่ใกล้ว่างสุด (เปิดเองต่อร้าน)
+  const realLayout = boardRoomTypes.some((r) => (r.composedOf as { strict?: boolean }[] | undefined)?.some((c) => c.strict));
   const board = buildRoomBoard(boardRoomTypes, liveBookings, activeDate);
   // ห้องเชื่อมไม่มีชุดว่าง แต่ย้ายนัดที่ยังไม่ถึงวันเข้าแล้วได้ห้อง — แจ้งเตือนให้ร้านตัดสินใจย้ายเอง
   const moveSuggestion = suggestRoomMoves(boardRoomTypes, liveBookings);
@@ -1445,6 +1450,7 @@ export function BookingCalendar() {
       household: household.length ? household : g,
       roomName: rooms.find((r) => r.id === roomId)?.name || "ยังไม่เลือกห้อง",
       hostType,
+      nearest: realLayout ? overflowNearest(boardRoomTypes, liveBookings, household.length ? household : g, key) : null,
     };
   });
   const overflowByType = (typeId: string) => overflowGroups.filter((o) => o.hostType === typeId);
@@ -2079,8 +2085,13 @@ export function BookingCalendar() {
                   </div>
                   <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-6">
                     {t.units.map((u) => {
-                      const host = u.staying[0];
-                      const busy = u.staying.length > 0 || !!u.partOf;
+                      // ห้องเชื่อม (ผังห้องจริง): ทุกห้องในชุดโชว์ชื่อแมว/ลูกค้าเดียวกัน (ห้องหลัก = staying, ห้องคู่ = linkStay)
+                      const cats = u.staying.length > 0 ? u.staying : realLayout ? u.linkStay || [] : [];
+                      const host = cats[0];
+                      const isMain = u.staying.length > 0;
+                      const busy = cats.length > 0 || !!u.partOf;
+                      const linked = realLayout && !!u.partOf;
+                      const mates = (u.linkUnits || []).filter((x) => !(x.typeId === t.typeId && x.unit === u.unit));
                       return (
                         <button
                           key={u.unit}
@@ -2088,14 +2099,16 @@ export function BookingCalendar() {
                           onClick={() =>
                             host
                               ? u.partOf
-                                ? openEdit(host as CalendarDay, u.staying as CalendarDay[])
+                                ? openEdit(host as CalendarDay, cats as CalendarDay[])
                                 : setMovingUnit({ typeId: t.typeId, typeName: t.typeName, unit: u.unit, cats: u.staying as CalendarDay[] })
                               : !u.partOf &&
                                 setClosingUnit({ typeId: t.typeId, typeName: t.typeName, unit: u.unit, current: u.closed })
                           }
                           aria-label={host ? undefined : u.closed ? `ห้อง #${u.unit} ปิดอยู่ แตะเพื่อเปิดหรือแก้` : `ห้อง #${u.unit} ว่าง แตะเพื่อปิดห้อง`}
                           className={`min-h-[62px] rounded-xl px-2 py-1.5 text-left transition ${
-                            u.turnover
+                            linked
+                              ? `bg-violet-100/70 ring-2 hover:bg-violet-100 ${u.turnover ? "ring-wait" : "ring-violet-300"}`
+                              : u.turnover
                               ? "bg-wait/20 ring-1 ring-wait"
                               : busy
                                 ? "bg-latte/25 ring-1 ring-latte-deep/40 hover:bg-latte/35"
@@ -2108,18 +2121,23 @@ export function BookingCalendar() {
                             #{u.unit}
                             {u.turnover && " · รับต่อ"}
                             {!u.turnover && u.arriving && " · เข้าวันนี้"}
-                            {u.staying.length > 1 && ` · ${u.staying.length} ตัว`}
+                            {cats.length > 1 && ` · ${cats.length} ตัว`}
                           </p>
                           {u.partOf && (
-                            <p className="flex items-center gap-0.5 truncate text-[9px] font-bold text-latte-deep">
+                            <p className={`flex items-center gap-0.5 truncate text-[9px] font-bold ${linked ? "text-violet-700" : "text-latte-deep"}`}>
                               <Icon name="link" size={10} />
                               {u.partOf}
+                            </p>
+                          )}
+                          {linked && mates.length > 0 && (
+                            <p className="truncate text-[9px] font-bold text-violet-500">
+                              คู่กับ {mates.map((x) => `${x.typeName} #${x.unit}`).join(", ")}
                             </p>
                           )}
                           {host ? (
                             <>
                               <p className="truncate text-[11px] font-extrabold text-petflow-chocolate">
-                                {u.staying.map((x) => x.catName).join(", ")}
+                                {cats.map((x) => x.catName).join(", ")}
                               </p>
                               <p className="truncate text-[9px] text-brown-soft">
                                 {host.customerName}
@@ -2155,7 +2173,7 @@ export function BookingCalendar() {
                               ว่าง
                             </p>
                           )}
-                          {host && u.closed && (
+                          {isMain && u.closed && (
                             <p className="mt-0.5 truncate text-[9px] font-bold text-red-600">
                               ห้องปิด ({u.closed.reason}) แต่มีน้องพักอยู่
                             </p>
@@ -2910,15 +2928,43 @@ export function BookingCalendar() {
   );
 }
 
+/** ชุดห้องที่ใกล้ว่างที่สุดของนัดเกินห้อง — คิดครั้งเดียวต่อชุดนัด (ทุกคืน × ทุกชุดห้อง หนักพอสมควร) */
+const nearestCache = new WeakMap<object, Map<string, NearestUnitSet | null>>();
+function overflowNearest(
+  rooms: Parameters<typeof nearestUnitSet>[0],
+  bookings: CalendarDay[],
+  household: CalendarDay[],
+  key: string
+): NearestUnitSet | null {
+  let m = nearestCache.get(bookings);
+  if (!m) nearestCache.set(bookings, (m = new Map()));
+  const k =
+    key +
+    "|" +
+    rooms
+      .map((r) => `${r.id}:${r.count}:${(r.closures || []).length}:${(r.composedOf || []).map((c) => `${c.typeId}*${c.units}${c.strict ? "!" : ""}`).join("+")}`)
+      .join(",");
+  if (m.has(k)) return m.get(k)!;
+  let r: NearestUnitSet | null = null;
+  try {
+    r = nearestUnitSet(rooms, bookings, household);
+  } catch {
+    r = null; // คำนวณพลาด = ไม่โชว์บรรทัดนี้ ห้ามทำผังพัง
+  }
+  m.set(k, r);
+  return r;
+}
+
 /** การ์ดนัดที่จองเกินห้อง — โผล่ในผังห้องสีแดง ไม่หายไปไหน แตะเพื่อเปิดแก้ไข */
 function OverflowCard({
   o,
   onOpen,
 }: {
-  o: { cats: CalendarDay[]; roomName: string };
+  o: { cats: CalendarDay[]; roomName: string; nearest?: NearestUnitSet | null };
   onOpen: () => void;
 }) {
   const host = o.cats[0];
+  const n = o.nearest;
   return (
     <button
       type="button"
@@ -2937,6 +2983,16 @@ function OverflowCard({
       <p className="truncate text-[9px] text-brown-faint">
         {host.checkin || "-"} → {host.checkout || "-"}
       </p>
+      {n && (
+        <p className="mt-0.5 text-[9px] font-bold leading-snug text-red-700">
+          ใกล้สุด {n.label}
+          {n.blockers.length > 0
+            ? ` · ติด ${n.blockers
+                .map((b) => `${b.unitLabel} (${b.names.join(", ")}) คืน ${shortNightRange(b.nights)}`)
+                .join(" · ")}`
+            : " · ว่างทุกคืน ลองเลือกห้องนี้ในหน้าแก้ไข"}
+        </p>
+      )}
       <p className="mt-0.5 truncate text-[9px] font-bold text-red-600">แตะเพื่อย้ายห้อง/เลื่อนวัน</p>
     </button>
   );
