@@ -106,9 +106,14 @@ const roomKey = (b: { room?: string; checkin?: string; checkout?: string; date?:
  * บ้านที่ออกบิลไปแค่บางตัว (พนักงานลบบางแถวออก) จะหายทั้งกลุ่ม อีกหลายตัวออกบิลไม่ได้เลย
  * จึงดูจาก "ชื่อน้องที่ถูกออกบิลไปแล้ว" แทน แล้วเหลือเฉพาะตัวที่ยังไม่ได้ออกบิล
  */
-export function unbilledBookingGroups<B extends MatchBooking>(bookings: B[], invoices: MatchInvoice[]): B[][] {
+export function unbilledBookingGroups<B extends MatchBooking>(
+  bookings: B[],
+  invoices: MatchInvoice[],
+  /** อาบก่อนกลับที่ออกบิลแยก (บิลค่าห้องปิดไปแล้ว) — ดู separateBathIds */
+  separateBaths?: Set<string>
+): B[][] {
   const bookingIdSet = new Set(bookings.map((b) => b.id));
-  return groupForBilling(bookings)
+  return groupForBilling(bookings, separateBaths)
     .map((group) => {
       const groupIds = new Set(group.map((b) => b.id));
       // ทั้งบิลที่จ่ายแล้วและบิลที่แค่ร่างไว้ (pending) ถือว่า "ออกบิลแล้ว" —
