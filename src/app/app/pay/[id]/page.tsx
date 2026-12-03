@@ -9,6 +9,7 @@ import { SectionLabel } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 import { stripDiscountTag } from "@/lib/line-discount";
 import { useTr } from "@/components/LocaleProvider";
+import { toJpegDataUrl } from "@/lib/image-convert";
 
 type Invoice = {
   id: string;
@@ -45,6 +46,29 @@ export default function PayPage() {
   const id = String(params.id);
   const [invoice, setInvoice] = useState<Invoice | null>(null);
   const [payment, setPayment] = useState<Payment | null>(null);
+  const [slipUpload, setSlipUpload] = useState(false);
+  const [slipState, setSlipState] = useState<"" | "checking" | "paid" | "deposit" | "review" | "not_slip" | "error">("");
+  const [reloadKey, setReloadKey] = useState(0);
+
+  // แนบสลิป → ระบบตรวจกับธนาคาร ยอดตรง = ลงบิล + ส่งใบเสร็จทาง LINE ให้เลย (ร้านที่เปิดบอทตรวจสลิปเท่านั้น)
+  const sendSlip = async (file?: File) => {
+    if (!file) return;
+    setSlipState("checking");
+    try {
+      const image = await toJpegDataUrl(file, 1600);
+      const res = await fetch("/api/invoices/slip", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, image }),
+      });
+      const data = await res.json().catch(() => ({}));
+      const st = data.status as typeof slipState;
+      setSlipState(res.ok && st ? st : "error");
+      if (st === "paid" || st === "deposit") setReloadKey((k) => k + 1);
+    } catch {
+      setSlipState("error");
+    }
+  };
 
   useEffect(() => {
     fetch(`/api/invoices?id=${id}`)
@@ -52,8 +76,9 @@ export default function PayPage() {
       .then((data) => {
         setInvoice(data.invoice);
         setPayment(data.payment);
+        setSlipUpload(!!data.slipUpload);
       });
-  }, [id]);
+  }, [id, reloadKey]);
 
   if (!invoice) {
     return <LoadingScreen message={tr("กำลังโหลดข้อมูลบิล...", "Loading bill...")} />;
@@ -143,6 +168,7 @@ export default function PayPage() {
         <p className="mt-4 flex items-center justify-center gap-2 rounded-petflow bg-sage/20 p-4 text-sm font-bold text-ok">
           <Icon name="check" size={18} strokeWidth={2.4} />
           {tr("ชำระเงินเรียบร้อยแล้ว", "Paid in full")}
+          {slipState === "paid" && ` · ${tr("ส่งใบเสร็จไปทาง LINE แล้ว", "receipt sent on LINE")}`}
         </p>
       ) : payment ? (
         <div className="mt-4 rounded-petflow border border-petflow-line bg-card p-4 shadow-petflow-sm">
@@ -158,9 +184,51 @@ export default function PayPage() {
               <p className="truncate text-xs text-brown-soft">{payment.accountName}</p>
             </div>
           </div>
-          <p className="mt-3 text-[11px] text-brown-faint">
-            {tr("โอนแล้วแจ้งพนักงาน หรือรอระบบยืนยันอัตโนมัติ", "After transferring, tell our staff or wait for automatic confirmation.")}
-          </p>
+          {slipUpload ? (
+            <div className="mt-3">
+              <label
+                className={`flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-petflow-chocolate px-4 text-sm font-extrabold text-card shadow-petflow-sm ${
+                  slipState === "checking" ? "pointer-events-none opacity-60" : ""
+                }`}
+              >
+                <Icon name="receipt" size={18} />
+                {slipState === "checking" ? tr("กำลังตรวจสลิป…", "Checking slip…") : tr("โอนแล้ว แนบสลิปตรงนี้", "Paid? Attach your slip")}
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    sendSlip(e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+              {slipState === "deposit" && (
+                <p className="mt-2 text-center text-xs font-bold text-ok">
+                  {tr("รับมัดจำเรียบร้อยค่ะ ส่งการ์ดยืนยันไปทาง LINE แล้วนะคะ", "Deposit received. We've sent a confirmation on LINE.")}
+                </p>
+              )}
+              {slipState === "review" && (
+                <p className="mt-2 text-center text-xs font-bold text-brown">
+                  {tr("ได้รับสลิปแล้วค่ะ 🙏 เดี๋ยวพนักงานตรวจสอบยอดแล้วแจ้งกลับทาง LINE นะคะ", "Slip received. Our staff will check it and confirm on LINE.")}
+                </p>
+              )}
+              {slipState === "not_slip" && (
+                <p className="mt-2 text-center text-xs font-bold text-red-700">
+                  {tr("รูปนี้ไม่ใช่สลิปโอนเงิน ลองเลือกรูปสลิปใหม่อีกครั้งนะคะ", "This doesn't look like a transfer slip. Please choose the slip image.")}
+                </p>
+              )}
+              {slipState === "error" && (
+                <p className="mt-2 text-center text-xs font-bold text-red-700">
+                  {tr("ส่งสลิปไม่สำเร็จ ลองใหม่ หรือส่งสลิปในแชท LINE ได้เลยค่ะ", "Couldn't send the slip. Try again, or send it in the LINE chat.")}
+                </p>
+              )}
+            </div>
+          ) : (
+            <p className="mt-3 text-[11px] text-brown-faint">
+              {tr("โอนแล้วแจ้งพนักงาน หรือรอระบบยืนยันอัตโนมัติ", "After transferring, tell our staff or wait for automatic confirmation.")}
+            </p>
+          )}
         </div>
       ) : null}
 

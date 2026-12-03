@@ -5,19 +5,22 @@ import { findCustomerByLine } from "@/lib/customers-store";
 import { sendTelegram, sendTelegramPhoto } from "@/lib/telegram";
 import { shouldNotifyUnanswered } from "@/lib/chat-watch-store";
 import { getSiteConfig } from "@/lib/config-store";
-import { aiChatReady, aiChatSettings, chatForTelegram, draftAiChatReply, replyLineText } from "@/lib/ai-chat";
+import { aiChatReady, aiChatSettings, chatForTelegram, draftAiChatReply, replyLine, replyLineText } from "@/lib/ai-chat";
+import { handleSlipImage } from "@/lib/slip-auto";
+import { pushLineMessage } from "@/lib/line";
 import { withResolvedTenant } from "@/lib/tenant-context";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-// AI ตอบแชทใช้เวลาหลายวินาที
-export const maxDuration = 30;
+// AI ตอบแชท / ตรวจสลิป ใช้เวลาหลายวินาที
+export const maxDuration = 60;
 
 /**
  * LINE Messaging API webhook
  * - มีคนเพิ่มเพื่อน LINE OA → ส่งแจ้งเตือนเข้า Telegram แอดมินทันที
  * - ลูกค้าพิมพ์ข้อความ + ร้านเปิด AI ตอบแชทไว้ (ตั้งค่า › AI ตอบแชท · ค่าเริ่มต้นปิด) → AI ตอบกลับเป็นข้อความธรรมดา
  *   ไม่แน่ใจ/ลูกค้าขอคน → แจ้ง Telegram
+ * - ลูกค้าส่งรูปสลิป + ร้านเปิดบอทตรวจสลิป (ตั้งค่า › อัตโนมัติ · ค่าเริ่มต้นปิด) → ตรวจกับธนาคาร ยอดตรงบิล = ลงบิล + ตอบการ์ดใบเสร็จ (ดู slip-auto.ts)
  * - ลูกค้าตอบแชท (AI ไม่ได้ตอบ) → แจ้งเตือนเฉพาะตอนทักซ้ำหลังเงียบไปเกิน 10 นาที
  *   (ระบบไม่รู้ว่าพนักงานตอบผ่านแอป LINE OA ไปแล้วหรือยัง — ใช้ "ทักซ้ำหลังเงียบนาน"
  *   เป็นสัญญาณแทนว่าน่าจะยังไม่มีคนตอบ)
@@ -29,7 +32,7 @@ export const maxDuration = 30;
  * (ก่อนหน้านี้ถ้าไม่ตั้ง secret ระบบจะข้ามการตรวจไปเฉยๆ — ใครก็ปลอม event ส่งเข้ามาได้)
  */
 
-type LineMessage = { type: string; text?: string };
+type LineMessage = { type: string; text?: string; id?: string };
 type LineEvent = {
   type: string;
   replyToken?: string;
@@ -165,6 +168,21 @@ async function postHandler(req: NextRequest) {
           if (ev.source?.type === "user" && ev.message?.type === "text" && ev.message.text?.trim() && ev.replyToken) {
             const handled = await tryAiReply(userId, ev.message.text, ev.replyToken, token);
             if (handled) return;
+          }
+          // ลูกค้าส่งรูป → ถ้าเป็นสลิปที่ตรวจผ่าน+ยอดตรงบิล บอทลงบิลแล้วส่งใบเสร็จเอง (ดู slip-auto.ts)
+          if (ev.source?.type === "user" && ev.message?.type === "image" && ev.message.id) {
+            const slip = await handleSlipImage({
+              config: await getSiteConfig(),
+              lineUserId: userId,
+              messageId: ev.message.id,
+              token,
+            }).catch(() => ({ handled: false as const }));
+            if (slip.handled) {
+              const replied = ev.replyToken ? await replyLine(ev.replyToken, slip.messages, token) : false;
+              // replyToken หมดอายุ (ตรวจนาน) → ส่งแบบ push แทน ใบเสร็จต้องถึงลูกค้า
+              if (!replied) await pushLineMessage(userId, slip.messages).catch(() => null);
+              return;
+            }
           }
           const notify = await shouldNotifyUnanswered(userId);
           if (!notify) return;

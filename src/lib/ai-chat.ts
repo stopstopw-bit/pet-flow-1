@@ -250,11 +250,16 @@ export async function draftAiChatReply(opts: {
 
 /** ตอบกลับด้วย replyToken (ฟรี ไม่กินโควต้า push) — ข้อความธรรมดา ใช้เฉพาะตอบแชทที่ลูกค้าทักมา */
 export async function replyLineText(replyToken: string, text: string, token: string) {
-  if (!replyToken || !token) return false;
+  return replyLine(replyToken, [{ type: "text", text }], token);
+}
+
+/** ตอบกลับด้วย replyToken หลายข้อความ/การ์ด (เช่น การ์ดใบเสร็จจากบอทตรวจสลิป) */
+export async function replyLine(replyToken: string, messages: object[], token: string) {
+  if (!replyToken || !token || !messages.length) return false;
   const res = await fetch("https://api.line.me/v2/bot/message/reply", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ replyToken, messages: [{ type: "text", text }] }),
+    body: JSON.stringify({ replyToken, messages: messages.slice(0, 5) }),
     signal: AbortSignal.timeout(10_000),
   }).catch(() => null);
   return !!res?.ok;

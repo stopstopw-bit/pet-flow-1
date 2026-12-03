@@ -4255,10 +4255,88 @@ function AutomationTab({
         </>
       )}
 
+      {group(
+        "💸 รับสลิป",
+        <>
+          {item({
+            emoji: "🧾",
+            title: "บอทตรวจสลิป ลงบิล + ส่งใบเสร็จเอง",
+            services: ["groom", "stay"],
+            when: "ตอนลูกค้าส่งสลิปในแชท LINE หรือแนบในหน้าจ่ายเงิน",
+            sends:
+              "ตรวจสลิปกับธนาคาร (EasySlip) ถ้าเป็นสลิปจริง เข้าบัญชีร้าน ไม่ซ้ำ และยอดตรงบิลค้างพอดี → ลงรับเงิน/รับมัดจำ แล้วส่งการ์ดใบเสร็จหรือการ์ดขอบคุณมัดจำให้ลูกค้า · ยอดไม่ตรง/สงสัย → ไม่ลงอะไร แจ้ง Telegram ให้พนักงานดู",
+            on: form.slipAutoEnabled === true,
+            onToggle: (v) => set({ slipAutoEnabled: v }),
+            children: <EasySlipKeyBox />,
+          })}
+        </>
+      )}
+
       <div className="sticky bottom-3 z-10">
         <SaveBtn saving={saving} />
       </div>
     </form>
+  );
+}
+
+/** คีย์ EasySlip ของร้าน — เก็บใน secrets ไม่โชว์คีย์กลับ */
+function EasySlipKeyBox() {
+  const [configured, setConfigured] = useState<boolean | null>(null);
+  const [key, setKey] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    fetch("/api/setup/easyslip")
+      .then((r) => r.json())
+      .then((d) => setConfigured(!!d.configured))
+      .catch(() => setConfigured(false));
+  }, []);
+  const save = async (apiKey: string) => {
+    setBusy(true);
+    const r = await fetch("/api/setup/easyslip", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ apiKey }),
+    }).catch(() => null);
+    const d = r ? await r.json().catch(() => ({})) : {};
+    setBusy(false);
+    if (r?.ok) {
+      setConfigured(!!d.configured);
+      setKey("");
+      savedPopup("บันทึกคีย์แล้ว");
+    }
+  };
+  return (
+    <div className="space-y-2 rounded-petflow-sm bg-paper px-3 py-2.5 text-[11px] leading-relaxed text-brown-soft">
+      <p>
+        1) สมัครที่ easyslip.com แล้ว<b>เพิ่มบัญชีรับเงินของร้าน</b>ไว้ที่นั่น (ใช้เช็กว่าโอนเข้าบัญชีร้านจริง) 2) คัดลอก API Key มาใส่ด้านล่าง 3) กดบันทึกด้านล่างสุดเพื่อเปิดสวิตช์
+      </p>
+      <p className="font-bold text-brown">
+        {configured === null ? "กำลังเช็กคีย์…" : configured ? "✅ ใส่คีย์ EasySlip แล้ว" : "⚠️ ยังไม่ได้ใส่คีย์ EasySlip — บอทยังไม่ทำงาน"}
+      </p>
+      <div className="flex gap-2">
+        <input
+          type="password"
+          autoComplete="off"
+          value={key}
+          onChange={(e) => setKey(e.target.value)}
+          placeholder={configured ? "ใส่คีย์ใหม่เพื่อเปลี่ยน" : "EasySlip API Key"}
+          className="min-h-[40px] min-w-0 flex-1 rounded-petflow-sm border border-petflow-line bg-card px-3 text-sm text-brown"
+        />
+        <button
+          type="button"
+          disabled={busy || !key.trim()}
+          onClick={() => save(key)}
+          className="min-h-[40px] shrink-0 rounded-full bg-petflow-chocolate px-4 text-xs font-extrabold text-card disabled:opacity-50"
+        >
+          บันทึกคีย์
+        </button>
+      </div>
+      {configured && (
+        <button type="button" disabled={busy} onClick={() => save("")} className="text-[11px] font-bold text-red-700 underline">
+          ลบคีย์
+        </button>
+      )}
+    </div>
   );
 }
 
