@@ -1,4 +1,5 @@
-import { buildReferralRewardCard } from "@/lib/notice-cards";
+import { buildInvoiceReceiptFlex } from "@/lib/receipt-card";
+import { rewardReferralOnFirstVisit } from "@/lib/referral-first-visit";
 import { NextRequest, NextResponse } from "next/server";
 import { adminBranchScope, branchFilter, invoiceBranchOf, otherBranchDenied, setRecordBranch } from "@/lib/branch-scope";
 import {
@@ -30,26 +31,24 @@ import {
   adjustDepositCredit,
   findCustomerForBooking,
 } from "@/lib/customers-store";
-import { issueCoupon, listCustomerCoupons } from "@/lib/coupons-store";
+import { slipAutoOn } from "@/lib/slip-auto";
 import { getPaymentConfig } from "@/lib/payment-config";
 import { shopAppBase } from "@/lib/line-config";
 import { getSiteConfig } from "@/lib/config-store";
 import { isFeatureOn } from "@/lib/features";
-import { referralReward } from "@/lib/referral";
 import {
   pushLineMessage,
   buildPaymentFlex,
   buildBillSummaryFlex,
   buildDepositRequestFlex,
   buildDepositThanksFlex,
-  buildReceiptFlex,
   buildMemberBalanceFlex,
   buildReviewRequestFlex,
   reviewMessageFor,
   politeCat,
 } from "@/lib/line";
 import { renderTemplate } from "@/lib/messages";
-import { consumePackage, refundPackageUse, getPackage, receiptCourseSummary } from "@/lib/packages-store";
+import { consumePackage, refundPackageUse, getPackage } from "@/lib/packages-store";
 import { roomPlanOutstanding } from "@/lib/room-plans-store";
 import { getBooking } from "@/lib/bookings-store";
 import { bookingBranchId, branchScopeLabel, isMultiBranch, usableAtBranch } from "@/lib/branches";
@@ -153,6 +152,8 @@ async function handleGet(req: NextRequest, id: string | null) {
       invoice: inv,
       payment: await getPaymentConfig(),
       mapsUrl: (await getSiteConfig()).business.maps,
+      // ปุ่ม "แนบสลิป" ในหน้าจ่ายเงิน — เฉพาะร้านที่เปิดบอทตรวจสลิป + ใส่คีย์ EasySlip แล้ว
+      slipUpload: inv.status !== "paid" && !!(await slipAutoOn(await getSiteConfig())),
     });
   }
 
@@ -556,40 +557,7 @@ async function handlePatch(req: NextRequest) {
     if (!inv.lineUserId) {
       return NextResponse.json({ error: "no_line" }, { status: 400 });
     }
-    const cfgR = await getSiteConfig();
-    const paidByCredit = inv.paymentMethod === "member_credit";
-    // ยอดเครดิตปัจจุบันของลูกค้า = ยอดหลังหักบิลนี้ไปแล้ว (บิลถูก mark paid ไปก่อนหน้า)
-    const creditCustomer = paidByCredit && inv.customerId ? await getCustomer(inv.customerId) : null;
-    // คอร์สที่บิลนี้หักไป — โชว์สิทธิ์คงเหลือในใบเสร็จ ลูกค้าจะได้ไม่ต้องถาม
-    const usedPkg = inv.packageId ? await getPackage(inv.packageId) : undefined;
-    // ลูกค้ามีคอร์สอยู่ → สรุปคอร์สที่เหลือทุกใบไปท้ายใบเสร็จด้วย
-    const courses = await receiptCourseSummary(inv.customerId, inv.packageId, inv.packageUnits);
-    const receiptFlex = buildReceiptFlex({
-      invoiceId: inv.id,
-      customerName: inv.customerName,
-      catName: invoiceCatNames(inv),
-      total: inv.total,
-      discount: inv.discount,
-      promoLabel: inv.promoLabel,
-      pointsEarned: inv.pointsEarned || 0,
-      shopName: cfgR.business.name,
-      items: (inv.items || []).map((it) => ({ label: it.label, amount: it.amount })),
-      memberCreditUsed: paidByCredit ? inv.total : undefined,
-      memberCreditLeft: creditCustomer?.memberCredit,
-      packageName: usedPkg?.name,
-      packageUsed: usedPkg ? inv.packageUnits || 1 : undefined,
-      packageLeft: usedPkg ? usedPkg.totalUses - usedPkg.usedUses : undefined,
-      packageUnitLabel: usedPkg?.unit === "night" ? "คืน" : "ครั้ง",
-      courses,
-      paymentMethod:
-        inv.paymentMethod === "member_credit"
-          ? "Member Credit"
-          : inv.paymentMethod === "cash"
-            ? "เงินสด"
-            : inv.paymentMethod === "package"
-              ? "หักจากคอร์ส"
-              : "โอนเงิน",
-    }, cfgR.cards?.receipt);
+    const receiptFlex = await buildInvoiceReceiptFlex(inv, await getSiteConfig());
     if (preview) return NextResponse.json({ ok: true, preview: [receiptFlex] });
     await pushLineMessage(inv.lineUserId, [receiptFlex]);
     await logAudit({
@@ -872,53 +840,8 @@ async function handlePatch(req: NextRequest) {
       )
     );
 
-    // ── ชวนเพื่อน: จ่ายคูปอง x2 (คนละใบ ตามที่ร้านตั้ง) เมื่อเพื่อน "มาใช้บริการครั้งแรก" ──
-    // (ตอนสมัครแค่บันทึก referredBy ไว้ ยังไม่จ่าย เพื่อกันปั๊มบัญชีปลอมรับคูปอง)
-    // ร้านปิด "ชวนเพื่อนรับคูปอง" (หรือปิดคูปองทั้งหมด) ในตั้งค่า = ไม่แจกคูปอง
-    const refCfg = customer?.referredBy ? await getSiteConfig() : null;
-    if (customer?.referredBy && isFeatureOn(refCfg, "referral")) {
-      try {
-        const reward = referralReward(refCfg);
-        const REWARD_TAG = "มาใช้บริการครั้งแรก";
-        const mine = await listCustomerCoupons(customer.id);
-        // ตั้งแต่ 2026-10-23 คูปองออกทันทีตอนสมัครด้วยโค้ด (reason มีคำว่า "เพื่อนแนะนำ") —
-        // ส่วนนี้เหลือไว้จ่ายให้คนที่สมัครผ่านลิงก์ก่อนหน้านั้นและยังไม่เคยได้
-        const alreadyRewarded = mine.some(
-          (c) => c.reason.includes(REWARD_TAG) || c.reason.includes("เพื่อนแนะนำ")
-        );
-        if (!alreadyRewarded) {
-          const referrer = await getCustomer(customer.referredBy);
-          if (referrer && referrer.id !== customer.id) {
-            await issueCoupon({
-              customerId: customer.id,
-              amount: reward.amount,
-              reason: `🎁 ${REWARD_TAG} (เพื่อนแนะนำ)`,
-              expiresInDays: reward.expiresInDays,
-            });
-            await issueCoupon({
-              customerId: referrer.id,
-              amount: reward.amount,
-              reason: `🎉 เพื่อนที่คุณชวน (${customer.name}) ${REWARD_TAG}แล้ว`,
-              expiresInDays: reward.expiresInDays,
-            });
-            if (referrer.lineUserId) {
-              await pushLineMessage(referrer.lineUserId, [
-                await buildReferralRewardCard("visit", reward, await getSiteConfig()),
-              ]);
-            }
-            await sendTelegram(
-              formatBookingTelegram(`🎁 ชวนเพื่อนสำเร็จ (จ่ายคูปอง ${reward.amount}฿ x2)`, {
-                คนชวน: referrer.name,
-                เพื่อนที่ชวนมา: customer.name,
-                เหตุ: "เพื่อนมาใช้บริการครั้งแรก",
-              })
-            );
-          }
-        }
-      } catch (e) {
-        console.error("referral reward on first visit failed:", e);
-      }
-    }
+    // ── ชวนเพื่อน: จ่ายคูปอง x2 เมื่อเพื่อน "มาใช้บริการครั้งแรก" (ใช้ร่วมกับบอทตรวจสลิป) ──
+    await rewardReferralOnFirstVisit(customer);
 
     return NextResponse.json({
       ok: true,

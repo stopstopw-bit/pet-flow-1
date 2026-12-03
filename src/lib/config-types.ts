@@ -140,6 +140,8 @@ export type MessagesConfig = {
 
 /** ตั้งค่าระบบส่งอัตโนมัติ — เปิด/ปิด + กี่วันก่อน (แก้ได้ในหน้าตั้งค่า > อัตโนมัติ) */
 export type AutomationConfig = {
+  /** ลูกค้าส่งสลิปในแชท LINE / แนบในหน้าจ่ายเงิน → ตรวจกับธนาคาร (EasySlip) ลงบิล + ส่งใบเสร็จเอง — ค่าเริ่มต้นปิด (ต้องเปิด + ใส่คีย์ EasySlip ของร้าน) ดู src/lib/slip-auto.ts */
+  slipAutoEnabled?: boolean;
   /** ส่งการ์ดยืนยันนัดอัตโนมัติ */
   confirmTomorrowEnabled: boolean;
   /** ส่งการ์ดยืนยันนัด ล่วงหน้ากี่วัน (1 = พรุ่งนี้) */

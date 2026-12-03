@@ -25,9 +25,16 @@ export type LineSecrets = {
   updatedAt: string;
 };
 
+/** EasySlip (ตรวจสลิปกับธนาคาร) — คีย์ของร้านเอง ผูกบัญชีรับเงินของร้านไว้ที่ EasySlip */
+export type EasySlipSecrets = {
+  apiKey: string;
+  updatedAt: string;
+};
+
 type SecretsPayload = {
   google?: GoogleSecrets;
   telegram?: TelegramSecrets;
+  easyslip?: EasySlipSecrets;
   line?: LineSecrets;
 };
 
@@ -129,5 +136,14 @@ export async function clearGoogleSecrets() {
   const current = await getSecrets();
   const next = { ...current };
   delete next.google;
+  await persistSecrets(next);
+}
+
+export async function saveEasySlipSecret(apiKey: string) {
+  const current = await getSecrets();
+  const key = apiKey.trim();
+  const next: SecretsPayload = { ...current };
+  if (key) next.easyslip = { apiKey: key, updatedAt: new Date().toISOString() };
+  else delete next.easyslip;
   await persistSecrets(next);
 }
