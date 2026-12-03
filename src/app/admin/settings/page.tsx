@@ -3544,6 +3544,7 @@ const AUTOMATION_DEFAULT = {
   groomVaccineOnce: false,
   telegramDocPhotos: false,
   billExtras: false,
+  revenueForecast: false,
   stayNotes: false,
   transportReminders: false,
   groomInfoEnabled: true,
@@ -4179,6 +4180,15 @@ function AutomationTab({
             sends: "เปิด = บริการที่ใส่ในบิลนอกจากค่าห้อง/รับ-ส่ง ขึ้นบอกพนักงานว่าน้องตัวไหนต้องทำอะไรเพิ่ม · ปิด = เหมือนเดิม",
             on: form.billExtras === true,
             onToggle: (v) => set({ billExtras: v }),
+          })}
+          {item({
+            emoji: "📈",
+            title: "คาดการณ์รายได้เดือนนี้",
+            services: ["groom", "stay"],
+            when: "หน้ารายรับ-รายจ่าย (หลังบ้านเท่านั้น ไม่ส่งอะไรหาลูกค้า)",
+            sends: "เปิด = การ์ดบนสุดบอกยอดคาดการณ์เดือนนี้: เงินเข้าแล้ว + บิลรอชำระ + นัดที่ยังไม่ออกบิล (ราคาประมาณ) · ปิด = เหมือนเดิม",
+            on: form.revenueForecast === true,
+            onToggle: (v) => set({ revenueForecast: v }),
           })}
           {item({
             emoji: "📝",
