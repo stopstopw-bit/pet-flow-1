@@ -3546,6 +3546,7 @@ const AUTOMATION_DEFAULT = {
   billExtras: false,
   revenueForecast: false,
   stayNotes: false,
+  bathSeparateBill: false,
   transportReminders: false,
   groomInfoEnabled: true,
   intakeAutoEnabled: true,
@@ -4198,6 +4199,15 @@ function AutomationTab({
             sends: "เปิด = จดโน้ตของบ้านเฉพาะรอบนี้บนการ์ดนัดได้ และบ้านที่มาใหม่ขึ้นป้ายเตือนโน้ตรอบที่แล้ว (พนักงานเห็นเท่านั้น) · ปิด = เหมือนเดิม",
             on: form.stayNotes === true,
             onToggle: (v) => set({ stayNotes: v }),
+          })}
+          {item({
+            emoji: "🧾",
+            title: "อาบน้ำที่เพิ่มหลังปิดบิลค่าห้อง ออกบิลแยก",
+            services: ["groom", "stay"],
+            when: "การ์ดอาบน้ำระหว่างพักในตารางนัด · หน้าคิดเงิน",
+            sends: "เปิด = ถ้าบิลค่าห้องจ่ายครบไปแล้วแล้วเพิ่มอาบน้ำทีหลัง กด \"ออกบิล\" ที่การ์ดอาบน้ำได้บิลอาบน้ำใบใหม่ · ปิด = รวมบิลค่าห้องเสมอเหมือนเดิม",
+            on: form.bathSeparateBill === true,
+            onToggle: (v) => set({ bathSeparateBill: v }),
           })}
           {item({
             emoji: "⏰",

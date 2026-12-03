@@ -22,7 +22,7 @@ import { savedPopup, toast } from "@/components/Toast";
 import { askSendReceipt } from "@/lib/receipt-ask";
 import { Icon, type IconName } from "@/components/Icon";
 import { Avatar, EmptyState, MoreMenu, SearchField, Segmented, SectionLabel } from "@/components/ui";
-import { groupCatNames, groupForBilling } from "@/lib/booking-group";
+import { groupCatNames, groupForBilling, separateBathIds } from "@/lib/booking-group";
 import { configForBranch, knownBranchId, readBranchCookie } from "@/lib/branches";
 import { formatThaiDateShort } from "@/lib/format-thai-date";
 import { catKey, guessBookingForBill, parseCatNames, unbilledBookingGroups } from "@/lib/bill-booking-match";
@@ -170,6 +170,7 @@ type Booking = {
   /** โปรแกรมอาบน้ำที่เลือกไว้ตอนจอง (id ใน GROOM_PROGRAMS) — ถ้ามีจะเลือกไว้ให้อัตโนมัติตอนออกบิล */
   groomProgram?: string;
   transport?: BookingTransport;
+  createdAt?: string;
 };
 
 type CourseOffer = {
@@ -642,6 +643,8 @@ function BillsView({ tabs }: { tabs: React.ReactNode }) {
   const [couponIds, setCouponIds] = useState<string[]>([]);
   /** รางวัลแลกแต้มที่เป็นส่วนลดเงิน — ว่าง = ร้านปิดแต้ม หรือไม่มีรางวัลแบบส่วนลด */
   const [pointRewards, setPointRewards] = useState<PointReward[]>([]);
+  // อาบก่อนกลับที่เพิ่มหลังปิดบิลค่าห้อง → ออกบิลแยก (เปิดรายร้าน automation.bathSeparateBill)
+  const [bathSepOn, setBathSepOn] = useState(false);
   const [redeeming, setRedeeming] = useState("");
   /** บิลที่กำลังจะแลกแต้มเข้า (จากเมนู ⋯ ของบิล) */
   const [redeemFor, setRedeemFor] = useState<Invoice | null>(null);
@@ -767,6 +770,7 @@ function BillsView({ tabs }: { tabs: React.ReactNode }) {
     setCustomers(cj.customers || []);
     setPromos(pj.promos || []);
     setInvoices(ij.invoices || []);
+    setBathSepOn(config?.automation?.bathSeparateBill === true);
     const nightly = (config?.rooms || []).map(
       (r: { id: string; name: string; price: number } & Parameters<typeof roomPricing>[0]) => ({
         id: r.id,
@@ -895,7 +899,8 @@ function BillsView({ tabs }: { tabs: React.ReactNode }) {
     if (!bk) return;
     // กดปุ่ม "ออกบิล" จากตารางนัดส่งมาแค่ id เดียว — ดึงทั้งบ้านมาด้วย
     // (กดจากนัดอาบน้ำก่อนกลับ ก็ได้บิลเดียวกับค่าห้อง)
-    const group = groupForBilling(bookings).find((g) => g.some((x) => x.id === bId));
+    const sep = bathSepOn ? separateBathIds(bookings, invoices) : undefined;
+    const group = groupForBilling(bookings, sep).find((g) => g.some((x) => x.id === bId));
     // นัดห้องพัก ต้องรอ rooms โหลดก่อน ไม่งั้น match ราคาไม่เจอ → ยอด 0
     if ((group || [bk]).some((x) => x.service === "room") && rooms.length === 0) return;
     autoPicked.current = true;
@@ -957,7 +962,11 @@ function BillsView({ tabs }: { tabs: React.ReactNode }) {
   // บิลของบ้านรวมผูกกับ "นัดตัวแรก" ตัวเดียว ถ้าตัดทั้งกลุ่มเมื่อเจอบิลที่จ่ายแล้ว
   // บ้านที่ออกบิลไปแค่บางตัว (พนักงานลบบางแถวออก) จะหายทั้งกลุ่ม อีกหลายตัวออกบิลไม่ได้เลย
   // จึงดูจาก "ชื่อน้องที่ถูกออกบิลไปแล้ว" แทน แล้วเหลือเฉพาะตัวที่ยังไม่ได้ออกบิล
-  const bookingGroups = unbilledBookingGroups(bookings, invoices)
+  const bookingGroups = unbilledBookingGroups(
+    bookings,
+    invoices,
+    bathSepOn ? separateBathIds(bookings, invoices) : undefined
+  )
     // เรียงตามวันนัด ไม่ใช่วันที่กดจอง: วันนี้/ที่ผ่านมาแล้ว (ใกล้วันนี้ก่อน) ขึ้นบนสุด
     // เพราะเป็นนัดที่ต้องคิดเงินตอนนี้ ตามด้วยนัดล่วงหน้า (ใกล้สุดก่อน)
     .sort((a, b) => {
