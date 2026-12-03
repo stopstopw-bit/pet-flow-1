@@ -85,6 +85,7 @@ type MatchBooking = {
   time?: string;
   checkin?: string;
   checkout?: string;
+  room?: string;
 };
 type MatchInvoice = {
   customerId?: string;
@@ -94,6 +95,9 @@ type MatchInvoice = {
   createdAt?: string;
   items?: { catName?: string }[];
 };
+
+const roomKey = (b: { room?: string; checkin?: string; checkout?: string; date?: string }) =>
+  `${b.room || ""}|${(b.checkin || b.date || "").slice(0, 10)}|${(b.checkout || "").slice(0, 10)}`;
 
 /**
  * นัดที่ยังไม่ได้ออกบิล จัดเป็นกลุ่มบ้าน (บ้านเดียวกัน + นัดเดียวกัน = บิลใบเดียว)
@@ -127,7 +131,13 @@ export function unbilledBookingGroups<B extends MatchBooking>(bookings: B[], inv
       );
       // นัดที่บิลผูกไว้ตรงๆ ก็ถือว่าออกบิลแล้ว ไม่ว่าชื่อน้องบนบิลจะเป็นใคร
       const billedIds = new Set(billedForGroup.map((i) => i.bookingId));
-      return group.filter((b) => !billedCats.has(catKey(b.catName)) && !billedIds.has(b.id));
+      const isBilled = (b: B) => billedCats.has(catKey(b.catName)) || billedIds.has(b.id);
+      // ค่าห้องคิดเป็นรายห้อง ไม่ใช่รายตัว — น้องที่นอนห้องเดียวกัน วันเข้า-ออกเดียวกัน กับตัวที่ออกบิลแล้ว
+      // ถือว่าออกบิลแล้วด้วย (บิลมักลงชื่อแค่บางตัวในห้อง แล้วตัวที่เหลือค้างอยู่ใน "ดึงจากนัด"/คาดการณ์)
+      const billedRooms = new Set(
+        group.filter((b) => b.service === "room" && isBilled(b)).map(roomKey)
+      );
+      return group.filter((b) => !isBilled(b) && !(b.service === "room" && billedRooms.has(roomKey(b))));
     })
     .filter((group) => group.length > 0);
 }
