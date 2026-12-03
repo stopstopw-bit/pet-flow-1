@@ -21,7 +21,7 @@ export function RevenueForecast({ received, today }: { received: number; today: 
   const { config } = useConfig();
   const [invoices, setInvoices] = useState<ForecastInvoice[] | null>(null);
   const [bookings, setBookings] = useState<ForecastBooking[]>([]);
-  const [open, setOpen] = useState<"pending" | "unbilled" | null>(null);
+  const [open, setOpen] = useState<"balance" | "unpaid" | "unbilled" | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -57,7 +57,6 @@ export function RevenueForecast({ received, today }: { received: number; today: 
 
   const loading = invoices === null;
   const pct = (n: number) => (fc.total > 0 ? `${(n / fc.total) * 100}%` : "0%");
-  const carried = fc.pendingBills.filter((b) => b.carried).length;
 
   return (
     <div className="mb-4 rounded-petflow bg-card p-4 shadow-petflow-sm">
@@ -66,7 +65,8 @@ export function RevenueForecast({ received, today }: { received: number; today: 
 
       <div className="mt-2 flex h-2.5 w-full overflow-hidden rounded-full bg-paper">
         <div className="h-full bg-ok" style={{ width: pct(fc.received) }} />
-        <div className="h-full bg-latte" style={{ width: pct(fc.pending) }} />
+        <div className="h-full bg-latte-deep" style={{ width: pct(fc.balanceDue) }} />
+        <div className="h-full bg-latte" style={{ width: pct(fc.unpaidDue) }} />
         <div className="h-full bg-honey" style={{ width: pct(fc.unbilled) }} />
       </div>
 
@@ -79,41 +79,70 @@ export function RevenueForecast({ received, today }: { received: number; today: 
           <span className="font-extrabold text-ok">{baht(fc.received)}</span>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setOpen(open === "pending" ? null : "pending")}
-          className="flex w-full items-center justify-between gap-2 rounded-petflow-sm bg-latte/15 px-3 py-2 text-left"
-        >
-          <span className="flex min-w-0 items-center gap-2 text-brown">
-            <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-latte" />
-            <span className="truncate">
-              บิลรอชำระ <span className="text-[11px] text-brown-soft">{fc.pendingBills.length} บิล</span>
-            </span>
-          </span>
-          <span className="flex shrink-0 items-center gap-1 font-extrabold text-latte-deep">
-            {baht(fc.pending)}
-            <span className={`inline-block transition-transform ${open === "pending" ? "-rotate-90" : "rotate-90"}`}>
-              <Icon name="chevron" size={14} />
-            </span>
-          </span>
-        </button>
-        {open === "pending" && (
-          <ul className="space-y-1 px-1 text-[12px] text-brown-soft">
-            {fc.pendingBills.length === 0 && <li className="px-2">ไม่มีบิลค้างชำระ</li>}
-            {carried > 0 && <li className="px-2 text-wait">มี {carried} บิลค้างจากเดือนก่อน (รวมอยู่ในยอดนี้)</li>}
-            {fc.pendingBills.map((b) => (
-              <li key={b.id}>
-                <Link href={`/admin/billing?bill=${b.id}`} className="flex justify-between gap-2 rounded-petflow-sm px-2 py-1 active:bg-paper">
+        {(
+          [
+            {
+              id: "balance" as const,
+              label: "มัดจำแล้ว รอเก็บส่วนที่เหลือ",
+              dot: "bg-latte-deep",
+              tone: "bg-latte/20 text-latte-deep",
+              amount: fc.balanceDue,
+              bills: fc.pendingBills.filter((b) => b.paid > 0),
+              empty: "ไม่มีบิลที่รอเก็บส่วนที่เหลือ",
+            },
+            {
+              id: "unpaid" as const,
+              label: "ยังไม่จ่าย (รวมรอมัดจำ)",
+              dot: "bg-latte",
+              tone: "bg-latte/10 text-latte-deep",
+              amount: fc.unpaidDue,
+              bills: fc.pendingBills.filter((b) => b.paid <= 0),
+              empty: "ไม่มีบิลที่ยังไม่จ่าย",
+            },
+          ]
+        ).map((row) => {
+          const carried = row.bills.filter((b) => b.carried).length;
+          return (
+            <div key={row.id} className="space-y-1.5">
+              <button
+                type="button"
+                onClick={() => setOpen(open === row.id ? null : row.id)}
+                className={`flex w-full items-center justify-between gap-2 rounded-petflow-sm px-3 py-2 text-left ${row.tone}`}
+              >
+                <span className="flex min-w-0 items-center gap-2 text-brown">
+                  <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${row.dot}`} />
                   <span className="truncate">
-                    {shortDate(b.due)} · {[b.catName, b.customerName].filter(Boolean).join(" · ")}
-                    {b.carried && <span className="text-wait"> · ค้าง</span>}
+                    {row.label} <span className="text-[11px] text-brown-soft">{row.bills.length} บิล</span>
                   </span>
-                  <span className="shrink-0 font-bold text-brown">{baht(b.outstanding)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
+                </span>
+                <span className="flex shrink-0 items-center gap-1 font-extrabold">
+                  {baht(row.amount)}
+                  <span className={`inline-block transition-transform ${open === row.id ? "-rotate-90" : "rotate-90"}`}>
+                    <Icon name="chevron" size={14} />
+                  </span>
+                </span>
+              </button>
+              {open === row.id && (
+                <ul className="space-y-1 px-1 text-[12px] text-brown-soft">
+                  {row.bills.length === 0 && <li className="px-2">{row.empty}</li>}
+                  {carried > 0 && <li className="px-2 text-wait">มี {carried} บิลค้างจากเดือนก่อน (รวมอยู่ในยอดนี้)</li>}
+                  {row.bills.map((b) => (
+                    <li key={b.id}>
+                      <Link href={`/admin/billing?bill=${b.id}`} className="flex justify-between gap-2 rounded-petflow-sm px-2 py-1 active:bg-paper">
+                        <span className="truncate">
+                          {shortDate(b.due)} · {[b.catName, b.customerName].filter(Boolean).join(" · ")}
+                          {b.paid > 0 && <span> · จ่ายแล้ว {b.paid.toLocaleString()}</span>}
+                          {b.carried && <span className="text-wait"> · ค้าง</span>}
+                        </span>
+                        <span className="shrink-0 font-bold text-brown">{baht(b.outstanding)}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          );
+        })}
 
         <button
           type="button"
