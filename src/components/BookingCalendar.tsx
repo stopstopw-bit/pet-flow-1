@@ -1755,6 +1755,7 @@ export function BookingCalendar() {
           groomSlots={groomSlots}
           groomPrograms={groomPrograms}
           roomBookings={liveBookings}
+          allowExtraBath={bathSepOn}
           customerId={editing.b.customerId}
           onClose={() => setEditing(null)}
           onSaved={load}
