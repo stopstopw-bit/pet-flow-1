@@ -348,6 +348,23 @@ export type SlipOutcome =
   /** ตอบลูกค้าแล้ว — messages = การ์ดใบเสร็จ/ขอบคุณ หรือข้อความ "พนักงานจะตรวจ" */
   | { handled: true; messages: object[] };
 
+const lastSlipErrorAlert = new Map<string, number>();
+/** บอทตรวจสลิปในแชทใช้ไม่ได้ → แจ้ง Telegram ไม่เกิน 6 ชม. ครั้งต่อร้าน (ไม่งั้นลูกค้าส่งรูปน้องทีไรก็เด้ง) */
+async function alertSlipCheckError(message: string, who: string) {
+  let key = "-";
+  try {
+    key = requireTenantId();
+  } catch {}
+  if (Date.now() - (lastSlipErrorAlert.get(key) || 0) < 6 * 60 * 60 * 1000) return;
+  lastSlipErrorAlert.set(key, Date.now());
+  await sendTelegram(
+    `⚠️ <b>บอทตรวจสลิปในแชทใช้ไม่ได้ตอนนี้</b>\n` +
+      `ตอนตรวจรูปที่ ${esc(who)} ส่งมาในแชท (รูปนี้อาจไม่ใช่สลิป)\n` +
+      `สาเหตุ: ${esc(message.slice(0, 200))}\n` +
+      `👉 ถ้ามีลูกค้าส่งสลิป ให้ตรวจเองในแชท LINE · แจ้งซ้ำไม่เกิน 6 ชม. ครั้ง`
+  ).catch(() => null);
+}
+
 /**
  * รับรูปจากลูกค้าในแชท 1 รูป · handled:false = ไม่ใช่สลิป/ปิดอยู่ ให้ webhook ทำตามเดิม (แจ้งรอเกิน 10 นาที)
  */
@@ -377,6 +394,12 @@ export async function handleSlipImage(opts: {
 
   const check = await verifySlipImage(img.data, apiKey, img.type);
   if (!check.ok && check.kind === "not_slip") return { handled: false };
+  // EasySlip ตรวจไม่ได้ (โควต้าหมด/คีย์ผิด/ระบบล่ม) = ไม่รู้ว่ารูปนี้เป็นสลิปไหม (อาจเป็นรูปน้อง)
+  // → ไม่ตอบลูกค้าว่า "ได้รับสลิปแล้ว" ไม่เด้งทุกรูป: เตือนร้านไม่เกิน 6 ชม. ครั้ง (แยกต่อร้าน) แล้วให้ webhook ทำตามเดิม
+  if (!check.ok && check.kind === "error") {
+    await alertSlipCheckError(check.message, customer.name || customer.lineDisplayName || "ลูกค้า");
+    return { handled: false };
+  }
 
   const result = await applySlipCheck({
     config: opts.config,
