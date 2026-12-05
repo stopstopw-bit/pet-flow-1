@@ -36,6 +36,18 @@ export async function tenantIdForSlug(slug: string): Promise<string | null> {
 }
 
 /**
+ * slug → tenant_id แม้ร้านถูกระงับ/ค้างจ่าย — ใช้เฉพาะอ่าน "หน้าตาร้าน" (โลโก้/สี/ชื่อ) เท่านั้น
+ * ร้านที่ถูกระงับต้องยังเห็นสีของตัวเอง ไม่ใช่สีชมพูเริ่มต้นของ PetFlow (ดูเหมือนสีหายหลังเปิดร้านคืน)
+ * ห้ามใช้กับการเขียนข้อมูล/จอง — พวกนั้นใช้ tenantIdForSlug ที่กันร้านปิดไว้
+ */
+export async function tenantIdForSlugEvenIfClosed(slug: string): Promise<string | null> {
+  const key = slug.trim().toLowerCase();
+  if (!key) return null;
+  const gate = await tenantGateBySlug(key).catch(() => null);
+  return gate?.id || null;
+}
+
+/**
  * ร้าน PetFlow (slug "petflow") — เจ้าของลิงก์ /app เปล่า ๆ และค่าใน env (LINE/Telegram/Google/บัญชี)
  * ไม่ใช้ TENANT_ID ตรง ๆ: TENANT_ID คือร้านแรกที่ระบบสร้าง ซึ่งหลังสลับลิงก์ (fix-swapped-shops)
  * กลายเป็นร้าน Back Home — ถ้าใช้ TENANT_ID ลูกค้า LINE PetFlow จะไปโผล่หน้า Back Home

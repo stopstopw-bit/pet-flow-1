@@ -43,19 +43,41 @@ export function ConfigProvider({
   const pathname = usePathname();
   const [loading, setLoading] = useState(true);
 
+  /** ใช้หน้าตาร้าน (สี/โลโก้/ชื่อ) ที่จำไว้ครั้งล่าสุด — เฉพาะตอนยังไม่มี config จริงของร้าน */
+  const applyRemembered = useCallback(
+    (shop: string) => {
+      if (fromServer) return;
+      const look = readLook(shop);
+      if (!look) return;
+      setConfig((cur) => ({
+        ...cur,
+        branding: look.branding ?? cur.branding,
+        business: { ...cur.business, name: look.name || cur.business.name },
+      }));
+    },
+    [fromServer]
+  );
+
   const refresh = useCallback(async () => {
     try {
       // บอกร้านตามลิงก์ที่เปิดอยู่ (/s/<slug>/...) ตรง ๆ — ไม่พึ่ง session/cookie ที่อาจเป็นของร้านอื่น
       const m = window.location.pathname.match(/^\/s\/([a-z0-9-]+)(?:\/|$)/i);
-      const res = await fetch(m ? `/api/config?shop=${m[1].toLowerCase()}` : "/api/config");
-      const data = await res.json();
-      if (data.config) setConfig(data.config);
+      const shop = m ? m[1].toLowerCase() : "";
+      const res = await fetch(shop ? `/api/config?shop=${shop}` : "/api/config");
+      const data = await res.json().catch(() => ({}));
+      if (data.config) {
+        setConfig(data.config);
+        rememberLook(shop, data.config);
+      } else {
+        // โหลดไม่ได้ (เน็ตหลุด/เซิร์ฟเวอร์สะดุด) — ใช้สี/โลโก้ล่าสุดของร้านนี้ที่จำไว้ ไม่ใช่สีชมพูเริ่มต้นของ PetFlow
+        applyRemembered(shop);
+      }
     } catch {
-      /* ใช้ default */
+      applyRemembered(window.location.pathname.match(/^\/s\/([a-z0-9-]+)(?:\/|$)/i)?.[1]?.toLowerCase() || "");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [applyRemembered]);
 
   useEffect(() => {
     refresh();
@@ -99,6 +121,28 @@ export function ConfigProvider({
       {children}
     </ConfigContext.Provider>
   );
+}
+
+/** สี/โลโก้/ชื่อร้านล่าสุดที่โหลดได้ เก็บในเครื่องแยกตามร้าน (ไม่มีข้อมูลลับ — เป็นค่าที่หน้าเว็บร้านแสดงอยู่แล้ว) */
+type ShopLook = { branding?: SiteConfig["branding"]; name?: string };
+const lookKey = (shop: string) => `pf_look:${shop || "_"}`;
+
+function rememberLook(shop: string, config: SiteConfig) {
+  try {
+    const look: ShopLook = { branding: config.branding, name: config.business?.name };
+    localStorage.setItem(lookKey(shop), JSON.stringify(look));
+  } catch {
+    /* โหมดส่วนตัว/พื้นที่เต็ม — ไม่จำก็ได้ */
+  }
+}
+
+function readLook(shop: string): ShopLook | null {
+  try {
+    const raw = localStorage.getItem(lookKey(shop));
+    return raw ? (JSON.parse(raw) as ShopLook) : null;
+  } catch {
+    return null;
+  }
 }
 
 /** ตัวเลขสั้น ๆ ที่เปลี่ยนตามโลโก้ — ใส่ใน ?v= ให้เบราว์เซอร์/iPhone โหลดไอคอนใหม่เมื่อเปลี่ยนโลโก้ */

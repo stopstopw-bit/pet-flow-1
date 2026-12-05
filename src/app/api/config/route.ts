@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSiteConfig, updateSiteConfig, replaceSiteConfig } from "@/lib/config-store";
 import { getSessionFrom } from "@/lib/auth";
-import { withResolvedTenant, withTenant } from "@/lib/tenant-context";
-import { tenantIdForSlug } from "@/lib/tenant-resolve";
+import { withResolvedTenant, withTenant, withTenantEvenIfClosed } from "@/lib/tenant-context";
+import { tenantIdForSlugEvenIfClosed } from "@/lib/tenant-resolve";
 
 export const dynamic = "force-dynamic";
 
@@ -17,12 +17,15 @@ export async function GET(req: NextRequest) {
   // มาก่อน พอล็อกอินร้าน A ค้างไว้แล้วเปิดหน้าร้าน B ก็เห็นหน้าตาร้าน A (ดูเหมือนแก้ร้านหนึ่งแล้วร้านอื่นเปลี่ยนตาม)
   const pageShop = req.nextUrl.searchParams.get("shop")?.trim().toLowerCase() || shopFromReferer(req);
   if (pageShop) {
-    const id = await tenantIdForSlug(pageShop);
+    // อ่านอย่างเดียว: ร้านที่ถูกระงับ/ค้างจ่ายยังได้สีและโลโก้ของตัวเอง — เดิมตอบ 404 หน้าเลยกลับไปใช้
+    // สีชมพูเริ่มต้นของ PetFlow ทั้งตอนระงับ และช่วงสั้น ๆ หลังเปิดร้านคืน (cache สถานะร้านบนเครื่องอื่น)
+    // การบันทึก (PATCH) ยังผ่าน withTenant ที่กันร้านปิดไว้เหมือนเดิม
+    const id = await tenantIdForSlugEvenIfClosed(pageShop);
     if (!id) return NextResponse.json({ error: "shop not found" }, { status: 404 });
-    return withTenant(id, handleGet);
+    return withTenantEvenIfClosed(id, handleGet);
   }
   const session = await getSessionFrom(req);
-  if (session) return withTenant(session.tenantId, handleGet);
+  if (session) return withTenantEvenIfClosed(session.tenantId, handleGet);
   return withResolvedTenant(req, handleGet);
 }
 
