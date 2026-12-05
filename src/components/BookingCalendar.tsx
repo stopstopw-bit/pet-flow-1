@@ -941,10 +941,14 @@ export function BookingCalendar() {
    * (บิลยังไม่ปิด = แก้บิลเดิม · ปิดแล้ว = ออกบิลพักต่อเฉพาะคืนที่เพิ่ม)
    */
   // หน้าต่าง "ต่อคืน" — เลือกวันออกใหม่จากปฏิทิน (ไม่ต้องนับเองว่ากี่คืน)
+  // mode "before" = ลูกค้ามาก่อน → เลื่อนวันเข้าให้เร็วขึ้น (วันออกเท่าเดิม)
   const [extending, setExtending] = useState<{
     group: CalendarDay[];
+    oldIn: string;
     oldOut: string;
+    newIn: string;
     newOut: string;
+    mode: "after" | "before";
   } | null>(null);
   const [extendBusy, setExtendBusy] = useState(false);
 
@@ -955,30 +959,53 @@ export function BookingCalendar() {
       toast("นัดนี้ยังไม่มีวันเข้า-ออก — กดเมนู ⋯ > แก้ไข ใส่วันก่อนนะ", "error");
       return;
     }
-    setExtending({ group, oldOut, newOut: addDaysIso(oldOut, 1) });
+    const oldIn = host.checkin.slice(0, 10);
+    setExtending({
+      group,
+      oldIn,
+      oldOut,
+      newIn: addDaysIso(oldIn, -1),
+      newOut: addDaysIso(oldOut, 1),
+      mode: "after",
+    });
   };
+
+  /** จำนวนคืนที่เพิ่มตามโหมดที่เลือก */
+  const extendNights = (e: NonNullable<typeof extending>) =>
+    e.mode === "before" ? nightsBetweenIso(e.newIn, e.oldIn) : nightsBetweenIso(e.oldOut, e.newOut);
 
   const saveExtend = async () => {
     if (!extending) return;
-    const { group, oldOut, newOut } = extending;
-    if (!newOut || newOut <= oldOut) {
-      toast("วันออกใหม่ต้องหลังวันออกเดิมนะ", "error");
+    const { group, oldIn, oldOut, newIn, newOut, mode } = extending;
+    if (mode === "before" ? !newIn || newIn >= oldIn : !newOut || newOut <= oldOut) {
+      toast(mode === "before" ? "วันเข้าใหม่ต้องก่อนวันเข้าเดิมนะ" : "วันออกใหม่ต้องหลังวันออกเดิมนะ", "error");
       return;
     }
     setExtendBusy(true);
     try {
-      if (await doExtend(group, oldOut, newOut)) setExtending(null);
+      const ok =
+        mode === "before"
+          ? await doExtend(group, newIn, oldIn, { checkin: newIn, checkout: oldOut })
+          : await doExtend(group, oldOut, newOut, { checkin: oldIn, checkout: newOut });
+      if (ok) setExtending(null);
     } finally {
       setExtendBusy(false);
     }
   };
 
-  const doExtend = async (group: CalendarDay[], oldOut: string, newOut: string) => {
+  /** from → to = ช่วงคืนที่เพิ่ม (ใช้เช็กห้องว่าง) · stay = วันเข้า-ออกใหม่ทั้งนัด */
+  const doExtend = async (
+    group: CalendarDay[],
+    oldOut: string,
+    newOut: string,
+    stay: { checkin: string; checkout: string }
+  ) => {
     const host = group[0];
+    const before = stay.checkin < (host.checkin || "").slice(0, 10);
 
     // เช็คว่าห้องประเภทนี้ยังว่างช่วงคืนที่เพิ่ม (ไม่นับตัวเองทั้งบ้าน)
-    // ย้ายห้องกลางทาง → คืนที่เพิ่มอยู่ห้องสุดท้าย
-    const roomId = roomOn(host, oldOut).room || host.roomType || "";
+    // ย้ายห้องกลางทาง → ต่อหลัง = ห้องสุดท้าย · มาก่อน = ห้องแรก
+    const roomId = roomOn(host, before ? newOut : oldOut).room || host.roomType || "";
     const boardRooms = rooms.map((r) => ({
       id: r.id,
       name: r.name,
@@ -1011,9 +1038,9 @@ export function BookingCalendar() {
         id: host.id,
         action: "reschedule",
         applyToGroup: true,
-        checkin: host.checkin,
-        checkout: newOut,
-        date: host.checkin,
+        checkin: stay.checkin,
+        checkout: stay.checkout,
+        date: stay.checkin,
       }),
     });
     const data = await res.json().catch(() => ({}));
@@ -1023,7 +1050,7 @@ export function BookingCalendar() {
     }
     const inv = data.invoice;
     toast(
-      `ต่อคืนแล้ว → ออก ${newOut}` +
+      (before ? `ต่อคืนแล้ว → เข้า ${stay.checkin}` : `ต่อคืนแล้ว → ออก ${stay.checkout}`) +
         (inv?.kind === "updated"
           ? ` · แก้บิลเป็น ${inv.nights} คืน ${Number(inv.total).toLocaleString()}฿`
           : inv?.kind === "created_extra"
@@ -1612,32 +1639,68 @@ export function BookingCalendar() {
               <Icon name="bed" size={18} />
               ต่อคืน
             </h2>
-            <p className="mb-4 mt-1 text-xs text-brown-soft">
-              {extending.group.map((g) => g.catName).join(", ")} · วันออกเดิม{" "}
-              {formatThaiDateShort(extending.oldOut)}
+            <p className="mb-3 mt-1 text-xs text-brown-soft">
+              {extending.group.map((g) => g.catName).join(", ")} · พักเดิม{" "}
+              {formatThaiDateShort(extending.oldIn)} → {formatThaiDateShort(extending.oldOut)}
             </p>
-            <label className="block text-xs font-bold text-brown-soft">
-              วันออกใหม่
-              <input
-                type="date"
-                min={addDaysIso(extending.oldOut, 1)}
-                value={extending.newOut}
-                onChange={(e) => setExtending({ ...extending, newOut: e.target.value })}
-                className="mt-1 min-h-[44px] w-full rounded-petflow-sm border border-petflow-line bg-paper px-3 py-2 text-sm text-brown"
-              />
-            </label>
+            <div className="mb-3 grid grid-cols-2 gap-1 rounded-full bg-paper p-1">
+              {(
+                [
+                  ["before", "มาก่อนวันเข้า"],
+                  ["after", "อยู่ต่อหลังวันออก"],
+                ] as const
+              ).map(([m, label]) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setExtending({ ...extending, mode: m })}
+                  className={`min-h-[40px] rounded-full text-xs font-bold ${
+                    extending.mode === m ? "bg-petflow-chocolate text-card shadow-petflow-sm" : "text-brown"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {extending.mode === "before" ? (
+              <label className="block text-xs font-bold text-brown-soft">
+                วันเข้าใหม่
+                <input
+                  type="date"
+                  max={addDaysIso(extending.oldIn, -1)}
+                  value={extending.newIn}
+                  onChange={(e) => setExtending({ ...extending, newIn: e.target.value })}
+                  className="mt-1 min-h-[44px] w-full rounded-petflow-sm border border-petflow-line bg-paper px-3 py-2 text-sm text-brown"
+                />
+              </label>
+            ) : (
+              <label className="block text-xs font-bold text-brown-soft">
+                วันออกใหม่
+                <input
+                  type="date"
+                  min={addDaysIso(extending.oldOut, 1)}
+                  value={extending.newOut}
+                  onChange={(e) => setExtending({ ...extending, newOut: e.target.value })}
+                  className="mt-1 min-h-[44px] w-full rounded-petflow-sm border border-petflow-line bg-paper px-3 py-2 text-sm text-brown"
+                />
+              </label>
+            )}
             {(() => {
-              const n = nightsBetweenIso(extending.oldOut, extending.newOut);
+              const n = extendNights(extending);
+              const before = extending.mode === "before";
               return n > 0 ? (
                 <p className="mt-2 rounded-petflow-sm bg-paper px-3 py-2 text-xs font-bold text-brown">
-                  พักต่อ {n} คืน · {formatThaiDateShort(extending.oldOut)} →{" "}
-                  {formatThaiDateShort(extending.newOut)}
+                  {before ? "มาก่อน" : "พักต่อ"} {n} คืน · พักใหม่{" "}
+                  {formatThaiDateShort(before ? extending.newIn : extending.oldIn)} →{" "}
+                  {formatThaiDateShort(before ? extending.oldOut : extending.newOut)}
                   <span className="mt-0.5 block text-[10px] font-normal text-brown-faint">
-                    บิลจ่ายแล้ว → ออกบิลใหม่เฉพาะช่วงนี้ · บิลยังไม่จ่าย → แก้บิลเดิมให้
+                    บิลจ่ายแล้ว → ออกบิลใหม่เฉพาะคืนที่เพิ่ม · บิลยังไม่จ่าย → แก้บิลเดิมให้
                   </span>
                 </p>
               ) : (
-                <p className="mt-2 text-[11px] text-red-600">วันออกใหม่ต้องหลังวันออกเดิม</p>
+                <p className="mt-2 text-[11px] text-red-600">
+                  {before ? "วันเข้าใหม่ต้องก่อนวันเข้าเดิม" : "วันออกใหม่ต้องหลังวันออกเดิม"}
+                </p>
               );
             })()}
             <div className="mt-5 flex gap-2">
@@ -1651,7 +1714,7 @@ export function BookingCalendar() {
               </button>
               <button
                 type="button"
-                disabled={extendBusy || nightsBetweenIso(extending.oldOut, extending.newOut) <= 0}
+                disabled={extendBusy || extendNights(extending) <= 0}
                 onClick={saveExtend}
                 className="min-h-[48px] flex-[1.4] rounded-full bg-petflow-chocolate text-sm font-extrabold text-card shadow-petflow-sm disabled:opacity-50"
               >

@@ -213,7 +213,9 @@ export async function syncStayInvoice(
   /** วันออกเดิม เมื่อเป็นการ "ต่อคืน" (วันเข้าเท่าเดิม วันออกเลื่อนออกไป) */
   extendFrom?: string,
   /** นัดนี้ย้ายห้องกลางทาง */
-  segmented?: SegmentedStay
+  segmented?: SegmentedStay,
+  /** วันเข้าเดิม เมื่อเป็นการ "ต่อคืนก่อนวันเข้า" (ลูกค้ามาก่อน วันออกเท่าเดิม) */
+  extendBefore?: string
 ): Promise<InvoiceSyncResult> {
   const nights = nightsBetween(checkin, checkout);
   if (nights <= 0) return { kind: "none" };
@@ -232,6 +234,19 @@ export async function syncStayInvoice(
       kind: "warn",
       message: "บิลนี้แยกค่าห้องตาม Low/High season — แก้จำนวนคืนของแต่ละฤดูในบิลเองนะ",
     };
+  }
+
+  // ลูกค้ามาก่อนวันเข้าเดิม หลังจ่ายบิลแล้ว → ออกบิลใหม่เฉพาะ "วันเข้าใหม่ → วันเข้าเดิม"
+  // (บิลยังไม่จ่าย → ไปทางปกติด้านล่าง แก้บิลเดิมเป็นจำนวนคืนทั้งหมด)
+  const before = extendBefore ? nightsBetween(checkin, extendBefore) : 0;
+  if (before > 0 && paid.length > 0) {
+    const last = paid[paid.length - 1];
+    const roomItems = last.items.filter(isRoomLine);
+    const created = await createExtraNightsInvoice(
+      last,
+      withNights(roomItems, before, extensionNote(checkin, extendBefore!), true)
+    );
+    return { kind: "created_extra", invoiceId: created.id, nights: before, total: created.total };
   }
 
   // ต่อคืนหลังจ่ายรอบแรกแล้ว → คิดเฉพาะ "วันออกเดิม → วันออกใหม่" ตรงๆ
@@ -359,7 +374,13 @@ export async function rescheduleGroup(
         shifted: !extendFrom && nightsOf(host) === nightsOf(h) && staySegments(host).length === pieces.length,
       };
     }
-    invoice = await syncStayInvoice(ids, h.checkin, h.checkout, extendFrom, segmented);
+    // วันออกเท่าเดิม แต่วันเข้าเร็วขึ้น = ลูกค้ามาก่อน → บิลเพิ่มคิดจากวันเข้าใหม่ถึงวันเข้าเดิม
+    const oldIn = host.checkin?.slice(0, 10);
+    const extendBefore =
+      !extendFrom && oldOut === h.checkout.slice(0, 10) && oldIn && h.checkin.slice(0, 10) < oldIn
+        ? oldIn
+        : undefined;
+    invoice = await syncStayInvoice(ids, h.checkin, h.checkout, extendFrom, segmented, extendBefore);
   }
   return { ok: true as const, updated, invoice, movedCount: updated.length };
 }
