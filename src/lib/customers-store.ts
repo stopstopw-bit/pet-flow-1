@@ -2180,7 +2180,9 @@ export async function cancelMemberTopup(topupId: string) {
 
   // ลบรายรับที่ลงคู่กับการเติมครั้งนี้ — ยอดยกมา / 🔁 เครดิตจากบิลยกเลิกนัด ไม่เคยลงรายรับ จึงไม่ต้องหา
   // (ถ้าไปหา จะไปลบรายรับของการเติมจริงที่ยอดเท่ากันวันเดียวกันผิดตัว)
-  if (!topup.isLegacy && !topup.isCancelCredit && topup.paidAmount > 0) {
+  // เติมจากบิล (โน้ตขึ้นต้น BILL_CREDIT_NOTE) ไม่ได้ลงรายรับแยก — รายรับอยู่ที่บิล ไม่ต้องหา
+  const fromBill = (topup.note || "").startsWith(BILL_CREDIT_NOTE);
+  if (!topup.isLegacy && !topup.isCancelCredit && !fromBill && topup.paidAmount > 0) {
     const { listFinance, deleteFinanceEntry } = await import("./finance-store");
     const all = await listFinance();
     const match = all.find(
@@ -2209,6 +2211,9 @@ export async function cancelMemberTopup(topupId: string) {
   return { ok: true as const, balance: nextCredit, creditRemoved: topup.creditAdded };
 }
 
+/** โน้ตของการเติมเครดิตที่มาจากบิล "ขายคอร์ส" — ใช้แยกว่ารายรับอยู่ที่บิล */
+export const BILL_CREDIT_NOTE = "ขายในบิล";
+
 export async function topupMemberCredit(
   customerId: string,
   data: {
@@ -2219,6 +2224,8 @@ export async function topupMemberCredit(
     /** 🔁 ยอดจากบิลที่ยกเลิกนัด — ไม่ลงรายรับ ไม่ให้แต้ม (ได้ไปแล้วตอนจ่ายบิลเดิม) */
     isCancelCredit?: boolean;
     sourceInvoiceId?: string;
+    /** ขายเครดิตผ่านบิล — บิลลงรายรับไปแล้ว ไม่ลงซ้ำ (แต่ยังนับเป็นการเติมจริง โชว์ยอดแถม) */
+    noIncome?: boolean;
   }
 ) {
   const isCancelCredit = Boolean(data.isCancelCredit);
@@ -2310,7 +2317,7 @@ export async function topupMemberCredit(
   // ยอดยกมาจากระบบเก่า: เครดิตลูกค้าต้องได้เพิ่มจริง แต่ไม่ใช่เงินที่รับเข้าร้านเดือนนี้
   // ไม่บันทึกรายรับ กันยอดขายบวมจากเงินที่ไม่ได้รับจริงในเดือนนี้
   // 🔁 เครดิตจากบิลยกเลิกนัดก็ไม่ลง — เงินก้อนนี้ลงรายรับไปแล้วตอนจ่ายบิลเดิม
-  if (paid > 0 && !isLegacy && !isCancelCredit) {
+  if (paid > 0 && !isLegacy && !isCancelCredit && !data.noIncome) {
     const { addFinanceEntry } = await import("./finance-store");
     const bonusLabel =
       bonus > 0 ? ` (แถม ${bonus.toLocaleString()} บาท)` : "";

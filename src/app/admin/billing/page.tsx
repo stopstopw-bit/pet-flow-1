@@ -179,12 +179,18 @@ type CourseOffer = {
   kind: string;
   price: number;
   totalUses: number;
+  creditAmount?: number;
   roomLabel?: string;
   itemLabels?: string[];
   active: boolean;
 };
 
 function courseOfferDetail(o: CourseOffer) {
+  if (o.kind === "credit") {
+    const total = o.creditAmount ?? o.price;
+    const bonus = Math.max(0, total - o.price);
+    return `เครดิต Member ${total.toLocaleString()} บาท${bonus ? ` (แถม ${bonus.toLocaleString()})` : ""}`;
+  }
   if (o.itemLabels?.length) return o.itemLabels.join(" + ");
   return o.kind === "nights"
     ? `${o.roomLabel || "ทุกห้อง"} ${o.totalUses} คืน`
@@ -582,7 +588,7 @@ function BillsView({ tabs }: { tabs: React.ReactNode }) {
     fetch("/api/package-shop")
       .then((r) => r.json())
       .then((d) =>
-        setCourseOffers(((d.offers || []) as CourseOffer[]).filter((o) => o.kind !== "credit"))
+        setCourseOffers((d.offers || []) as CourseOffer[])
       )
       .catch(() => {});
   }, []);
@@ -3257,7 +3263,7 @@ function BillsView({ tabs }: { tabs: React.ReactNode }) {
                       {courseOffers.map((o) => (
                         <option key={o.id} value={o.id}>
                           {o.name} · {courseOfferDetail(o)} · {o.price.toLocaleString()} ฿
-                          {o.active ? "" : " (ปิดขายในแอป)"}
+                          {o.active ? "" : " (โปรลับ)"}
                         </option>
                       ))}
                     </select>
@@ -3276,7 +3282,9 @@ function BillsView({ tabs }: { tabs: React.ReactNode }) {
                   )}
                   {item.kind === "package" && (
                     <p className="text-[10px] text-brown-faint">
-                      {item.offerId
+                      {item.offerId && courseOffers.find((o) => o.id === item.offerId)?.kind === "credit"
+                        ? "จ่ายบิลแล้วระบบเติมเครดิต Member (รวมยอดแถม) ให้ลูกค้าเอง · "
+                        : item.offerId
                         ? "จ่ายบิลแล้วระบบเพิ่มคอร์สนี้ให้ลูกค้าเอง · "
                         : "พิมพ์ชื่อเอง = แค่ลงยอดในบิล ต้องไปเพิ่มคอร์สให้ลูกค้าเองที่หน้าลูกค้า · "}
                       ยอดนี้ไม่นับเป็นฐานแต้ม — ลูกค้าจะได้แต้มตอนเอาคอร์สมาใช้บริการ
