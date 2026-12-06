@@ -1,4 +1,4 @@
-import { CONTAGIOUS_FIELD, type GroomField, type GroomFormConfig } from "./groom-form";
+import { CONTAGIOUS_FIELD, customFormFields, type GroomField, type GroomFormConfig } from "./groom-form";
 import type { PetKind } from "./pet-kind";
 
 /**
@@ -330,5 +330,5 @@ export function resolveStayForm(
       placeholderEn: c.placeholderEn?.trim() || undefined,
       options: c.options && c.options.length > 0 ? c.options.filter((o) => o.key && o.label) : def.options,
     };
-  }).filter((f) => f.enabled);
+  }).concat(customFormFields(config)).filter((f) => f.enabled);
 }

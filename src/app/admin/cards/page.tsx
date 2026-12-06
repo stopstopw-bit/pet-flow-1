@@ -2127,7 +2127,7 @@ export default function CardsStudioPage() {
               value={groomForm}
               onPatch={patchGroomField}
               onReset={() => {
-                setGroomForm(resetFormConfig(groomFormDefaults(petKind)));
+                setGroomForm(resetFormConfig(groomFormDefaults(petKind), groomForm));
                 setDirty(true);
               }}
             />
@@ -2138,7 +2138,7 @@ export default function CardsStudioPage() {
               value={stayForm}
               onPatch={patchStayField}
               onReset={() => {
-                setStayForm(resetFormConfig(stayFormDefaults(petKind as PetKind | undefined)));
+                setStayForm(resetFormConfig(stayFormDefaults(petKind as PetKind | undefined), stayForm));
                 setDirty(true);
               }}
             />

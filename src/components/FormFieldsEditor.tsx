@@ -1,7 +1,7 @@
 "use client";
 
 import { Icon } from "@/components/Icon";
-import type { GroomField, GroomFieldConfig, GroomFormConfig } from "@/lib/groom-form";
+import { CUSTOM_FIELD_PREFIX, customFormFields, type GroomField, type GroomFieldConfig, type GroomFieldType, type GroomFormConfig } from "@/lib/groom-form";
 import { formTextEn } from "@/lib/form-en";
 
 /** ช่องภาษาอังกฤษ (ไม่บังคับ) — ว่างไว้ = ใช้คำแปลอัตโนมัติของระบบถ้ามี ไม่งั้นลูกค้า EN เห็นภาษาไทย */
@@ -25,10 +25,17 @@ export function FormFieldsEditor({
   onPatch: (key: string, p: Partial<GroomFieldConfig>) => void;
   onReset: () => void;
 }) {
+  // คำถามที่ร้านเพิ่มเอง ต่อท้ายคำถามของระบบ (รวมข้อเลือกที่ยังไม่มีตัวเลือก ให้ร้านเพิ่มตัวเลือกได้)
+  const customs = customFormFields(value, { includeHidden: true });
+  const addQuestion = (type: GroomFieldType) => {
+    const key = `${CUSTOM_FIELD_PREFIX}${Date.now().toString(36)}`;
+    onPatch(key, { custom: type, label: "", enabled: true, required: false, options: [] });
+  };
   return (
     <div className="space-y-3">
-      {defaults.map((def) => {
+      {[...defaults, ...customs].map((def) => {
         const c = value[def.key] || {};
+        const isCustom = def.key.startsWith(CUSTOM_FIELD_PREFIX);
         const enabled = c.enabled ?? def.enabled;
         const required = c.required ?? def.required;
         const options = c.options ?? def.options;
@@ -73,6 +80,18 @@ export function FormFieldsEditor({
                 />
                 ถามใหม่ทุกนัด
               </label>
+              {isCustom && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (confirm("ลบคำถามนี้ออกจากฟอร์ม? (คำตอบเก่าของลูกค้ายังเก็บไว้)")) onPatch(def.key, { removed: true, enabled: false });
+                  }}
+                  className="flex h-8 items-center gap-1 rounded-full bg-wait/10 px-2.5 text-[10px] font-bold text-wait"
+                >
+                  <Icon name="trash" size={12} />
+                  ลบคำถาม
+                </button>
+              )}
               <span className="ml-auto rounded-full bg-card px-2 py-0.5 text-[9px] font-bold text-brown-faint">
                 {def.type === "multi"
                   ? "เลือกหลายข้อ"
@@ -86,6 +105,7 @@ export function FormFieldsEditor({
 
             <input
               value={c.label ?? def.label}
+              placeholder={isCustom ? "พิมพ์คำถาม เช่น น้องชอบให้เปิดแอร์ไหม" : undefined}
               disabled={!enabled}
               onChange={(e) => onPatch(def.key, { label: e.target.value })}
               className="w-full rounded-petflow-sm border border-petflow-line bg-card px-2.5 py-2 text-xs font-bold text-brown"
@@ -184,6 +204,33 @@ export function FormFieldsEditor({
         );
       })}
 
+      <div className="rounded-petflow-sm border border-dashed border-petflow-line bg-paper/40 p-3">
+        <p className="text-[11px] font-extrabold text-brown">➕ เพิ่มคำถามใหม่</p>
+        <p className="mt-0.5 text-[10px] text-brown-soft">
+          ต่อท้ายฟอร์ม · คำตอบเก็บรวมกับข้อมูลน้อง และขึ้นในสรุป Telegram · ข้อเลือกตอบต้องมีตัวเลือกอย่างน้อย 1 ข้อลูกค้าถึงเห็น
+        </p>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {(
+            [
+              ["single", "เลือก 1 ข้อ"],
+              ["multi", "เลือกหลายข้อ"],
+              ["text", "พิมพ์สั้น"],
+              ["textarea", "พิมพ์ยาว"],
+            ] as [GroomFieldType, string][]
+          ).map(([t, label]) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => addQuestion(t)}
+              className="flex h-9 items-center gap-1 rounded-full bg-sage/20 px-3 text-[11px] font-bold text-ok"
+            >
+              <Icon name="plus" size={14} />
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <button
         type="button"
         onClick={onReset}
@@ -197,8 +244,12 @@ export function FormFieldsEditor({
 }
 
 /** ค่ารีเซ็ต — ต้องส่งทุก key เป็น {} (config merge ทีละชั้น ส่ง {} เปล่าจะไม่ล้างค่าเก่า) */
-export function resetFormConfig(defaults: { key: string }[]): GroomFormConfig {
-  return Object.fromEntries(defaults.map((d) => [d.key, {}]));
+export function resetFormConfig(defaults: { key: string }[], current?: GroomFormConfig): GroomFormConfig {
+  // คำถามที่ร้านเพิ่มเอง → ทำเครื่องหมายลบ (ส่ง {} เปล่าจะไม่ลบ key ที่เก็บไว้)
+  const customs = Object.entries(current || {})
+    .filter(([k]) => k.startsWith(CUSTOM_FIELD_PREFIX))
+    .map(([k, c]) => [k, { ...c, removed: true, enabled: false }]);
+  return Object.fromEntries([...defaults.map((d) => [d.key, {}]), ...customs]);
 }
 
 /** พรีวิวฟอร์มแบบที่ลูกค้าเห็น */
