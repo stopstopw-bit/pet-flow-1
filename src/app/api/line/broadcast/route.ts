@@ -14,6 +14,8 @@ import { buildPromoFlex, multicastLineMessage } from "@/lib/line";
 import { getLineCredentials, getAppUrlFromEnv, shopAppBase } from "@/lib/line-config";
 import { TIER_LABELS } from "@/lib/customer-tier";
 import { getSiteConfig } from "@/lib/config-store";
+import { customCardProblem, readCustomCards, type CustomCard } from "@/lib/custom-cards";
+import { buildCustomCardMessage, customCardsOn } from "@/lib/custom-cards-server";
 
 async function resolveLineImageUrl(body: {
   imageData?: string;
@@ -115,7 +117,19 @@ async function handlePost(req: NextRequest) {
     : undefined;
   const actions = parseBroadcastActions(body.actions);
 
-  if (!title || !message) {
+  // ส่งการ์ดที่ร้านสร้างเอง (ปรับแต่งการ์ด LINE › การ์ดที่สร้างเอง) แทนการ์ดโปรแบบพิมพ์สด
+  let customCard: CustomCard | undefined;
+  if (body.customCardId) {
+    const cfg = await getSiteConfig();
+    customCard = customCardsOn(cfg)
+      ? readCustomCards(cfg.customCards).find((c) => c.id === String(body.customCardId) && c.active)
+      : undefined;
+    if (!customCard) return NextResponse.json({ error: "ไม่พบการ์ดนี้ หรือการ์ดถูกปิดอยู่" }, { status: 404 });
+    const problem = customCardProblem(customCard);
+    if (problem) return NextResponse.json({ error: problem }, { status: 400 });
+  }
+
+  if (!customCard && (!title || !message)) {
     return NextResponse.json(
       { error: "กรอกหัวข้อและข้อความ" },
       { status: 400 }
@@ -147,7 +161,10 @@ async function handlePost(req: NextRequest) {
   const buttons = buildBroadcastButtons(actions, creds?.liffId, shopConfig.business, base);
 
   try {
-    const flex = buildPromoFlex({
+    // ส่งหลายคนพร้อมกัน = ข้อความเดียวกันทุกคน → {customer}/{pet} ใช้คำกลางๆ (คุณลูกค้า / น้องๆ)
+    const flex = customCard
+      ? await buildCustomCardMessage(customCard, { shop: shopConfig.business.name })
+      : buildPromoFlex({
       title,
       body: message,
       imageUrl,
