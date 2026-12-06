@@ -1248,7 +1248,25 @@ async function grantSoldCourses(inv: InvoiceRecord) {
     const offers = await listPackageOffers();
     for (const it of lines) {
       const o = offers.find((x) => x.id === it.offerId);
-      if (!o || o.kind === "credit") continue;
+      if (!o) continue;
+      // เครดิต Member — เติมยอดให้ลูกค้า (ราคา + แถม) ไม่ลงรายรับซ้ำเพราะบิลลงไปแล้ว
+      if (o.kind === "credit") {
+        const { topupMemberCredit, BILL_CREDIT_NOTE } = await import("./customers-store");
+        const bonus = Math.max(0, (o.creditAmount ?? o.price) - o.price);
+        const qty = Math.max(1, it.qty || 1);
+        const ids: string[] = [];
+        for (let n = 0; n < qty; n++) {
+          const res = await topupMemberCredit(inv.customerId, {
+            paidAmount: Math.round((it.amount || 0) / qty),
+            bonusAmount: bonus,
+            note: `${BILL_CREDIT_NOTE} ${inv.id}: ${o.name}`,
+            noIncome: true,
+          });
+          if (res) ids.push(res.topup.id);
+        }
+        if (ids.length) it.packageIds = ids;
+        continue;
+      }
       const items = o.items?.length
         ? o.items
         : [

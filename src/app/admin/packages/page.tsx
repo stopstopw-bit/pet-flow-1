@@ -430,7 +430,7 @@ function OfferRow({
           </span>
           {!o.active && (
             <span className="shrink-0 rounded-full bg-paper px-1.5 text-[10px] font-bold leading-4 text-brown-faint">
-              ปิดขาย
+              โปรลับ · ขายเฉพาะหลังบ้าน
             </span>
           )}
         </span>
@@ -484,12 +484,12 @@ function OfferRow({
               ]
             : []),
           {
-            label: o.active ? "ปิดขาย" : "เปิดขาย",
+            label: o.active ? "ซ่อนจากลูกค้า (โปรลับ ขายผ่านบิล)" : "เปิดให้ลูกค้าเห็นในแอป",
             icon: o.active ? "eye" : "check",
             onClick: () =>
               patch(
                 { action: "set_offer_active", offerId: o.id, active: !o.active },
-                o.active ? "ปิดขายแล้ว" : "เปิดขายแล้ว",
+                o.active ? "ซ่อนแล้ว · เลือกขายได้ตอนออกบิล" : "ลูกค้าเห็นในแอปแล้ว",
                 o.id
               ),
           },
