@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { intakeImageMessages } from "@/lib/intake-card-images";
 import { petKindOf, petWords } from "@/lib/pet-kind";
 import { listBookings, updateBooking } from "@/lib/bookings-store";
 import { autoMuted } from "@/lib/auto-messages";
@@ -410,6 +411,8 @@ async function runForTenant() {
           if (consent) intake.push(consent);
         }
       }
+      // ยังไม่เคยตอบแบบสอบถามก่อนอาบน้ำ → รูปที่ร้านตั้งไว้ไปก่อนการ์ด (ร้านไม่ตั้ง = ไม่มีรูป)
+      dayMessages.push(...intakeImageMessages(cfg, intake));
       // ขาดหลายเรื่อง = การ์ดใบเดียว ปุ่มเดียวไล่ทีละหน้า (เรื่องเดียว = การ์ดเดิม)
       dayMessages.push(
         ...mergeIntakeCards(
@@ -603,6 +606,11 @@ async function runForTenant() {
         );
       }
       if (balanceCard) prestayBundle.push(balanceCard);
+      // ยังไม่ได้ตอบแบบสอบถามก่อนเข้าพัก → รูปที่ร้านตั้งไว้ไปก่อนการ์ด (ร้านไม่ตั้ง = ไม่มีรูป)
+      if (prestayBundle.length > 0) {
+        const withBath = Boolean(inStayBathText(ids, allBookings, cfg));
+        prestayBundle.unshift(...intakeImageMessages(cfg, intake, { withBath }));
+      }
       // ร้านปิดการ์ดเตรียมตัว และบ้านนี้ไม่มีเรื่องอื่นต้องส่ง — ไม่ส่งอะไร
       if (prestayBundle.length > 0) {
         try {

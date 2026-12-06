@@ -15,6 +15,8 @@ import { BroadcastButtonPicker } from "@/components/BroadcastButtonPicker";
 import { toast } from "@/components/Toast";
 import { useConfig } from "@/components/ConfigProvider";
 import { Icon } from "@/components/Icon";
+import { IntakeImageEditor } from "@/components/IntakeImageEditor";
+import { MAX_INTAKE_CARD_IMAGES, type IntakeImageKey } from "@/lib/intake-card-images";
 import { FormFieldsEditor, FormFieldsPreview, resetFormConfig } from "@/components/FormFieldsEditor";
 import { RegisterFormEditor, RegisterFormPreview, resetRegisterForm } from "@/components/RegisterFormEditor";
 import { resolveStayForm, stayFormDefaults } from "@/lib/stay-form";
@@ -2060,6 +2062,25 @@ export default function CardsStudioPage() {
             <p className="text-sm font-extrabold text-petflow-chocolate">{meta.name}</p>
             <p className="text-[11px] text-brown-soft">{meta.desc}</p>
           </div>
+
+          {/* ── รูปที่ส่งไปพร้อมการ์ดขอแบบสอบถาม (LINE) — ร้านไม่ตั้ง = ไม่ส่งรูป ── */}
+          {activeKey === "intake" &&
+            (
+              [
+                { key: "stay", title: "รูปที่ส่งไปพร้อมการ์ด — นัดเข้าพัก", hint: "ส่งทาง LINE ไปก่อนการ์ด เมื่อการ์ดขอ \"ข้อมูลก่อนเข้าพัก\" (ลูกค้าที่ตอบแล้วไม่ได้ซ้ำ)" },
+                { key: "stayBath", title: "รูปที่ส่งไปพร้อมการ์ด — เข้าพัก + อาบน้ำก่อนกลับ", hint: "ใช้แทนรูปนัดเข้าพัก เมื่อนัดเข้าพักนั้นมีอาบน้ำก่อนกลับบ้าน (ไม่ส่งรูปอาบน้ำซ้ำ)" },
+                { key: "groom", title: "รูปที่ส่งไปพร้อมการ์ด — นัดอาบน้ำ", hint: "ส่งทาง LINE ไปก่อนการ์ด เมื่อการ์ดขอ \"ประวัติก่อนอาบน้ำ\" (ลูกค้าที่ตอบแล้วไม่ได้ซ้ำ)" },
+              ] as { key: IntakeImageKey; title: string; hint: string }[]
+            ).map((p) => (
+              <IntakeImageEditor
+                key={p.key}
+                title={p.title}
+                hint={`${p.hint} — สูงสุด ${MAX_INTAKE_CARD_IMAGES} รูป ไม่ใส่รูป = ส่งแค่การ์ด`}
+                max={MAX_INTAKE_CARD_IMAGES}
+                images={st.images?.[p.key] || []}
+                onChange={(next) => patch({ images: { ...st.images, [p.key]: next } })}
+              />
+            ))}
 
           {/* ── ตัวแก้คำถามฟอร์มประวัติน้อง ── */}
           {activeKey === "groomFormFields" && (

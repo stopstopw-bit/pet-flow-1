@@ -1,6 +1,7 @@
 import { GROOM_EXTRA_CARDS, groomUsesCard } from "@/lib/intake-rules";
 import { receiptCourseSummary } from "@/lib/packages-store";
 import { NextRequest, NextResponse } from "next/server";
+import { intakeImageMessages } from "@/lib/intake-card-images";
 import { petWords } from "@/lib/pet-kind";
 import { isDayCareStay } from "@/lib/day-care";
 import {
@@ -1327,6 +1328,11 @@ function groomInfoCardFor(
           : []),
         ...apart
       );
+      // ขอแบบสอบถามก่อนเข้าพัก/ก่อนอาบน้ำ → รูปที่ร้านตั้งไว้ไปก่อนการ์ด (เกิน 5 ใบ = ไม่ส่งรูป)
+      const withBath =
+        b.service === "room" && Boolean(inStayBathText(groupIdsOf(b, body.ids), await listBookings(), cfg));
+      const pics = intakeImageMessages(cfg, intake, { withBath });
+      if (pics.length > 0 && messages.length + pics.length <= 5) messages.splice(intakeAt, 0, ...pics);
     }
     if (intakeAlways && intake.length === 0 && messages.length === 0) {
       return NextResponse.json(

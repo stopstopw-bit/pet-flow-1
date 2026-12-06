@@ -216,6 +216,17 @@ function FlexMessage({ msg }: { msg: FlexNode }) {
   if (msg.type === "flex" && msg.contents) {
     return <FlexBubble contents={msg.contents as FlexNode} />;
   }
+  // รูปที่ส่งไปพร้อมการ์ด (เช่น รูปก่อนการ์ดขอแบบสอบถาม)
+  if (msg.type === "image" && msg.previewImageUrl) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={String(msg.previewImageUrl)}
+        alt="รูปที่ส่งไปด้วย"
+        style={{ maxWidth: "220px", borderRadius: "16px", boxShadow: "0 1px 4px rgba(0,0,0,0.15)" }}
+      />
+    );
+  }
   return null;
 }
 

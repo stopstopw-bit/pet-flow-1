@@ -1,5 +1,6 @@
 import { stayInfoDone } from "@/lib/intake-rules";
 import { NextRequest, NextResponse } from "next/server";
+import { intakeImageMessages } from "@/lib/intake-card-images";
 import { petWords } from "@/lib/pet-kind";
 import { SESSION_COOKIE, verifySession } from "@/lib/auth";
 import { withTenant } from "@/lib/tenant-context";
@@ -252,6 +253,9 @@ async function handlePost(req: NextRequest) {
         cfg.cards?.intake
       )
     );
+    // ขอแบบสอบถามก่อนเข้าพัก/ก่อนอาบน้ำ → รูปที่ร้านตั้งไว้ไปก่อนการ์ด (เกิน 5 ใบ = ไม่ส่งรูป)
+    const pics = intakeImageMessages(cfg, intake);
+    if (pics.length > 0 && messages.length + pics.length <= 5) messages.splice(intakeAt, 0, ...pics);
   }
 
   if (messages.length === 0) {
