@@ -3546,8 +3546,10 @@ const AUTOMATION_DEFAULT = {
   billExtras: false,
   revenueForecast: false,
   stayNotes: false,
+  customCards: false,
   bathSeparateBill: false,
   shortCombinedForm: false,
+  addPetPicker: false,
   transportReminders: false,
   groomInfoEnabled: true,
   intakeAutoEnabled: true,
@@ -4202,6 +4204,15 @@ function AutomationTab({
             onToggle: (v) => set({ stayNotes: v }),
           })}
           {item({
+            emoji: "✨",
+            title: "การ์ด LINE ที่สร้างเอง",
+            services: ["groom", "stay"],
+            when: "ปรับแต่งการ์ด LINE › การ์ดที่สร้างเอง · ปุ่มส่ง LINE · โปรโมชั่น › ส่งทาง LINE",
+            sends: "เปิด = ร้านออกแบบการ์ดใบใหม่เอง (หัว สี รูป ข้อความ ปุ่มลิงก์) กดส่งเอง ส่งหลายคน หรือตั้งให้ระบบส่งเองก่อน/หลังวันนัด · ปิด = ไม่มีการ์ดเพิ่ม ไม่ส่งอะไรเพิ่ม",
+            on: form.customCards === true,
+            onToggle: (v) => set({ customCards: v }),
+          })}
+          {item({
             emoji: "🧾",
             title: "อาบน้ำที่เพิ่มหลังปิดบิลค่าห้อง ออกบิลแยก",
             services: ["groom", "stay"],
@@ -4218,6 +4229,15 @@ function AutomationTab({
             sends: "เปิด = ส่วนอาบน้ำไม่ถาม \"สุขภาพ\" (ใช้คำตอบโรคประจำตัว), ไม่ถามแพ้อะไรถ้าตอบตอนสมัครแล้ว, อาบครั้งแรกไม่ถามวิธีเป่าขน · ปิด = ฟอร์มเหมือนเดิม",
             on: form.shortCombinedForm === true,
             onToggle: (v) => set({ shortCombinedForm: v }),
+          })}
+          {item({
+            emoji: "🐾",
+            title: "เพิ่มน้องเข้านัด: เลือกจากรายชื่อลูกค้า",
+            services: ["groom", "stay"],
+            when: "ตารางนัด › จัดการนัด › เพิ่มแมว",
+            sends: "เปิด = ขึ้นรายชื่อน้องของลูกค้าให้ติ๊กเลือกได้หลายตัว (ตัวใหม่พิมพ์ชื่อเพิ่มได้) · ปิด = กล่องพิมพ์ชื่อเหมือนเดิม",
+            on: form.addPetPicker === true,
+            onToggle: (v) => set({ addPetPicker: v }),
           })}
           {item({
             emoji: "⏰",
@@ -4297,7 +4317,21 @@ function AutomationTab({
               "ตรวจสลิปกับธนาคาร (EasySlip) ถ้าเป็นสลิปจริง เข้าบัญชีร้าน ไม่ซ้ำ และยอดตรงบิลค้างพอดี → ลงรับเงิน/รับมัดจำ แล้วส่งการ์ดใบเสร็จหรือการ์ดขอบคุณมัดจำให้ลูกค้า · ยอดไม่ตรง/สงสัย → ไม่ลงอะไร แจ้ง Telegram ให้พนักงานดู",
             on: form.slipAutoEnabled === true,
             onToggle: (v) => set({ slipAutoEnabled: v }),
-            children: <EasySlipKeyBox />,
+            children: (
+              <>
+                <EasySlipKeyBox />
+                <div className="mt-2">
+                  <Toggle
+                    label="ส่งให้ EasySlip ตรวจเฉพาะรูปที่มี QR สลิป"
+                    checked={form.slipQrPrecheck === true}
+                    onChange={(v) => set({ slipQrPrecheck: v })}
+                  />
+                  <p className="mt-1 text-[11px] text-brown-soft">
+                    ระบบอ่าน QR ในรูปเองก่อน (ฟรี) รูปน้อง/รูปทั่วไปที่ไม่มี QR สลิปจะไม่ถูกส่งไปตรวจ ไม่เสียโควต้า EasySlip
+                  </p>
+                </div>
+              </>
+            ),
           })}
         </>
       )}

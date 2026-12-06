@@ -15,6 +15,8 @@ import {
 import { withTenant } from "@/lib/tenant-context";
 import { listActiveTenantIds } from "@/lib/tenant-directory";
 import { verifyCronSecret } from "@/lib/cron-auth";
+import { bangkokNowTime, bangkokToday } from "@/lib/bangkok-date";
+import { runCustomCardsSafe } from "@/lib/custom-cards-server";
 import { groupBookings, groupCatNames } from "@/lib/booking-group";
 import { deletedLineFilter } from "@/lib/customers-store";
 
@@ -38,11 +40,20 @@ export async function GET(req: NextRequest) {
   if (denied) return denied;
 
   const slot = req.nextUrl.searchParams.get("slot") || "";
+  // การ์ดที่ร้านสร้างเอง: รอบนี้ส่งการ์ดที่ถึงเวลาของวันนี้แล้ว (ถ้ารอบรายชั่วโมงส่งไปก่อนแล้ว ระบบจดไว้ ไม่ส่งซ้ำ)
+  const today = bangkokToday();
+  const hour = Number(bangkokNowTime().slice(0, 2));
   const tenantIds = await listActiveTenantIds();
   const results = await Promise.all(
     tenantIds.map(async (tenantId) => {
       try {
-        return { tenantId, ...(await withTenant(tenantId, () => runForTenant(slot))) };
+        return {
+          tenantId,
+          ...(await withTenant(tenantId, async () => ({
+            ...(await runForTenant(slot)),
+            customCards: await runCustomCardsSafe(today, hour),
+          }))),
+        };
       } catch (e) {
         return { tenantId, ok: false, error: e instanceof Error ? e.message : String(e) };
       }

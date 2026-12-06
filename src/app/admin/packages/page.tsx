@@ -146,6 +146,26 @@ function CoverImagePicker({
   );
 }
 
+/** โปรลับ — ลูกค้าไม่เห็นในแอป/หน้าร้านออนไลน์ แต่เลือกขายตอนออกบิลหลังบ้านได้ */
+function SecretToggle({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className="flex cursor-pointer items-start gap-2.5 rounded-petflow-sm bg-paper px-3 py-2.5">
+      <input
+        type="checkbox"
+        checked={value}
+        onChange={(e) => onChange(e.target.checked)}
+        className="mt-0.5 h-4 w-4 shrink-0 accent-[#bd3a6a]"
+      />
+      <span className="min-w-0">
+        <span className="block text-xs font-extrabold text-petflow-chocolate">🤫 โปรลับ — ไม่โชว์ให้ลูกค้าเห็น</span>
+        <span className="block text-[11px] text-brown-soft">
+          ลูกค้าไม่เห็นในแอปและหน้าร้านออนไลน์ เลือกขายได้ตอนออกบิลหลังบ้านเท่านั้น (เช่น โปรพิเศษลูกค้าเก่า)
+        </span>
+      </span>
+    </label>
+  );
+}
+
 /** แถวคอร์สที่เปิดขาย — กดแก้ไขแล้วกลายเป็นฟอร์มอินไลน์ แก้ได้ทุกช่องเหมือนตอนเพิ่ม (รวมรายละเอียดและรูป) */
 function OfferRow({
   offer,
@@ -175,6 +195,7 @@ function OfferRow({
   const [items, setItems] = useState<OfferItemDraft[]>([]);
   /** รูปหน้าปก: undefined = ไม่ได้เปลี่ยน · "" = เอารูปออก · data URL = รูปใหม่ */
   const [image, setImage] = useState<string | undefined>(undefined);
+  const [secret, setSecret] = useState(!o.active);
   const [saving, setSaving] = useState(false);
   const isCredit = o.kind === "credit";
   const isNights = o.kind === "nights";
@@ -224,6 +245,7 @@ function OfferRow({
           price: Math.round(Number(price) || 0),
           ...(isCredit ? { creditAmount: Math.round(Number(creditAmount) || 0) } : {}),
           description: desc.trim(),
+          ...(secret !== !o.active ? { secret } : {}),
           branchIds,
           ...(image !== undefined ? { image } : {}),
           ...(o.kind === "package" ? { groomProgram: program } : {}),
@@ -367,6 +389,7 @@ function OfferRow({
             onPick={(f) => pickImage(f, setImage)}
             onRemove={o.imageUrl || image ? () => setImage("") : undefined}
           />
+          <SecretToggle value={secret} onChange={setSecret} />
           <div className="flex gap-2 pt-1">
             <button
               type="button"
@@ -528,6 +551,7 @@ export default function AdminPackagesPage() {
   const [desc, setDesc] = useState("");
   const [branchIds, setBranchIds] = useState<string[]>([]);
   const [image, setImage] = useState("");
+  const [secret, setSecret] = useState(false);
   const [program, setProgram] = useState("");
   const [room, setRoom] = useState("");
   const [free, setFree] = useState("");
@@ -594,6 +618,7 @@ export default function AdminPackagesPage() {
           description: desc.trim() || undefined,
           branchIds: kind === "credit" ? [] : branchIds,
           image: image || undefined,
+          secret: secret || undefined,
           groomProgram: kind === "package" ? program || undefined : undefined,
           roomType: kind === "nights" ? room || undefined : undefined,
           items: payloadItems(kind, items, {
@@ -606,7 +631,9 @@ export default function AdminPackagesPage() {
       });
       if (res.ok) {
         toast(
-          kind === "credit"
+          secret
+            ? "เพิ่มโปรลับแล้ว — ลูกค้าไม่เห็น เลือกขายได้ตอนออกบิล 🤫"
+            : kind === "credit"
             ? "เพิ่มรายการเติมเครดิตแล้ว — ลูกค้าเห็นในแอปทันที 💰"
             : "เพิ่มคอร์สที่ขายแล้ว — ลูกค้าเห็นในแอปทันที 🛍️",
           "success"
@@ -618,6 +645,7 @@ export default function AdminPackagesPage() {
         setDesc("");
         setBranchIds([]);
         setImage("");
+        setSecret(false);
         setProgram("");
         setRoom("");
         setFree("");
@@ -836,6 +864,7 @@ export default function AdminPackagesPage() {
               onPick={(f) => pickImage(f, setImage)}
               onRemove={() => setImage("")}
             />
+            <SecretToggle value={secret} onChange={setSecret} />
 
             <button
               type="button"

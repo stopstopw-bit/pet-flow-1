@@ -17,6 +17,7 @@ import {
 import { Toaster } from "@/components/Toast";
 import { Icon } from "@/components/Icon";
 import { TextSizeScope, TextSizeSwitch } from "@/components/TextSizeSwitch";
+import { WhatsNewBell } from "@/components/WhatsNewBell";
 import { disabledFeatureForAdminPath } from "@/lib/features";
 import { STAFF_BRANCHES_KEY, isMultiBranch, knownBranchId, readBranchCookie, shopBranches, staffBranchIds, writeBranchCookie } from "@/lib/branches";
 import type { SiteConfig } from "@/lib/config-types";
@@ -327,6 +328,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
                   })}
                 </p>
               </div>
+              <WhatsNewBell />
               <TextSizeSwitch />
               <LogoutButton onClick={logout} />
             </div>
@@ -343,6 +345,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
               <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-latte-deep">Back office</p>
               <p className="truncate text-sm font-extrabold text-petflow-chocolate">{shopName}</p>
             </div>
+            <WhatsNewBell subtle />
             <TextSizeSwitch />
             <LogoutButton onClick={logout} subtle />
           </div>
