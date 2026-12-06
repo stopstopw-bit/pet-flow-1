@@ -183,9 +183,9 @@ export default function PromosAdminPage() {
   // คนที่ติ๊กออกจากรายชื่อ (ค่าเริ่มต้น = ส่งทุกคนในกลุ่ม)
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
   const [previewMessages, setPreviewMessages] = useState<Record<string, unknown>[] | null>(null);
-  // ส่งการ์ดที่ร้านสร้างเอง (ปรับแต่งการ์ด LINE › การ์ดที่สร้างเอง) — เฉพาะร้านที่เปิดใช้
+  // ส่งการ์ดที่ร้านสร้างเอง (ปรับแต่งการ์ด LINE › การ์ดที่สร้างเอง) — ใช้ได้ทุกร้าน (ปิดได้ที่หน้าการ์ดที่สร้างเอง)
   const customCards =
-    config.automation?.customCards === true ? readCustomCards(config.customCards).filter((c) => c.active) : [];
+    config.automation?.customCards !== false ? readCustomCards(config.customCards).filter((c) => c.active) : [];
   const [broadcastCustomId, setBroadcastCustomId] = useState("");
   const broadcastCustom = customCards.find((c) => c.id === broadcastCustomId);
   useEffect(() => {

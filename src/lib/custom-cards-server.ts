@@ -1,7 +1,7 @@
 /**
  * ฝั่งเซิร์ฟเวอร์ของการ์ดที่ร้านสร้างเอง — สร้างการ์ดพร้อมลิงก์จริง + ส่งอัตโนมัติก่อน/หลังนัด
  * บันทึกว่าส่งบ้านไหนไปแล้วในตาราง site_config แถว id = "custom-cards-log:<ร้าน>" (ไม่เพิ่มตาราง)
- * กันส่งซ้ำเมื่อ cron ถูกเรียกซ้ำ · ทั้งหมดทำงานเฉพาะร้านที่เปิด automation.customCards
+ * กันส่งซ้ำเมื่อ cron ถูกเรียกซ้ำ · ร้านปิดได้ที่ automation.customCards = false
  */
 import { getSupabase } from "./supabase/server";
 import { getSiteConfig } from "./config-store";
@@ -23,9 +23,9 @@ import {
   type CustomCardVars,
 } from "./custom-cards";
 
-/** ร้านเปิดใช้ "การ์ดที่สร้างเอง" แล้วหรือยัง (ไม่มีค่า = ปิด) */
+/** ร้านใช้ "การ์ดที่สร้างเอง" ได้ไหม (ไม่มีค่า = เปิด · ร้านปิดเองได้) — ร้านที่ไม่ได้สร้างการ์ดก็ไม่มีอะไรส่ง */
 export function customCardsOn(cfg: { automation?: { customCards?: boolean } }) {
-  return cfg.automation?.customCards === true;
+  return cfg.automation?.customCards !== false;
 }
 
 export async function buildCustomCardMessage(card: CustomCard, vars: CustomCardVars) {
