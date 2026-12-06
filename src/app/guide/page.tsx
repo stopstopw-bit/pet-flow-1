@@ -121,7 +121,7 @@ export default function GuidePage() {
             เงิน ลูกค้า และตั้งค่า · เจ้าของร้าน
           </h2>
           <p className="mb-4 mt-1 text-xs text-brown-faint">
-            เมนูเหล่านี้เจ้าของร้านเลือกได้ว่าจะให้พนักงานคนไหนเห็น (ดูบทที่ 13)
+            เมนูเหล่านี้เจ้าของร้านเลือกได้ว่าจะให้พนักงานคนไหนเห็น (ดูบทที่ {GUIDE_TOPICS.find((t) => t.slug === "staff")?.no})
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             {OWNER.map((t) => (
