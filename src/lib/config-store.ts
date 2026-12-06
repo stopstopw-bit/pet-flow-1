@@ -260,9 +260,9 @@ async function getRawSiteConfig(): Promise<SiteConfig> {
         ...dropCopiedShopValues(stored, envOwner),
         updatedAt: data.updated_at || defaults.updatedAt,
       });
-      // การ์ดเตรียมตัวก่อนเข้าพักฉบับสั้น — Back Home (ร้าน bootstrap) คงข้อความเดิม
-      if (isBootstrapTenant()) keepLongPrestayTexts(merged, stored);
-      else shortenPrestayTexts(merged);
+      // ข้อความการ์ด LINE ฉบับสั้น (2026-12-06) — Back Home (ร้าน bootstrap) คงข้อความเดิม
+      if (isBootstrapTenant()) keepLongPrestayTexts(merged, stored, merged.business?.name || "เรา");
+      else shortenPrestayTexts(merged, merged.business?.name || "เรา");
       if (!stored.business?.petKind) {
         const kind = (await petKindFromShopIntake(tenant)) || petKindFromBreeds(stored.options?.catBreeds);
         if (kind) merged.business = { ...merged.business, petKind: kind };
