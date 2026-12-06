@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { GUIDE_TOPICS } from "@/lib/guide-content";
 import { TopicCard } from "./GuideBits";
+import Link from "next/link";
+import { WHATS_NEW, thaiDate } from "@/lib/whats-new";
 
 export const metadata: Metadata = {
   title: "วิธีใช้งานหลังร้าน",
@@ -71,6 +73,29 @@ export default function GuidePage() {
       </header>
 
       <div className="mx-auto max-w-3xl px-4">
+        {/* มีอะไรใหม่ — อัปเดตล่าสุด 3 ครั้ง พร้อมวันที่ */}
+        <section id="whats-new" className="scroll-mt-4 pt-6">
+          <Link
+            href="/guide/whats-new"
+            className="block rounded-petflow bg-card p-4 shadow-petflow-sm ring-1 ring-petflow-line active:scale-[0.99]"
+          >
+            <p className="flex items-center gap-2 text-sm font-extrabold text-petflow-chocolate">
+              ✨ มีอะไรใหม่
+              <span className="ml-auto text-[11px] font-bold text-latte-deep">ดูทั้งหมด →</span>
+            </p>
+            <ul className="mt-2 space-y-1.5">
+              {WHATS_NEW.slice(0, 3).map((e) => (
+                <li key={e.date} className="flex gap-2 text-xs leading-relaxed text-brown-soft">
+                  <span className="w-[74px] shrink-0 font-bold text-latte-deep">{thaiDate(e.date)}</span>
+                  <span className="min-w-0 flex-1">
+                    {e.icon} {e.title}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Link>
+        </section>
+
         <section id="staff" className="scroll-mt-4 pt-8">
           <h2 className="flex items-center gap-2 text-lg font-extrabold text-petflow-chocolate">
             <span className="flex h-8 w-8 items-center justify-center rounded-full bg-mint text-base">
