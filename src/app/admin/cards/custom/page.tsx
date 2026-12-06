@@ -61,8 +61,8 @@ function ColorPicker({ value, onChange }: { value: string; onChange: (v: string)
 export default function CustomCardsPage() {
   const [cards, setCards] = useState<CustomCard[]>([]);
   const [shopName, setShopName] = useState("");
-  // เปิด/ปิดทั้งร้าน (automation.customCards) — ไม่มีค่า = ปิด
-  const [enabled, setEnabled] = useState(false);
+  // เปิด/ปิดทั้งร้าน (automation.customCards) — ไม่มีค่า = เปิด
+  const [enabled, setEnabled] = useState(true);
   const [toggling, setToggling] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -75,7 +75,7 @@ export default function CustomCardsPage() {
       .then((d) => {
         setCards(readCustomCards(d.config?.customCards));
         setShopName(d.config?.business?.name || "");
-        setEnabled(d.config?.automation?.customCards === true);
+        setEnabled(d.config?.automation?.customCards !== false);
         const want = new URLSearchParams(window.location.search).get("id");
         if (want) setActiveId(want);
       })
@@ -227,7 +227,7 @@ export default function CustomCardsPage() {
           <span className="block text-[11px] text-brown-soft">
             {enabled
               ? "การ์ดที่เปิดไว้โผล่ในปุ่มส่ง LINE / ส่งหลายคน และการ์ดที่ตั้งเวลาไว้ระบบส่งให้เอง"
-              : "ตอนนี้ปิดอยู่ — สร้าง/แก้การ์ดเตรียมไว้ได้ แต่ยังไม่โผล่ให้ส่ง และระบบไม่ส่งอัตโนมัติ (เปิดที่นี่ หรือ ตั้งค่า › อัตโนมัติ)"}
+              : "ตอนนี้ปิดอยู่ — สร้าง/แก้การ์ดได้ แต่ยังไม่โผล่ให้ส่ง และระบบไม่ส่งอัตโนมัติ (ติ๊กเพื่อเปิด)"}
           </span>
         </span>
       </label>
