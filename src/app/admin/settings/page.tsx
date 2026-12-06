@@ -3548,6 +3548,7 @@ const AUTOMATION_DEFAULT = {
   stayNotes: false,
   bathSeparateBill: false,
   shortCombinedForm: false,
+  addPetPicker: false,
   transportReminders: false,
   groomInfoEnabled: true,
   intakeAutoEnabled: true,
@@ -4218,6 +4219,15 @@ function AutomationTab({
             sends: "เปิด = ส่วนอาบน้ำไม่ถาม \"สุขภาพ\" (ใช้คำตอบโรคประจำตัว), ไม่ถามแพ้อะไรถ้าตอบตอนสมัครแล้ว, อาบครั้งแรกไม่ถามวิธีเป่าขน · ปิด = ฟอร์มเหมือนเดิม",
             on: form.shortCombinedForm === true,
             onToggle: (v) => set({ shortCombinedForm: v }),
+          })}
+          {item({
+            emoji: "🐾",
+            title: "เพิ่มน้องเข้านัด: เลือกจากรายชื่อลูกค้า",
+            services: ["groom", "stay"],
+            when: "ตารางนัด › จัดการนัด › เพิ่มแมว",
+            sends: "เปิด = ขึ้นรายชื่อน้องของลูกค้าให้ติ๊กเลือกได้หลายตัว (ตัวใหม่พิมพ์ชื่อเพิ่มได้) · ปิด = กล่องพิมพ์ชื่อเหมือนเดิม",
+            on: form.addPetPicker === true,
+            onToggle: (v) => set({ addPetPicker: v }),
           })}
           {item({
             emoji: "⏰",
