@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { useEffect, useMemo, useState } from "react";
 import type { CardStyleConfig } from "@/lib/config-types";
 import {
@@ -2040,6 +2042,21 @@ export default function CardsStudioPage() {
           </button>
         </div>
       </div>
+
+      {/* การ์ดใบใหม่ที่ร้านออกแบบเอง — หน้าแยก */}
+      <Link
+        href="/admin/cards/custom"
+        className="mb-3 flex min-h-[56px] items-center gap-3 rounded-petflow bg-card px-4 py-3 shadow-petflow-sm active:opacity-90"
+      >
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-honey/30 text-petflow-chocolate">
+          <Icon name="plus" size={18} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-extrabold text-petflow-chocolate">การ์ดที่สร้างเอง</span>
+          <span className="block text-[11px] text-brown-soft">สร้างการ์ดใบใหม่ · ตั้งให้ส่งเอง ส่งหลายคน หรือส่งอัตโนมัติก่อน/หลังนัด</span>
+        </span>
+        <Icon name="chevron" size={16} className="text-brown-faint" />
+      </Link>
 
       {/* เลือกการ์ดจากรายการเดียว แทนปุ่ม 15 ปุ่มเรียงกัน */}
       <label className="mb-4 block rounded-petflow bg-card px-4 py-3 shadow-petflow-sm">

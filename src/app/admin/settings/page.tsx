@@ -3546,6 +3546,7 @@ const AUTOMATION_DEFAULT = {
   billExtras: false,
   revenueForecast: false,
   stayNotes: false,
+  customCards: false,
   bathSeparateBill: false,
   shortCombinedForm: false,
   addPetPicker: false,
@@ -4201,6 +4202,15 @@ function AutomationTab({
             sends: "เปิด = จดโน้ตของบ้านเฉพาะรอบนี้บนการ์ดนัดได้ และบ้านที่มาใหม่ขึ้นป้ายเตือนโน้ตรอบที่แล้ว (พนักงานเห็นเท่านั้น) · ปิด = เหมือนเดิม",
             on: form.stayNotes === true,
             onToggle: (v) => set({ stayNotes: v }),
+          })}
+          {item({
+            emoji: "✨",
+            title: "การ์ด LINE ที่สร้างเอง",
+            services: ["groom", "stay"],
+            when: "ปรับแต่งการ์ด LINE › การ์ดที่สร้างเอง · ปุ่มส่ง LINE · โปรโมชั่น › ส่งทาง LINE",
+            sends: "เปิด = ร้านออกแบบการ์ดใบใหม่เอง (หัว สี รูป ข้อความ ปุ่มลิงก์) กดส่งเอง ส่งหลายคน หรือตั้งให้ระบบส่งเองก่อน/หลังวันนัด · ปิด = ไม่มีการ์ดเพิ่ม ไม่ส่งอะไรเพิ่ม",
+            on: form.customCards === true,
+            onToggle: (v) => set({ customCards: v }),
           })}
           {item({
             emoji: "🧾",

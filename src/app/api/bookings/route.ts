@@ -1559,7 +1559,10 @@ function groomInfoCardFor(
     // หัวข้อข้อความอัตโนมัติที่นัดนี้ไม่ต้องส่ง
     if (Array.isArray(body.autoOff)) {
       const valid = new Set(AUTO_MESSAGE_TOPICS.map((t) => t.id));
-      patch.autoOff = body.autoOff.map(String).filter((t: string) => valid.has(t));
+      // custom:<id> = การ์ดที่ร้านสร้างเองซึ่งตั้งส่งอัตโนมัติ (ดู lib/custom-cards.ts)
+      patch.autoOff = body.autoOff
+        .map(String)
+        .filter((t: string) => valid.has(t) || /^custom:[A-Za-z0-9_-]{1,40}$/.test(t));
     }
 
     const updated = await updateBooking(id, patch);
