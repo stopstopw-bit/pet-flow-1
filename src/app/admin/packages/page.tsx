@@ -19,6 +19,7 @@ import {
   type OfferItemDraft,
 } from "@/components/OfferItemsEditor";
 import { NumInput } from "@/components/NumInput";
+import { CatalogEnEditor } from "@/components/CatalogEnEditor";
 
 type OfferKind = "package" | "credit" | "nights" | "bundle";
 
@@ -1036,6 +1037,7 @@ export default function AdminPackagesPage() {
           <img src={zoomSlip} alt="สลิปโอนเงิน" className="max-h-full max-w-full rounded-petflow object-contain" />
         </button>
       )}
+      <CatalogEnEditor />
     </div>
   );
 }

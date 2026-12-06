@@ -11,13 +11,15 @@ import { useConfig } from "@/components/ConfigProvider";
 import { answeredRecently, otherKey, type GroomField } from "@/lib/groom-form";
 import { intakeFields } from "@/lib/intake-rules";
 import { formKindOf, normalizeSpecies, petKindOf, petWords, speciesWords } from "@/lib/pet-kind";
-import { BATH_SHARED_WITH_STAY } from "@/lib/stay-form";
+import { BATH_SHARED_WITH_STAY, combinedBathHidden, shortCombinedSkips } from "@/lib/stay-form";
 import { localizeFields } from "@/lib/form-en";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { BTN_PRIMARY, PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 import { ReviewSheet, type ReviewSection } from "@/components/ReviewSheet";
+import { FormPosters } from "@/components/FormPosters";
+import { resolveFormPostersFor } from "@/lib/form-posters";
 
 type Answers = Record<string, string | string[]>;
 
@@ -37,6 +39,8 @@ type CatForm = {
   skip: string[];
   /** เข้าพัก + อาบก่อนกลับ — ถามเรื่องอาบน้ำต่อท้ายในฟอร์มเดียว (key ขึ้นต้น "g:") */
   bath: boolean;
+  /** ฟอร์มรวมแบบสั้น (ร้านเปิดเอง) — อาบครั้งแรกไม่ถามวิธีเป่าขน */
+  shortBath?: boolean;
   /** ข้อที่ตอบไว้แล้ว (ตอนสมัครสมาชิก / ครั้งก่อน) — ซ่อนไว้ ไม่ถามซ้ำ กด "แก้คำตอบเดิม" เพื่อดู */
   answered: string[];
   showAnswered: boolean;
@@ -55,6 +59,15 @@ function saveFailReason(status: number, error: string | undefined, en: boolean):
 
 /** คำถามอาบน้ำในฟอร์มรวม — ใส่ "g:" กัน key ชนกับฝั่งเข้าพัก */
 const BATH_PREFIX = "g:";
+
+/** ข้อที่ไม่ถามตัวนี้ — ข้ามไว้ (เช่นตอบตอนสมัครแล้ว) หรือฟอร์มรวมแบบสั้นซ่อนตามคำตอบข้ออื่น */
+function isSkipped(f: CatForm, key: string): boolean {
+  if (f.skip.includes(key)) return true;
+  if (!f.shortBath || !key.startsWith(BATH_PREFIX)) return false;
+  const bathAnswers: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(f.answers)) if (k.startsWith(BATH_PREFIX)) bathAnswers[k.slice(BATH_PREFIX.length)] = v;
+  return combinedBathHidden(key.slice(BATH_PREFIX.length), bathAnswers);
+}
 
 function emptyAnswers(fields: GroomField[]): Answers {
   const a: Answers = {};
@@ -138,6 +151,9 @@ function GroomInfoContent() {
   // ร้านกด "ขออัปเดต" — เปิดทุกข้อพร้อมคำตอบเดิม ให้แก้เฉพาะข้อที่เปลี่ยน (ไม่ซ่อนข้อที่เคยตอบ)
   const updateMode = params.get("update") === "1";
   const [isStay, setIsStay] = useState(kindParam === "stay");
+  // รูปหน้าแรกของฟอร์ม (ร้านตั้งเองในหลังบ้าน) — ไม่มีรูป = เข้าคำถามเลย · อัปเดตข้อมูลไม่ต้องโชว์ซ้ำ
+  const [introDone, setIntroDone] = useState(false);
+  const posters = updateMode ? [] : resolveFormPostersFor(config.formPosters, isStay ? "stay" : "groom", locale);
 
   // สลับภาษา → แปลคำถามใหม่ (คำตอบที่กรอกไว้ยังอยู่ เพราะเก็บเป็น key)
   useEffect(() => {
@@ -178,9 +194,13 @@ function GroomInfoContent() {
           const own = intakeFields(stay ? "stay" : "groom", kind, { groomForm, stayForm, intakeRules: rules });
           // เข้าพัก + อาบก่อนกลับ — ถามเรื่องอาบน้ำต่อท้าย ข้อที่ซ้ำกับฟอร์มเข้าพักถามครั้งเดียว
           const bath = stay && !!d.withBath;
+          // ฟอร์มรวมแบบสั้น (ร้านเปิดเอง): ไม่ถามสุขภาพ (ใช้โรคประจำตัว) + ไม่ถามแพ้ถ้าตอบตอนสมัครแล้ว
+          const shortBath = bath && d.shortCombined === true;
+          const shortSkips = shortBath ? shortCombinedSkips({ knownAllergy: !!d.knownAllergy }) : [];
           const bathFs = bath
             ? intakeFields("groom", kind, { groomForm, stayForm, intakeRules: rules })
                 .filter((fd) => !(fd.key in BATH_SHARED_WITH_STAY) && !own.some((o) => o.key === fd.key))
+                .filter((fd) => !shortSkips.includes(fd.key))
                 .map((fd) => ({ ...fd, key: BATH_PREFIX + fd.key }))
             : [];
           const fs = [...own, ...bathFs];
@@ -195,6 +215,7 @@ function GroomInfoContent() {
             weightUnknown: info?.weight === "unknown",
             skip: d.knownMedical ? ["medical"] : [],
             bath,
+            shortBath,
             // ข้อที่ถามใหม่ทุกนัด ไม่ซ่อน (ยกเว้นเพิ่งตอบในสัปดาห์นี้)
             answered: answeredKeys(
               fs.filter((fd) => !fd.askEveryTime || answeredRecently(info?.submittedAt)),
@@ -253,7 +274,7 @@ function GroomInfoContent() {
   const missingKeys = (f: CatForm) =>
     f.fields
       .filter((fd) => {
-        if (!fd.required || f.skip.includes(fd.key)) return false;
+        if (!fd.required || isSkipped(f, fd.key)) return false;
         if (fd.hasUnknownToggle && f.weightUnknown) return false;
         if (fd.allowOther && String(f.answers[otherKey(fd.key)] || "").trim()) return false;
         const v = f.answers[fd.key];
@@ -294,7 +315,7 @@ function GroomInfoContent() {
   /** สรุปคำตอบเป็นข้อความอ่านง่าย — ตัวเลือกโชว์ชื่อ ไม่ใช่ key */
   const reviewSections = (): ReviewSection[] =>
     forms.flatMap((f) => {
-      const visible = f.fields.filter((fd) => !f.skip.includes(fd.key));
+      const visible = f.fields.filter((fd) => !isSkipped(f, fd.key));
       const row = (fd: GroomField) => {
         const v = f.answers[fd.key];
         const label = fd.label;
@@ -471,6 +492,24 @@ function GroomInfoContent() {
             title={loadError || (catMode ? tr("ไม่พบข้อมูลน้องในบัญชี LINE นี้", "No pets found in this LINE account") : tr("ไม่พบข้อมูลการนัด", "Booking not found"))}
           />
         </div>
+      ) : !introDone && posters.length > 0 ? (
+        <>
+          <FormPosters
+            images={posters}
+            alt={isStay ? tr("เงื่อนไขสำคัญในการเข้าพัก", "Important stay conditions") : tr("ข้อมูลก่อนพาน้องมาอาบน้ำ", "Before bringing your pet for grooming")}
+          />
+          <button
+            type="button"
+            onClick={() => {
+              setIntroDone(true);
+              window.scrollTo({ top: 0 });
+            }}
+            className={`${BTN_PRIMARY} mt-4 w-full`}
+          >
+            {tr("อ่านแล้ว เริ่มกรอกข้อมูลน้อง", "I've read this, start the form")}
+            <Icon name="chevron" size={16} />
+          </button>
+        </>
       ) : (
         <>
           {updateMode && (
@@ -489,7 +528,7 @@ function GroomInfoContent() {
           {forms.map((f, idx) => {
             const missing = missingKeys(f);
             const hidden = f.showAnswered ? [] : f.answered.filter((k) => !missing.includes(k));
-            const shown = f.fields.filter((fd) => !f.skip.includes(fd.key) && !hidden.includes(fd.key));
+            const shown = f.fields.filter((fd) => !isSkipped(f, fd.key) && !hidden.includes(fd.key));
             return (
               <div
                 key={f.id}

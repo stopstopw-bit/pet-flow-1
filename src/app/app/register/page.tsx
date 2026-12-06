@@ -10,6 +10,8 @@ import { catCurrentAgeLabel } from "@/lib/cat-age";
 import { BirthdayPicker } from "@/components/BirthdayPicker";
 import { BTN_PRIMARY, PageHeader } from "@/components/PageHeader";
 import { LanguagePicker } from "@/components/LangSwitch";
+import { FormPosters } from "@/components/FormPosters";
+import { resolveFormPostersFor } from "@/lib/form-posters";
 import { SectionLabel } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 import { LoadingScreen } from "@/components/LoadingScreen";
@@ -530,6 +532,7 @@ export default function RegisterPage() {
 
       {/* ร้านเปิดการ์ด LINE ภาษาอังกฤษ — ถามภาษาก่อนเลย เลือกแล้วฟอร์มเปลี่ยนภาษาทันที (ไม่เปลี่ยนภาษาการ์ด LINE — ร้านตั้งในหน้าลูกค้า) */}
       <LanguagePicker className="mb-4" />
+      <FormPosters images={resolveFormPostersFor(config.formPosters, "register", locale)} alt={tr("ข้อมูลจากร้าน", "Shop information")} className="mb-5" />
 
       {fromLink && referralOn && (
         <div className="mb-4 flex items-start gap-2 rounded-petflow border border-honey/50 bg-honey/20 px-4 py-3 text-xs font-extrabold text-petflow-chocolate">

@@ -1,3 +1,4 @@
+import type { FormPostersConfig } from "./form-posters";
 import type { CustomerTextConfig } from "./customer-text";
 import type { SpeciesDef } from "./pet-kind";
 import type { IntakeRules } from "./intake-rules";
@@ -186,6 +187,8 @@ export type AutomationConfig = {
   stayNotes?: boolean;
   /** อาบน้ำระหว่างพักที่เพิ่มหลังบิลค่าห้องจ่ายจบแล้ว → ออกบิลอาบน้ำแยก — ไม่มีค่า = ปิด (รวมบิลค่าห้องเหมือนเดิม ต้องเปิดเองรายร้าน) */
   bathSeparateBill?: boolean;
+  /** ฟอร์มรวม เข้าพัก + อาบก่อนกลับ แบบสั้น: ไม่ถามสุขภาพ (ใช้โรคประจำตัว) / แพ้ที่ตอบตอนสมัครแล้ว / วิธีเป่าขนถ้าอาบครั้งแรก — ไม่มีค่า = ปิด (ฟอร์มเหมือนเดิม ต้องเปิดเองรายร้าน) */
+  shortCombinedForm?: boolean;
   /** บอกรับ-ส่งในสรุป Telegram + เตือนอีกครั้งก่อนเวลานัด ~3 ชม. (cron upcoming) — ไม่มีค่า = ปิด (ร้านเดิมเหมือนเดิม ต้องเปิดเองรายร้าน) */
   transportReminders?: boolean;
   /** ส่งการ์ดสอบถามประวัติน้องก่อนอาบน้ำ (พ่วงกับยืนยันนัด) */
@@ -422,6 +425,10 @@ export type SiteConfig = {
   stayForm?: GroomFormConfig;
   /** ช่องในฟอร์มสมัครสมาชิก — เปิด/ปิด บังคับ แก้ชื่อช่องได้ในหลังบ้าน */
   registerForm?: RegisterFormConfig;
+  /** รูปโปสเตอร์ของฟอร์มลูกค้า (ก่อนอาบน้ำ / ก่อนเข้าพัก / สมัครสมาชิก) — ร้านตั้งเองใน การ์ด & ฟอร์ม · ไม่ตั้ง = ไม่มีรูป */
+  formPosters?: FormPostersConfig;
+  /** ชื่ออังกฤษของชื่อโปร/คอร์ส/แพ็กเกจที่ร้านพิมพ์เป็นไทย (key = ข้อความไทย) — ร้านตั้งในหน้าโปร/แพ็กเกจ · ไม่ตั้ง = ลูกค้า English เห็นชื่อไทย */
+  textEn?: Record<string, { en: string; manual?: boolean }>;
   /** ขอข้อมูลอะไรบ้างตามบริการ (การ์ดในนัดอาบน้ำ, ฟอร์มที่ใช้, บังคับตอบ) — ดู src/lib/intake-rules.ts */
   intakeRules?: IntakeRules;
   /** สีประจำร้าน — แต่ละร้านปรับเองได้ ไม่ตั้ง = ใช้โทนสีเริ่มต้นของ PetFlow */

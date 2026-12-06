@@ -19,7 +19,7 @@ import { intakeFields, ownerHistoryKeys, sanitizeIntakeInfo } from "@/lib/intake
 import { LEGACY_EMERGENCY_KEYS } from "@/lib/emergency-contact";
 import { requireCustomerSession, noCustomerSessionResponse } from "@/lib/customer-session";
 import { formKindOf, speciesOf } from "@/lib/pet-kind";
-import { BATH_SHARED_WITH_STAY } from "@/lib/stay-form";
+import { BATH_SHARED_WITH_STAY, shortCombinedFill, shortCombinedSkips } from "@/lib/stay-form";
 import { catNameKey } from "@/lib/cat-name-replace";
 
 type CatLike = { id: string; name: string };
@@ -111,6 +111,9 @@ async function getHandler(req: NextRequest) {
     // หมาหรือแมว — หน้าฟอร์มใช้เลือกชุดคำถาม (หมาไม่ถามเรื่องทราย) · ไม่รู้ = ไม่ส่ง ใช้ชนิดของร้าน
     species: speciesOf(t.cat, cfg),
     withBath: await needsBathPart(t, session.lineUserId, cfg),
+    // ฟอร์มรวมแบบสั้น (เปิดรายร้าน) — ส่วนอาบน้ำไม่ถามข้อที่รู้แล้ว
+    shortCombined: cfg.automation?.shortCombinedForm === true,
+    knownAllergy: Boolean(t.cat?.allergy?.trim()),
   });
 }
 
@@ -157,10 +160,19 @@ async function postHandler(req: NextRequest) {
     ...Object.fromEntries(fields.map((f) => [f.key, f.key])),
     ...BATH_SHARED_WITH_STAY,
   };
-  const groomPayload =
+  // ฟอร์มรวมแบบสั้น (เปิดรายร้าน): สุขภาพ ← โรคประจำตัว, แพ้ ← ตอนสมัคร, อาบครั้งแรกไม่เก็บวิธีเป่าขน
+  const shortCombined = cfg.automation?.shortCombinedForm === true;
+  const filled =
+    shortCombined && body.groomInfo && typeof body.groomInfo === "object"
+      ? shortCombinedFill(body.groomInfo as Record<string, unknown>, info as Record<string, unknown>, {
+          medical: t.cat?.medical,
+          allergy: t.cat?.allergy,
+        })
+      : null;
+  const groomPayloadRaw =
     t.kind === "stay" && body.groomInfo && typeof body.groomInfo === "object" && (await needsBathPart(t, session.lineUserId, cfg))
       ? sanitizeIntakeInfo(groomFields, {
-          ...body.groomInfo,
+          ...(filled ? filled.bath : body.groomInfo),
           ...Object.fromEntries(
             Object.entries(shared)
               .filter(([g]) => groomFields.some((f) => f.key === g))
@@ -168,6 +180,10 @@ async function postHandler(req: NextRequest) {
           ),
         })
       : null;
+  const groomPayload =
+    groomPayloadRaw && filled?.healthOther ? { ...groomPayloadRaw, healthOther: filled.healthOther } : groomPayloadRaw;
+  // ข้อที่ไม่ได้ถาม (เติมเอง) ไม่ต้องโชว์ซ้ำในสรุป Telegram
+  const derived = shortCombined ? shortCombinedSkips() : [];
 
   let res: { ok: boolean; error?: string };
   if (t.kind === "stay") {
@@ -206,7 +222,7 @@ async function postHandler(req: NextRequest) {
         ...groomInfoSummary(payload, fields),
         // ข้อที่ถามครั้งเดียวขึ้นแล้วด้านบน — ไม่ซ้ำ
         ...(groomPayload
-          ? groomInfoSummary(groomPayload, groomFields.filter((f) => !(f.key in shared)))
+          ? groomInfoSummary(groomPayload, groomFields.filter((f) => !(f.key in shared) && !derived.includes(f.key)))
           : {}),
       }
     )

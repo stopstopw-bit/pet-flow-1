@@ -7,6 +7,7 @@ import { toJpegDataUrl } from "@/lib/image-convert";
 import { Icon } from "@/components/Icon";
 import { ExpandableText } from "@/components/ExpandableText";
 import { useTr } from "@/components/LocaleProvider";
+import { useCatalogEn } from "@/components/useCatalogEn";
 
 type Offer = {
   id: string;
@@ -56,6 +57,7 @@ function fileToDataUrl(file: File): Promise<string> {
  */
 export function PackageShopSection() {
   const tr = useTr();
+  const T = useCatalogEn();
   const { profile } = useLiff();
   const [offers, setOffers] = useState<Offer[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -220,13 +222,13 @@ export function PackageShopSection() {
                 )}
                 <div className="flex flex-1 flex-col p-3">
                   <p className="text-sm font-extrabold leading-snug text-petflow-chocolate">
-                    {o.name}
+                    {T(o.name)}
                   </p>
                   <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[10px] font-bold text-brown-soft">
                     {o.itemLabels?.length ? (
                       o.itemLabels.map((l) => (
                         <span key={l} className="rounded-full bg-sage/20 px-2 py-0.5 text-ok">
-                          {l}
+                          {T(l)}
                         </span>
                       ))
                     ) : o.kind === "credit" ? (
@@ -265,7 +267,7 @@ export function PackageShopSection() {
                   {o.description && (
                     <div className="mt-1">
                       <ExpandableText
-                        text={o.description}
+                        text={T(o.description)}
                         lines={3}
                         className="text-[10px] leading-relaxed text-brown-faint"
                       />

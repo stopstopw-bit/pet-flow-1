@@ -3547,6 +3547,7 @@ const AUTOMATION_DEFAULT = {
   revenueForecast: false,
   stayNotes: false,
   bathSeparateBill: false,
+  shortCombinedForm: false,
   transportReminders: false,
   groomInfoEnabled: true,
   intakeAutoEnabled: true,
@@ -4208,6 +4209,15 @@ function AutomationTab({
             sends: "เปิด = ถ้าบิลค่าห้องจ่ายครบไปแล้วแล้วเพิ่มอาบน้ำทีหลัง กด \"ออกบิล\" ที่การ์ดอาบน้ำได้บิลอาบน้ำใบใหม่ และแก้ไขนัดเพิ่มอาบน้ำอีกรอบได้แม้น้องมีนัดอาบในช่วงพักแล้ว · ปิด = รวมบิลค่าห้องเสมอเหมือนเดิม",
             on: form.bathSeparateBill === true,
             onToggle: (v) => set({ bathSeparateBill: v }),
+          })}
+          {item({
+            emoji: "✂️",
+            title: "ฟอร์มเข้าพัก + อาบก่อนกลับ แบบสั้น",
+            services: ["stay"],
+            when: "ลูกค้ากรอกฟอร์มก่อนเข้าพักที่มีอาบน้ำก่อนกลับ",
+            sends: "เปิด = ส่วนอาบน้ำไม่ถาม \"สุขภาพ\" (ใช้คำตอบโรคประจำตัว), ไม่ถามแพ้อะไรถ้าตอบตอนสมัครแล้ว, อาบครั้งแรกไม่ถามวิธีเป่าขน · ปิด = ฟอร์มเหมือนเดิม",
+            on: form.shortCombinedForm === true,
+            onToggle: (v) => set({ shortCombinedForm: v }),
           })}
           {item({
             emoji: "⏰",
