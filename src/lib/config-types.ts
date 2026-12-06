@@ -228,6 +228,11 @@ export type CardStyleConfig = {
   show?: Record<string, boolean>;
   /** ข้อความในการ์ดที่แก้เองได้ — key ตามการ์ดแต่ละใบ, ไม่ตั้ง = ใช้ข้อความเดิม */
   texts?: Record<string, string>;
+  /**
+   * รูปที่ส่งทาง LINE ไปก่อนการ์ด (ตอนนี้ใช้กับการ์ดรวมขอข้อมูล: stay | stayBath | groom)
+   * ไม่ตั้ง/ว่าง = ไม่ส่งรูป — ดู src/lib/intake-card-images.ts
+   */
+  images?: Record<string, string[]>;
 };
 
 export type SiteConfig = {
