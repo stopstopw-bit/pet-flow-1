@@ -1,7 +1,8 @@
 import { FOLLOW_UP_DEFAULT, getDefaultSiteConfig } from "./defaults/site-config";
 import type { SiteConfig } from "./config-types";
 import { getSupabase } from "./supabase/server";
-import { isEnvOwnerTenant, requireTenantId } from "./tenant-context";
+import { isBootstrapTenant, isEnvOwnerTenant, requireTenantId } from "./tenant-context";
+import { keepLongPrestayTexts, shortenPrestayTexts } from "./messages";
 import { uploadDataUrlToStorage } from "./supabase/storage";
 import { createHash } from "crypto";
 import { applyBrandCardDefaults, stripBrandCardDefaults } from "./card-brand";
@@ -259,6 +260,9 @@ async function getRawSiteConfig(): Promise<SiteConfig> {
         ...dropCopiedShopValues(stored, envOwner),
         updatedAt: data.updated_at || defaults.updatedAt,
       });
+      // การ์ดเตรียมตัวก่อนเข้าพักฉบับสั้น — Back Home (ร้าน bootstrap) คงข้อความเดิม
+      if (isBootstrapTenant()) keepLongPrestayTexts(merged, stored);
+      else shortenPrestayTexts(merged);
       if (!stored.business?.petKind) {
         const kind = (await petKindFromShopIntake(tenant)) || petKindFromBreeds(stored.options?.catBreeds);
         if (kind) merged.business = { ...merged.business, petKind: kind };

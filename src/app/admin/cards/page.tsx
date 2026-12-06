@@ -431,11 +431,11 @@ const CARDS: CardMeta[] = [
       { key: "header", label: "ข้อความบนแถบหัว", placeholder: "🏠 เตรียมตัวก่อนเข้าพัก" },
       { key: "dateLabel", label: "หัวข้อ \"วันเข้าพัก\"", placeholder: "วันเข้าพัก" },
       { key: "roomLabel", label: "หัวข้อ \"ห้องพัก\"", placeholder: "ห้องพัก" },
-      { key: "prepTitle", label: "หัวข้อรายการของที่ต้องเตรียม", placeholder: "🧳 สิ่งที่ต้องเตรียมมาด้วย" },
+      { key: "prepTitle", label: "หัวข้อรายการของที่ต้องเตรียม", placeholder: "🧳 ของที่ต้องเตรียมมา" },
       {
         key: "carrierNote",
         label: "ข้อความเตือนตะกร้า/กระเป๋า",
-        placeholder: "🧺 รบกวนพาน้องใส่ตะกร้า/กระเป๋าทุกครั้งที่มาใช้บริการด้วยนะคะ",
+        placeholder: "🧺 พาน้องมาในตะกร้า/กระเป๋านะคะ",
         multiline: true,
       },
       { key: "confirmButton", label: "คำในปุ่มยืนยันเข้าพัก", placeholder: "🧡 อ่านรายละเอียด & ยืนยันการเข้าพัก" },
@@ -1227,7 +1227,7 @@ function Preview({
           {show("prep") && (
             <>
               <p className="pt-1 text-xs font-extrabold" style={{ color: c("headerColor", "#5C4033") }}>
-                {t("prepTitle", "🧳 สิ่งที่ต้องเตรียมมาด้วย")}
+                {t("prepTitle", "🧳 ของที่ต้องเตรียมมา")}
               </p>
               {texts.prestayPrepIntro?.trim() && (
                 <p className="whitespace-pre-line text-[10px] text-[#A2907E]">{texts.prestayPrepIntro}</p>
@@ -1251,7 +1251,7 @@ function Preview({
             <p className="whitespace-pre-line rounded-lg bg-[#FBEEE0] px-2.5 py-1.5 text-[10px] font-bold text-[#B4553B]">
               {t(
                 "carrierNote",
-                "🧺 รบกวนพาน้องใส่ตะกร้า/กระเป๋าทุกครั้งที่มาใช้บริการด้วยนะคะ"
+                "🧺 พาน้องมาในตะกร้า/กระเป๋านะคะ"
               )}
             </p>
           )}

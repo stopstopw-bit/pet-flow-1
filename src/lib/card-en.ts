@@ -171,6 +171,14 @@ const ENTRIES: [string, string][] = [
 
   // ── เตรียมตัวก่อนเข้าพัก ──
   ["🧳 สิ่งที่ต้องเตรียมมาด้วย", "🧳 What to bring"],
+  ["🧳 ของที่ต้องเตรียมมา", "🧳 What to bring"],
+  ["💊 ยาประจำของน้อง (ถ้ามี)", "💊 Regular medication (if any)"],
+  ["🍽️ อาหาร + ปริมาณต่อมื้อ", "🍽️ Food + amount per meal"],
+  ["📖 สมุดวัคซีน", "📖 Vaccination book"],
+  ["🧸 ของเล่น/ผ้าที่มีกลิ่นคุ้นเคย", "🧸 A toy or cloth with a familiar scent"],
+  ["💌 อยากให้ดูแลอะไรเป็นพิเศษ ทักบอกได้เลยค่ะ 🧡", "💌 Anything that needs special care? Just message us 🧡"],
+  ["⭐ พักไม่เกิน {min} คืน รบกวนเตรียมทรายมาด้วยค่ะ", "⭐ Stays up to {min} nights: please bring your pet's litter."],
+  ["🧺 พาน้องมาในตะกร้า/กระเป๋านะคะ", "🧺 Please bring your pet in a carrier."],
   ["📋 ข้อมูลที่ยังต้องส่งให้ร้าน", "📋 Info we still need"],
   ["🏠 เตรียมตัวก่อนเข้าพัก", "🏠 Getting ready for the stay"],
   ["🧡 อ่านรายละเอียด & ยืนยันการเข้าพัก", "🧡 Read details & confirm stay"],

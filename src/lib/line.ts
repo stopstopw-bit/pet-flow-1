@@ -1415,7 +1415,7 @@ export function buildPrestayFlex(data: {
     body.push({ type: "separator", margin: "xl" });
     body.push({
       type: "text",
-      text: style?.texts?.prepTitle || "🧳 สิ่งที่ต้องเตรียมมาด้วย",
+      text: style?.texts?.prepTitle || "🧳 ของที่ต้องเตรียมมา",
       weight: "bold",
       size: "md",
       color: style?.headerColor || "#5C4033",
@@ -1484,7 +1484,7 @@ export function buildPrestayFlex(data: {
           type: "text",
           text:
             style?.texts?.carrierNote ||
-            "🧺 รบกวนพาน้องใส่ตะกร้า/กระเป๋าทุกครั้งที่มาใช้บริการด้วยนะคะ",
+            "🧺 พาน้องมาในตะกร้า/กระเป๋านะคะ",
           size: "xs",
           color: "#B4553B",
           weight: "bold",
