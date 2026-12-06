@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import type { RoomType } from "@/lib/business";
@@ -743,8 +743,25 @@ export default function NewBookingPage() {
     setCatNames((prev) => prev.filter((c) => c !== name));
   };
 
+  // กันกดบันทึกซ้ำ — มือถือเน็ตช้า กดย้ำ 2-3 ทีเคยได้นัดซ้ำ (น้อง 3 ตัวกลายเป็น 9 นัด)
+  // ใช้ ref ล็อกทันที (state อัปเดตไม่ทันถ้ากดรัวในจังหวะเดียวกัน) + state ไว้โชว์ปุ่ม "กำลังบันทึก…"
+  const savingRef = useRef(false);
+  const [saving, setSaving] = useState(false);
+
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setSaving(true);
+    try {
+      await saveBooking(e);
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  };
+
+  const saveBooking = async (e: React.FormEvent<HTMLFormElement>) => {
     // เก็บ element ไว้ก่อน — React เคลียร์ currentTarget ทิ้งหลัง await
     // (เมื่อก่อนบรรทัด form.reset() ท้ายฟังก์ชันพังทุกครั้งที่บันทึกสำเร็จ)
     const form = e.currentTarget;
@@ -1722,10 +1739,12 @@ export default function NewBookingPage() {
 
         <button
           type="submit"
-          className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-honey to-honey-deep text-sm font-extrabold text-petflow-chocolate shadow-petflow-sm"
+          disabled={saving}
+          aria-busy={saving}
+          className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-honey to-honey-deep text-sm font-extrabold text-petflow-chocolate shadow-petflow-sm disabled:opacity-60"
         >
           <Icon name={saved ? "check" : "calendar"} size={18} strokeWidth={2.2} />
-          {saved ? "บันทึกแล้ว + สร้างนัด Calendar" : "บันทึกการจอง"}
+          {saving ? "กำลังบันทึก…" : saved ? "บันทึกแล้ว + สร้างนัด Calendar" : "บันทึกการจอง"}
         </button>
       </form>
     </div>
