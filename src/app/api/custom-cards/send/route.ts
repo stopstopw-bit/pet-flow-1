@@ -23,7 +23,7 @@ async function handlePost(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
   const cfg = await getSiteConfig();
   if (!customCardsOn(cfg)) {
-    return NextResponse.json({ error: "ยังไม่ได้เปิดใช้ การ์ดที่สร้างเอง (ตั้งค่า › อัตโนมัติ)" }, { status: 400 });
+    return NextResponse.json({ error: "การ์ดที่สร้างเองถูกปิดอยู่ — เปิดที่ ปรับแต่งการ์ด LINE › การ์ดที่สร้างเอง" }, { status: 400 });
   }
   const card = readCustomCards(cfg.customCards).find((c) => c.id === String(body.cardId || ""));
   if (!card || !card.active) return NextResponse.json({ error: "ไม่พบการ์ดนี้ หรือการ์ดถูกปิดอยู่" }, { status: 404 });

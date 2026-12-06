@@ -660,9 +660,9 @@ export function CustomerSendButtons({
       onClick: () => window.open(`/admin/customers?id=${encodeURIComponent(customerId || "")}`, "_self"),
     },
   ];
-  // การ์ดที่ร้านสร้างเอง (ปรับแต่งการ์ด LINE › การ์ดที่สร้างเอง) — เฉพาะร้านที่เปิดใช้
+  // การ์ดที่ร้านสร้างเอง (ปรับแต่งการ์ด LINE › การ์ดที่สร้างเอง) — ใช้ได้ทุกร้าน (ปิดได้ที่หน้าการ์ดที่สร้างเอง)
   const customCards =
-    config.automation?.customCards === true ? readCustomCards(config.customCards).filter((c) => c.active) : [];
+    config.automation?.customCards !== false ? readCustomCards(config.customCards).filter((c) => c.active) : [];
   for (const c of customCards.filter((x) => x.manual)) {
     singleActions.push({
       k: `custom:${c.id}`,
