@@ -10,6 +10,7 @@ import { Segmented } from "@/components/ui";
 import { useConfig } from "@/components/ConfigProvider";
 import { cardOn } from "@/lib/features";
 import { INTAKE_LABEL } from "@/lib/intake-cards";
+import { customAutoTopic, readCustomCards } from "@/lib/custom-cards";
 
 type PendingSend = {
   url: string;
@@ -659,6 +660,28 @@ export function CustomerSendButtons({
       onClick: () => window.open(`/admin/customers?id=${encodeURIComponent(customerId || "")}`, "_self"),
     },
   ];
+  // การ์ดที่ร้านสร้างเอง (ปรับแต่งการ์ด LINE › การ์ดที่สร้างเอง) — เฉพาะร้านที่เปิดใช้
+  const customCards =
+    config.automation?.customCards === true ? readCustomCards(config.customCards).filter((c) => c.active) : [];
+  for (const c of customCards.filter((x) => x.manual)) {
+    singleActions.push({
+      k: `custom:${c.id}`,
+      label: c.name,
+      icon: "card",
+      when: !!(customerId || bookingId || lineUserId),
+      onClick: () =>
+        requestPreviewPost(
+          "/api/custom-cards/send",
+          { cardId: c.id, customerId, bookingId, ids: groomBookingIds, lineUserId },
+          `ส่งการ์ด "${c.name}" แล้ว ✨`,
+          `custom:${c.id}`
+        ),
+    });
+  }
+  // การ์ดสร้างเองที่ส่งอัตโนมัติ — ปิดเฉพาะนัดนี้ได้ในแท็บ อัตโนมัติ
+  const customAutoTopics = customCards
+    .filter((c) => c.schedule?.enabled && (c.schedule.service === "all" || !service || service === "both" || c.schedule.service === service))
+    .map((c) => ({ id: customAutoTopic(c.id), label: `✨ ${c.name}` }));
   const intakeAction = singleActions.find((a) => a.k === "send_intake" && a.when);
 
   // แผ่นล่างเปิด/ปิด — ควบคุมจากข้างนอกได้ (หน้าบิลเปิดจากเมนู ⋯) หรือใช้ปุ่มของตัวเอง
@@ -932,7 +955,7 @@ export function CustomerSendButtons({
                   แตะหัวข้อที่ไม่อยากให้ระบบส่งอัตโนมัติหานัดนี้ (นัดอื่นไม่กระทบ)
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  {relevantAutoMessageTopics(service).filter((t) => on(t.id)).map((t) => {
+                  {[...relevantAutoMessageTopics(service).filter((t) => on(t.id)), ...customAutoTopics].map((t) => {
                     const off = autoOff.includes(t.id);
                     return (
                       <button

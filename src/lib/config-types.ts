@@ -187,6 +187,8 @@ export type AutomationConfig = {
   revenueForecast?: boolean;
   /** โน้ตบ้านต่อรอบเข้าพักบนการ์ดนัด + เตือนโน้ตรอบที่แล้วเมื่อบ้านเดิมมาใหม่ — ไม่มีค่า = ปิด (ร้านเดิมเหมือนเดิม ต้องเปิดเองรายร้าน) */
   stayNotes?: boolean;
+  /** การ์ด LINE ที่ร้านสร้างเอง (ส่งเอง/ส่งหลายคน/ส่งอัตโนมัติก่อน-หลังนัด) ดู src/lib/custom-cards.ts — ไม่มีค่า = ปิด ต้องเปิดเองรายร้าน */
+  customCards?: boolean;
   /** อาบน้ำระหว่างพักที่เพิ่มหลังบิลค่าห้องจ่ายจบแล้ว → ออกบิลอาบน้ำแยก — ไม่มีค่า = ปิด (รวมบิลค่าห้องเหมือนเดิม ต้องเปิดเองรายร้าน) */
   bathSeparateBill?: boolean;
   /** ฟอร์มรวม เข้าพัก + อาบก่อนกลับ แบบสั้น: ไม่ถามสุขภาพ (ใช้โรคประจำตัว) / แพ้ที่ตอบตอนสมัครแล้ว / วิธีเป่าขนถ้าอาบครั้งแรก — ไม่มีค่า = ปิด (ฟอร์มเหมือนเดิม ต้องเปิดเองรายร้าน) */
@@ -259,6 +261,8 @@ export type SiteConfig = {
   crm: CrmConfig;
   messages: MessagesConfig;
   automation: AutomationConfig;
+  /** การ์ด LINE ที่ร้านสร้างเอง ดู src/lib/custom-cards.ts (ใช้ได้เมื่อ automation.customCards = true) */
+  customCards?: import("./custom-cards").CustomCard[];
   business: {
     name: string;
     tagline: { th: string; en: string };

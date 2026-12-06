@@ -7,6 +7,7 @@ import { withTenant } from "@/lib/tenant-context";
 import { listActiveTenantIds } from "@/lib/tenant-directory";
 import { bookingBranchId, isMultiBranch, shopBranches } from "@/lib/branches";
 import { buildUpcomingReminderMessage } from "@/lib/upcoming-reminder";
+import { runCustomCardsSafe } from "@/lib/custom-cards-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,6 +16,7 @@ export const dynamic = "force-dynamic";
  * Cron ทุกชั่วโมงตรง — เตือนเข้า Telegram อีกครั้งก่อนถึงเวลานัด ~3 ชั่วโมง
  * (อาบน้ำ / มาส่งน้อง / มารับน้อง + รับ-ส่ง + งานเพิ่มในบิล) — รันแทนทุกร้าน
  * เฉพาะร้านที่เปิด ตั้งค่า › อัตโนมัติ › "เตือนรับ-ส่ง + เตือนก่อนนัด 3 ชั่วโมง" · ไม่มีนัดเข้าช่วง = ไม่ส่ง
+ * + ส่งการ์ดที่ร้านสร้างเองตามวัน/เวลาที่ร้านตั้ง (เฉพาะร้านที่เปิด การ์ดที่สร้างเอง)
  * ทดสอบเอง: ?hour=7 = ทำเหมือนตอนนี้ 07:xx น.
  */
 export async function GET(req: NextRequest) {
@@ -28,7 +30,14 @@ export async function GET(req: NextRequest) {
   const results = await Promise.all(
     tenantIds.map(async (tenantId) => {
       try {
-        return { tenantId, ...(await withTenant(tenantId, () => runForTenant(today, hour))) };
+        // + การ์ดที่ร้านสร้างเองซึ่งตั้งส่งอัตโนมัติ (เฉพาะร้านที่เปิด) — ไม่กระทบงานเตือนเดิม
+        return {
+          tenantId,
+          ...(await withTenant(tenantId, async () => ({
+            ...(await runForTenant(today, hour)),
+            customCards: await runCustomCardsSafe(today, hour),
+          }))),
+        };
       } catch (e) {
         return { tenantId, ok: false, error: e instanceof Error ? e.message : String(e) };
       }
