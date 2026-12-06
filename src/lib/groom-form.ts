@@ -25,9 +25,43 @@ export type GroomFieldConfig = {
   options?: GroomFormOption[];
   /** ถามใหม่ทุกนัด (ไม่ใช้คำตอบเก่าที่นานเกิน ASK_AGAIN_DAYS วัน) */
   askEveryTime?: boolean;
+  /** คำถามที่ร้านเพิ่มเอง (key ขึ้นต้น CUSTOM_FIELD_PREFIX) — ชนิดของคำถาม */
+  custom?: GroomFieldType;
+  /** คำถามที่ร้านเพิ่มเองแล้วลบทิ้ง (ตั้งค่าลบ key ไม่ได้ จึงทำเครื่องหมายไว้) */
+  removed?: boolean;
 };
 
 export type GroomFormConfig = Record<string, GroomFieldConfig>;
+
+/** key ของคำถามที่ร้านเพิ่มเอง — ไม่ชนกับ key ของระบบ */
+export const CUSTOM_FIELD_PREFIX = "x_";
+
+/**
+ * คำถามที่ร้านเพิ่มเองในหลังบ้าน (การ์ด & ฟอร์ม) — ต่อท้ายคำถามของระบบ เรียงตามลำดับที่เพิ่ม
+ * คำตอบเก็บรวมกับคำตอบข้ออื่นในข้อมูลน้อง (JSON เดิม) ไม่ต้องแก้ฐานข้อมูล
+ * ข้อเลือกตอบที่ยังไม่มีตัวเลือก ไม่แสดงให้ลูกค้า
+ */
+export function customFormFields(config: GroomFormConfig | undefined, opts?: { includeHidden?: boolean }): GroomField[] {
+  return Object.entries(config || {})
+    .filter(([k, c]) => k.startsWith(CUSTOM_FIELD_PREFIX) && c?.custom && !c.removed)
+    .map(([key, c]) => {
+      const options = (c.options || []).filter((o) => o.key && o.label);
+      return {
+        key,
+        type: c.custom!,
+        label: c.label?.trim() || "คำถามใหม่",
+        labelEn: c.labelEn?.trim() || undefined,
+        placeholder: c.placeholder,
+        placeholderEn: c.placeholderEn?.trim() || undefined,
+        required: !!c.required,
+        enabled: c.enabled ?? true,
+        askEveryTime: c.askEveryTime,
+        options,
+        section: "care" as const,
+      };
+    })
+    .filter((f) => opts?.includeHidden || ((f.type !== "single" && f.type !== "multi") || f.options.length > 0));
+}
 
 export type GroomField = {
   key: string;
@@ -212,5 +246,5 @@ export function resolveGroomForm(config?: GroomFormConfig, kind?: string): Groom
           ? c.options.filter((o) => o.key && o.label)
           : def.options,
     };
-  }).filter((f) => f.enabled);
+  }).concat(customFormFields(config)).filter((f) => f.enabled);
 }
