@@ -36,6 +36,7 @@ import {
 import { roomOn, roomSummary } from "@/lib/room-segments";
 import { RoomClosureSheet } from "@/components/RoomClosureSheet";
 import { RoomMoveSheet } from "@/components/RoomMoveSheet";
+import { AddCatsSheet } from "@/components/AddCatsSheet";
 import { BOOKING_STATUS_LABELS, type BookingStatus } from "@/lib/business";
 import { effectiveBookingStatus } from "@/lib/booking-status";
 import { GROOM_PROGRAMS, lookupGroomPrograms, type GroomProgram } from "@/lib/grooming-prices";
@@ -860,6 +861,9 @@ export function BookingCalendar() {
   // อาบก่อนกลับที่เพิ่มหลังปิดบิลค่าห้อง → ออกบิลแยก (automation.bathSeparateBill)
   const [bathSepOn, setBathSepOn] = useState(false);
   const [stayNotesOn, setStayNotesOn] = useState(false);
+  // แผ่นเพิ่มน้องเข้านัดเดิม (เลือกจากรายชื่อลูกค้า) — เปิดรายร้านที่ automation.addPetPicker
+  const [petPickerOn, setPetPickerOn] = useState(false);
+  const [addingTo, setAddingTo] = useState<CalendarDay[] | null>(null);
 
   /** 📅 เลื่อนนัดทั้งบ้าน — เปิดหน้าต่างเลือกวัน/เวลาใหม่ แล้วเลื่อนทุกตัวในบ้านพร้อมกัน */
   const [moving, setMoving] = useState<{
@@ -1095,6 +1099,7 @@ export function BookingCalendar() {
     setExtrasOn(d.config?.automation?.billExtras === true);
     setBathSepOn(d.config?.automation?.bathSeparateBill === true);
     setStayNotesOn(d.config?.automation?.stayNotes === true);
+    setPetPickerOn(d.config?.automation?.addPetPicker === true);
     // รอบเวลา/วันหยุด = ของสาขาที่เลือกดูอยู่ (ดูทุกสาขา หรือสาขาไม่ได้ตั้งเอง = ค่ากลางของร้าน)
     const view = d.config ? configInView(d.config) : d.config;
     if (view?.groomSlots) setGroomSlots(view.groomSlots);
@@ -1282,17 +1287,23 @@ export function BookingCalendar() {
     await run();
   };
 
-  /** เพิ่มแมวอีกตัวเข้านัดเดียวกัน (บ้านเดียวกัน วัน/เวลา/ห้องเดียวกัน) โดยไม่ต้องไปกรอกจองใหม่ทั้งฟอร์ม */
-  const addCatToGroup = async (group: CalendarDay[]) => {
+  /** เพิ่มแมวอีกตัวเข้านัดเดียวกัน (บ้านเดียวกัน วัน/เวลา/ห้องเดียวกัน) โดยไม่ต้องไปกรอกจองใหม่ทั้งฟอร์ม
+   *  เปิด automation.addPetPicker = แผ่นติ๊กเลือกน้องจากรายชื่อลูกค้า (ยกจาก Catcha) · ปิด = กล่องพิมพ์ชื่อเหมือนเดิม */
+  const addCatToGroup = (group: CalendarDay[]) => {
+    if (petPickerOn) {
+      setAddingTo(group);
+      return;
+    }
     const b = group[0];
     const input = prompt(
       `เพิ่มน้องเข้านัดของ ${b.customerName}
 (ใส่ชื่อ — หลายตัวคั่นด้วย , )`
     );
-    const names = (input || "")
-      .split(",")
-      .map((n) => n.trim())
-      .filter((n) => n && !group.some((g) => g.catName === n));
+    addCatsToGroup(group, (input || "").split(",").map((n) => n.trim()));
+  };
+  const addCatsToGroup = async (group: CalendarDay[], picked: string[]) => {
+    const b = group[0];
+    const names = picked.filter((n) => n && !group.some((g) => g.catName === n));
     if (names.length === 0) return;
     const results = await Promise.all(
       names.map((catName) =>
@@ -1321,6 +1332,7 @@ export function BookingCalendar() {
     );
     if (results.every(Boolean)) toast(`เพิ่ม ${names.join(", ")} เข้านัดแล้ว ✔️`, "success");
     else toast("เพิ่มบางตัวไม่สำเร็จ", "error");
+    setAddingTo(null);
     load();
   };
 
@@ -1801,6 +1813,15 @@ export function BookingCalendar() {
             const done = await cancelGroup(list);
             if (done && list.length >= managing.length) setManaging(null);
           }}
+        />
+      )}
+      {addingTo && addingTo.length > 0 && (
+        <AddCatsSheet
+          customerId={addingTo[0].customerId}
+          customerName={addingTo[0].customerName}
+          taken={addingTo.map((x) => x.catName)}
+          onClose={() => setAddingTo(null)}
+          onSubmit={(names) => addCatsToGroup(addingTo, names)}
         />
       )}
       {editing && (
