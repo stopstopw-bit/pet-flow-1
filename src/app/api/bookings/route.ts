@@ -16,6 +16,7 @@ import {
   cancelBooking,
   getBooking,
   listBookings,
+  listBookingsByCustomerName,
   toBooking,
   updateBooking,
   deleteBooking,
@@ -266,6 +267,35 @@ export async function POST(req: NextRequest) {
   return withTenant(session.tenantId, () => handlePost(req));
 }
 
+const DUPLICATE_WINDOW_MS = 3 * 60 * 1000;
+
+async function findRecentDuplicate(
+  customerName: string,
+  body: Record<string, unknown>
+): Promise<StoredBooking | undefined> {
+  const catName = typeof body.catName === "string" ? body.catName.trim() : "";
+  if (!catName || (body.service !== "room" && body.service !== "groom")) return undefined;
+  const date = String(body.date || body.checkin || "");
+  const time = String(body.time || "");
+  const checkout = String(body.checkout || "");
+  const now = Date.now();
+  try {
+    const rows = await listBookingsByCustomerName(customerName);
+    return rows.find(
+      (b) =>
+        b.status !== "cancelled" &&
+        b.catName.trim() === catName &&
+        b.service === body.service &&
+        (b.date || "") === date &&
+        (b.time || "") === time &&
+        (b.checkout || "") === checkout &&
+        now - new Date(b.createdAt).getTime() < DUPLICATE_WINDOW_MS
+    );
+  } catch {
+    return undefined;
+  }
+}
+
 async function handlePost(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
   const customer = await resolveCustomerForBooking({
@@ -278,6 +308,18 @@ async function handlePost(req: NextRequest) {
   });
   if (!customer) {
     return NextResponse.json({ error: "cat_name_required" }, { status: 400 });
+  }
+
+  // กันนัดซ้ำจากการกดบันทึกย้ำ (เน็ตช้า กด 2-3 ที) — ถ้าเพิ่งสร้างนัดเดียวกันเป๊ะ
+  // (ลูกค้า + น้อง + บริการ + วัน/เวลา) ไปไม่ถึง 3 นาที ให้คืนนัดเดิม ไม่สร้างใหม่
+  const dupe = await findRecentDuplicate(customer.name, body);
+  if (dupe) {
+    return NextResponse.json({
+      ok: true,
+      duplicate: true,
+      booking: toBooking(dupe),
+      customerId: customer.id,
+    });
   }
 
   const isRoom = body.service === "room";
