@@ -17,7 +17,7 @@ import {
 import { Toaster } from "@/components/Toast";
 import { Icon } from "@/components/Icon";
 import { TextSizeScope, TextSizeSwitch } from "@/components/TextSizeSwitch";
-import { WhatsNewBell, WhatsNewStrip } from "@/components/WhatsNewBell";
+import { WhatsNewBell } from "@/components/WhatsNewBell";
 import { disabledFeatureForAdminPath } from "@/lib/features";
 import { STAFF_BRANCHES_KEY, isMultiBranch, knownBranchId, readBranchCookie, shopBranches, staffBranchIds, writeBranchCookie } from "@/lib/branches";
 import type { SiteConfig } from "@/lib/config-types";
@@ -352,7 +352,6 @@ function AdminShell({ children }: { children: React.ReactNode }) {
         </header>
       )}
       <DueBanner dueDate={dueDate} pathname={pathname} />
-      <WhatsNewStrip />
       {!isDashboard && <BranchBar config={config} staffBranches={staffBranches} pathname={pathname} />}
       <AdminNav menuOpen={menuOpen} setMenuOpen={setMenuOpen} />
       <div className={`mx-auto ${maxW} ${isDashboard ? "-mt-8" : "mt-4 lg:mt-6"} px-4 lg:grid lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-6 lg:px-6`}>

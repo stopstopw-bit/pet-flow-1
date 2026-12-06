@@ -128,34 +128,3 @@ export function WhatsNewBell({ subtle }: { subtle?: boolean }) {
     </>
   );
 }
-
-/** แถบบาง ๆ ใต้แถบหัว บอกว่ามีอัปเดตใหม่ — แตะเปิดดู หรือกดปิด หายไปจนกว่าจะมีอัปเดตครั้งหน้า */
-export function WhatsNewStrip() {
-  const [seen, setSeen] = useState<string | null>(LATEST_UPDATE.date);
-  useEffect(() => {
-    setSeen(readSeen());
-    const sync = () => setSeen(readSeen());
-    window.addEventListener("petflow-whats-new-seen", sync);
-    return () => window.removeEventListener("petflow-whats-new-seen", sync);
-  }, []);
-  if (unseenCount(seen) === 0) return null;
-  const dismiss = () => {
-    try {
-      localStorage.setItem(WHATS_NEW_SEEN_KEY, LATEST_UPDATE.date);
-    } catch {}
-    window.dispatchEvent(new Event("petflow-whats-new-seen"));
-  };
-  return (
-    <div className="flex items-center gap-2 bg-honey/50 px-4 py-2 text-xs font-bold text-petflow-chocolate print:hidden">
-      <span className="min-w-0 flex-1 truncate">
-        ✨ อัปเดตใหม่ {thaiDate(LATEST_UPDATE.date)}: {LATEST_UPDATE.title}
-      </span>
-      <Link href="/guide/whats-new" onClick={dismiss} className="shrink-0 underline">
-        ดูว่ามีอะไรใหม่
-      </Link>
-      <button type="button" onClick={dismiss} aria-label="ปิดแถบนี้" className="shrink-0 px-1">
-        ✕
-      </button>
-    </div>
-  );
-}
