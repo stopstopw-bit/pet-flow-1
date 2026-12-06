@@ -5,6 +5,7 @@ import { useLiff } from "@/components/LiffProvider";
 import { customerFetch } from "@/lib/customer-fetch";
 import { thaiDateRange } from "@/lib/service-history-rows";
 import { useLocale, useTr } from "@/components/LocaleProvider";
+import { useCatalogEn } from "@/components/useCatalogEn";
 
 type CourseUse = {
   /** วันที่หัก (วันจ่ายบิล) */
@@ -81,6 +82,7 @@ export function MyPackagesSection({
   const { profile } = useLiff();
   const tr = useTr();
   const { locale } = useLocale();
+  const T = useCatalogEn();
   const [packages, setPackages] = useState<CustomerPackage[]>([]);
   const [pending, setPending] = useState<PendingCourse[]>([]);
   const [open, setOpen] = useState<string | null>(null);
@@ -130,7 +132,7 @@ export function MyPackagesSection({
             className="rounded-petflow-sm border border-wait/40 bg-card/80 px-3 py-2.5"
           >
             <div className="flex items-start justify-between gap-2">
-              <p className="min-w-0 text-sm font-extrabold text-brown">{c.name}</p>
+              <p className="min-w-0 text-sm font-extrabold text-brown">{T(c.name)}</p>
               <span className="shrink-0 rounded-full bg-honey/30 px-2 py-0.5 text-[10px] font-bold text-wait">
                 {tr("รอชำระ", "Awaiting payment")}
               </span>
@@ -158,7 +160,7 @@ export function MyPackagesSection({
               className={`rounded-petflow-sm bg-card/80 px-3 py-2.5 ${usedUp ? "opacity-75" : ""}`}
             >
               <div className="flex items-start justify-between gap-2">
-                <p className="min-w-0 text-sm font-extrabold text-brown">{p.name}</p>
+                <p className="min-w-0 text-sm font-extrabold text-brown">{T(p.name)}</p>
                 <span
                   className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
                     p.locked

@@ -11,6 +11,7 @@ import { isFeatureOn } from "@/lib/features";
 import { referralReward } from "@/lib/referral";
 import { copyText, lineShareUrl } from "@/lib/copy-text";
 import { useTr, useLocale } from "@/components/LocaleProvider";
+import { useCatalogEn } from "@/components/useCatalogEn";
 
 type Coupon = {
   id: string;
@@ -29,6 +30,7 @@ function daysLeft(iso?: string) {
 
 export default function CouponsPage() {
   const { locale } = useLocale();
+  const T = useCatalogEn();
   const tr = useTr();
   const { ready, profile, customer } = useLiff();
   const { config } = useConfig();
@@ -173,7 +175,7 @@ export default function CouponsPage() {
                     <span className="text-[9px] font-bold">{tr("เหลือ", "left")}</span>
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-extrabold text-petflow-chocolate">{p.name}</p>
+                    <p className="truncate text-sm font-extrabold text-petflow-chocolate">{T(p.name)}</p>
                     <p className="text-[11px] text-brown-soft">
                       {tr(`ใช้ไป ${p.usedUses} จาก ${p.totalUses} ครั้ง`, `Used ${p.usedUses} of ${p.totalUses}`)}
                     </p>

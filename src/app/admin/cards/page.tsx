@@ -16,6 +16,7 @@ import { toast } from "@/components/Toast";
 import { useConfig } from "@/components/ConfigProvider";
 import { Icon } from "@/components/Icon";
 import { IntakeImageEditor } from "@/components/IntakeImageEditor";
+import { resolveFormPosters, type FormPosterBaseKey, type FormPostersConfig } from "@/lib/form-posters";
 import { MAX_INTAKE_CARD_IMAGES, type IntakeImageKey } from "@/lib/intake-card-images";
 import { FormFieldsEditor, FormFieldsPreview, resetFormConfig } from "@/components/FormFieldsEditor";
 import { RegisterFormEditor, RegisterFormPreview, resetRegisterForm } from "@/components/RegisterFormEditor";
@@ -1793,6 +1794,7 @@ export default function CardsStudioPage() {
   const [groomForm, setGroomForm] = useState<GroomFormConfig>({});
   const [stayForm, setStayForm] = useState<GroomFormConfig>({});
   const [registerForm, setRegisterForm] = useState<RegisterFormConfig>({});
+  const [formPosters, setFormPosters] = useState<FormPostersConfig>({});
   // ร้านหมาเห็นตัวเลือกหน้าคน/คำถามของหมา เหมือนที่ลูกค้าเห็นจริง
   const [petKind, setPetKind] = useState<string | undefined>();
   const [branding, setBranding] = useState(BRAND_FALLBACK);
@@ -1816,6 +1818,7 @@ export default function CardsStudioPage() {
         setGroomForm(cfg.groomForm || {});
         setStayForm(cfg.stayForm || {});
         setRegisterForm(cfg.registerForm || {});
+        setFormPosters(cfg.formPosters || {});
         setPetKind(cfg.business?.petKind);
         setBranding({ ...BRAND_FALLBACK, ...cfg.branding });
         setHasBrand(Boolean(cfg.branding?.primary));
@@ -1937,6 +1940,7 @@ export default function CardsStudioPage() {
             groomForm,
             stayForm,
             registerForm,
+            formPosters,
             // ว่าง = ไม่แตะ (ส่งข้อความว่างให้ลูกค้าไม่ได้)
             ...(texts.followUpMessage?.trim() ? { crm: { followUpMessage: texts.followUpMessage } } : {}),
             billing: {
@@ -2081,6 +2085,40 @@ export default function CardsStudioPage() {
                 onChange={(next) => patch({ images: { ...st.images, [p.key]: next } })}
               />
             ))}
+
+          {/* ── รูปโปสเตอร์หน้าแรกของฟอร์มลูกค้า (ยกจาก Catcha #212) — ไม่ตั้ง = ไม่มีรูป ── */}
+          {(() => {
+            const posterKey: FormPosterBaseKey | null =
+              activeKey === "groomFormFields" ? "groom" : activeKey === "stayFormFields" ? "stay" : activeKey === "registerFormFields" ? "register" : null;
+            if (!posterKey) return null;
+            const hint =
+              posterKey === "register"
+                ? "โชว์ด้านบนฟอร์มสมัครสมาชิก เพิ่มได้หลายรูป เลื่อนลำดับได้ — ไม่ใส่รูป = ฟอร์มเหมือนเดิม"
+                : "โชว์เป็นหน้าแรกก่อนเริ่มตอบคำถาม ลูกค้ากด \"อ่านแล้ว เริ่มกรอกข้อมูลน้อง\" ถึงเข้าคำถาม — ไม่ใส่รูป = เข้าคำถามเลยเหมือนเดิม";
+            const enKey = `${posterKey}En` as const;
+            const setList = (key: string, next: string[]) => {
+              setFormPosters((prev) => ({ ...prev, [key]: next }));
+              setDirty(true);
+            };
+            return (
+              <>
+                <IntakeImageEditor
+                  title="รูปในฟอร์ม"
+                  hint={hint}
+                  emptyText="ยังไม่มีรูป — ลูกค้าเข้าหน้าคำถามเลย"
+                  images={resolveFormPosters(formPosters, posterKey)}
+                  onChange={(next) => setList(posterKey, next)}
+                />
+                <IntakeImageEditor
+                  title="รูปในฟอร์ม — ลูกค้าภาษาอังกฤษ"
+                  hint="สำหรับลูกค้าที่เลือก English — ไม่ใส่รูป = ใช้รูปชุดไทยด้านบน"
+                  emptyText="ยังไม่มีรูป — ใช้รูปชุดไทย"
+                  images={resolveFormPosters(formPosters, enKey)}
+                  onChange={(next) => setList(enKey, next)}
+                />
+              </>
+            );
+          })()}
 
           {/* ── ตัวแก้คำถามฟอร์มประวัติน้อง ── */}
           {activeKey === "groomFormFields" && (

@@ -109,6 +109,47 @@ export const BATH_SHARED_WITH_STAY: Record<string, string> = {
   note: "note",
 };
 
+/**
+ * ฟอร์มรวมแบบสั้น (ยกจาก Catcha #306/#308) — เปิดรายร้านที่ automation.shortCombinedForm (ไม่มีค่า = ปิด เหมือนเดิม)
+ * - "สุขภาพ" (อาบน้ำ) ไม่ถาม: ใช้คำตอบ "โรคประจำตัว / ยา" ของฝั่งเข้าพัก (หรือที่ตอบไว้ตอนสมัคร) แทน
+ * - "แพ้อะไรไหม" (อาบน้ำ) ไม่ถาม ถ้าตอบประวัติการแพ้ไว้แล้วตอนสมัครสมาชิก
+ * - "เคยเป่าขนแบบไหน" ข้ามให้ ถ้าตอบว่าอาบครั้งแรก
+ * ฟอร์มอาบน้ำอย่างเดียว / เข้าพักอย่างเดียว ไม่เปลี่ยน
+ */
+function isNoneText(v: unknown): boolean {
+  const s = String(v ?? "").trim().toLowerCase();
+  return !s || ["-", "ไม่มี", "ไม่เคย", "no", "none", "ไม่", "ปกติ", "ไม่มีค่ะ", "ไม่มีครับ"].includes(s);
+}
+
+/** ข้อส่วนอาบน้ำที่ฟอร์มรวมแบบสั้นไม่ถาม (key ฝั่งอาบน้ำ ไม่มี prefix) */
+export function shortCombinedSkips(opts: { knownAllergy?: boolean } = {}): string[] {
+  return ["health", ...(opts.knownAllergy ? ["allergy"] : [])];
+}
+
+/** ข้อที่ซ่อนตามคำตอบข้ออื่น — อาบครั้งแรก ไม่ต้องถามว่าเคยเป่าขนแบบไหน */
+export function combinedBathHidden(key: string, bathAnswers: Record<string, unknown>): boolean {
+  return key === "dryMethod" && bathAnswers.bathedBefore === "no";
+}
+
+/** เติมข้อที่ฟอร์มรวมแบบสั้นไม่ได้ถาม จากคำตอบฝั่งเข้าพัก / ข้อมูลตอนสมัคร (ก่อน sanitize) */
+export function shortCombinedFill(
+  bath: Record<string, unknown>,
+  stayInfo: Record<string, unknown>,
+  cat: { medical?: string; allergy?: string } = {}
+): { bath: Record<string, unknown>; healthOther?: string } {
+  const out: Record<string, unknown> = { ...bath };
+  let healthOther: string | undefined;
+  const medical = String(stayInfo.medical ?? "").trim() || String(cat.medical ?? "").trim();
+  if (isNoneText(medical)) out.health = ["healthy"];
+  else {
+    out.health = ["other"];
+    healthOther = medical.slice(0, 300);
+  }
+  if (!String(out.allergy ?? "").trim() && cat.allergy?.trim()) out.allergy = cat.allergy.trim();
+  if (combinedBathHidden("dryMethod", bath)) delete out.dryMethod;
+  return { bath: out, healthOther };
+}
+
 const text = (key: string, label: string, placeholder: string, required = false): GroomField => ({
   key,
   type: "text",
