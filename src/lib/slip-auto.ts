@@ -15,6 +15,7 @@ import { formatBookingTelegram, sendTelegram, sendTelegramPhoto } from "./telegr
 import { rewardReferralOnFirstVisit } from "./referral-first-visit";
 import { getSecrets } from "./secrets-store";
 import { requireTenantId } from "./tenant-context";
+import { slipQrCheck } from "./slip-qr";
 
 /**
  * บอทรับสลิปในแชท LINE → ตรวจกับธนาคาร (EasySlip) → ลงบิล → ส่งการ์ดใบเสร็จ/ขอบคุณมัดจำให้ลูกค้า
@@ -37,6 +38,17 @@ export async function slipAutoKey() {
 export async function slipAutoOn(config: SiteConfig) {
   if (config.automation?.slipAutoEnabled !== true) return "";
   return slipAutoKey();
+}
+
+/** อ่าน QR ในรูปเองก่อนส่ง EasySlip (รูปไม่มี QR สลิป = ไม่ส่ง ไม่เสียโควต้า) — ร้านต้องเปิดเอง (ค่าเริ่มต้นปิด) */
+export function slipQrPrecheckOn(config: SiteConfig) {
+  return config.automation?.slipQrPrecheck === true;
+}
+
+/** ตรวจกับ EasySlip เฉพาะรูปที่น่าจะเป็นสลิป — precheck เปิดอยู่ + ไม่เจอ QR สลิป = not_slip (ไม่เรียก EasySlip) */
+export async function verifySlipIfQr(config: SiteConfig, image: ArrayBuffer, apiKey: string, contentType?: string): Promise<SlipCheck> {
+  if (slipQrPrecheckOn(config) && (await slipQrCheck(image)) === "no_slip") return { ok: false, kind: "not_slip" };
+  return verifySlipImage(image, apiKey, contentType);
 }
 
 export type SlipData = {
@@ -392,7 +404,7 @@ export async function handleSlipImage(opts: {
     return { handled: false };
   }
 
-  const check = await verifySlipImage(img.data, apiKey, img.type);
+  const check = await verifySlipIfQr(opts.config, img.data, apiKey, img.type);
   if (!check.ok && check.kind === "not_slip") return { handled: false };
   // EasySlip ตรวจไม่ได้ (โควต้าหมด/คีย์ผิด/ระบบล่ม) = ไม่รู้ว่ารูปนี้เป็นสลิปไหม (อาจเป็นรูปน้อง)
   // → ไม่ตอบลูกค้าว่า "ได้รับสลิปแล้ว" ไม่เด้งทุกรูป: เตือนร้านไม่เกิน 6 ชม. ครั้ง (แยกต่อร้าน) แล้วให้ webhook ทำตามเดิม

@@ -4297,7 +4297,21 @@ function AutomationTab({
               "ตรวจสลิปกับธนาคาร (EasySlip) ถ้าเป็นสลิปจริง เข้าบัญชีร้าน ไม่ซ้ำ และยอดตรงบิลค้างพอดี → ลงรับเงิน/รับมัดจำ แล้วส่งการ์ดใบเสร็จหรือการ์ดขอบคุณมัดจำให้ลูกค้า · ยอดไม่ตรง/สงสัย → ไม่ลงอะไร แจ้ง Telegram ให้พนักงานดู",
             on: form.slipAutoEnabled === true,
             onToggle: (v) => set({ slipAutoEnabled: v }),
-            children: <EasySlipKeyBox />,
+            children: (
+              <>
+                <EasySlipKeyBox />
+                <div className="mt-2">
+                  <Toggle
+                    label="ส่งให้ EasySlip ตรวจเฉพาะรูปที่มี QR สลิป"
+                    checked={form.slipQrPrecheck === true}
+                    onChange={(v) => set({ slipQrPrecheck: v })}
+                  />
+                  <p className="mt-1 text-[11px] text-brown-soft">
+                    ระบบอ่าน QR ในรูปเองก่อน (ฟรี) รูปน้อง/รูปทั่วไปที่ไม่มี QR สลิปจะไม่ถูกส่งไปตรวจ ไม่เสียโควต้า EasySlip
+                  </p>
+                </div>
+              </>
+            ),
           })}
         </>
       )}

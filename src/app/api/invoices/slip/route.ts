@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { getInvoice } from "@/lib/invoices-store";
 import { getSiteConfig } from "@/lib/config-store";
-import { applySlipCheck, slipAutoOn, verifySlipImage } from "@/lib/slip-auto";
+import { applySlipCheck, slipAutoOn, verifySlipIfQr } from "@/lib/slip-auto";
 import { pushLineMessage } from "@/lib/line";
 import { rateLimit } from "@/lib/rate-limit";
 import { uploadDataUrlToStorage } from "@/lib/supabase/storage";
@@ -40,7 +40,7 @@ async function handlePost(req: NextRequest) {
   const buf = Buffer.from(m[2], "base64");
   if (buf.length > 4 * 1024 * 1024) return NextResponse.json({ error: "too_large" }, { status: 400 });
 
-  const check = await verifySlipImage(new Uint8Array(buf).buffer, apiKey, m[1]);
+  const check = await verifySlipIfQr(config, new Uint8Array(buf).buffer, apiKey, m[1]);
   if (!check.ok && check.kind === "not_slip") return NextResponse.json({ status: "not_slip" });
 
   const result = await applySlipCheck({
