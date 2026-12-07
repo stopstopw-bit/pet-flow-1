@@ -647,6 +647,8 @@ function BillsView({ tabs }: { tabs: React.ReactNode }) {
   const [discount, setDiscount] = useState("");
   /** คูปองที่เลือกใช้ในบิลนี้ — เลือกได้หลายใบ */
   const [couponIds, setCouponIds] = useState<string[]>([]);
+  /** เพิ่มค่าเพื่อโหลดคูปอง/คอร์สของลูกค้าใหม่ (ลูกค้าคนเดิม แต่คูปองเพิ่งถูกใช้ไป) */
+  const [walletReload, setWalletReload] = useState(0);
   /** รางวัลแลกแต้มที่เป็นส่วนลดเงิน — ว่าง = ร้านปิดแต้ม หรือไม่มีรางวัลแบบส่วนลด */
   const [pointRewards, setPointRewards] = useState<PointReward[]>([]);
   // อาบก่อนกลับที่เพิ่มหลังปิดบิลค่าห้อง → ออกบิลแยก (เปิดรายร้าน automation.bathSeparateBill)
@@ -961,7 +963,7 @@ function BillsView({ tabs }: { tabs: React.ReactNode }) {
     return () => {
       alive = false;
     };
-  }, [customerId]);
+  }, [customerId, walletReload]);
 
   // บ้านเดียวกัน + นัดเดียวกัน = 1 รายการในลิสต์ ออกบิลใบเดียว
   //
@@ -1681,6 +1683,10 @@ function BillsView({ tabs }: { tabs: React.ReactNode }) {
     // ยังอยู่โหมดขายเร็วต่อ (ขายของหน้าร้านหลายเจ้าติดกัน) — เริ่มบิลถัดไปด้วยตะกร้าว่าง
     // ไม่งั้นแถวอาบน้ำเริ่มต้น 450฿ จะโผล่มาอีกทุกครั้งทั้งที่ไม่มีใครตั้งใจขาย
     setItems(quickSale ? [] : [newGrooming(undefined, groomPrograms)]);
+    // คูปองที่ติ๊กไว้ถูกใช้ไปกับบิลที่เพิ่งบันทึกแล้ว — ต้องล้าง + โหลดกระเป๋าใหม่
+    // เมื่อก่อนค้างอยู่ เปิดแก้บิลของลูกค้าคนเดิมต่อ คูปองที่ใช้แล้วยังติ๊กอยู่ → "แก้ไขไม่สำเร็จ"
+    setCouponIds([]);
+    setWalletReload((n) => n + 1);
     setPromoId("");
     setSuggestedPromo(null);
     setDiscount("");
@@ -1778,6 +1784,10 @@ function BillsView({ tabs }: { tabs: React.ReactNode }) {
         toast(
           data.error === "already_paid"
             ? "บิลปิดแล้ว แก้ไขไม่ได้"
+            : data.error === "coupon_invalid"
+              ? "คูปองที่เลือกใช้ไปแล้วหรือหมดอายุ — เอาคูปองออกแล้วบันทึกใหม่"
+            : data.error === "save_failed"
+              ? `บันทึกบิลไม่ลง${data.message ? `: ${data.message}` : ""}`
             : data.error === "package_unavailable"
               ? "หักคอร์สไม่ได้ (คืนในคอร์สไม่พอ?)"
               : typeof data.error === "string" && /[\u0E00-\u0E7F]/.test(data.error)
@@ -1787,6 +1797,10 @@ function BillsView({ tabs }: { tabs: React.ReactNode }) {
                   : "แก้ไขไม่สำเร็จ",
           "error"
         );
+        if (data.error === "coupon_invalid") {
+          setCouponIds([]);
+          setWalletReload((n) => n + 1);
+        }
       }
       return;
     }
@@ -1835,6 +1849,10 @@ function BillsView({ tabs }: { tabs: React.ReactNode }) {
   const editInvoice = (inv: Invoice) => {
     if (inv.status === "paid") return toast("บิลปิดแล้ว แก้ไขไม่ได้ (ลบได้อย่างเดียว)", "error");
     if (inv.customerId) setCustomerId(inv.customerId);
+    // ส่วนลดคูปองที่บิลใช้ไปแล้วอยู่ใน "ส่วนลดเพิ่ม" ของบิลแล้ว — เริ่มแบบไม่ติ๊กคูปอง
+    // และโหลดกระเป๋าใหม่ (ลูกค้าคนเดิม useEffect ไม่วิ่งซ้ำ คูปองที่ใช้แล้วเลยค้างในรายการ)
+    setCouponIds([]);
+    setWalletReload((n) => n + 1);
     const invCust = customers.find((c) => c.id === inv.customerId);
     // โหลดรายการเป็นแบบ "พิมพ์เอง" (แก้ยอด/ชื่อได้) — เก็บของแถมฟรีด้วย
     setItems(
@@ -3858,6 +3876,12 @@ function BillsView({ tabs }: { tabs: React.ReactNode }) {
             <div className="flex justify-between text-wait">
               <span>ส่วนลด</span>
               <span>-{(promoDiscount + manualDiscount).toLocaleString()} ฿</span>
+            </div>
+          )}
+          {couponAmount > 0 && (
+            <div className="flex justify-between text-wait">
+              <span>คูปอง</span>
+              <span>-{couponAmount.toLocaleString()} ฿</span>
             </div>
           )}
           <div className="flex justify-between border-t border-petflow-line pt-1 text-base font-extrabold text-petflow-chocolate">
