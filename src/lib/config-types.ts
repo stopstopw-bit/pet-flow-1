@@ -1,3 +1,4 @@
+import type { CareSheetConfig } from "./care-sheet";
 import type { FormPostersConfig } from "./form-posters";
 import type { CustomerTextConfig } from "./customer-text";
 import type { SpeciesDef } from "./pet-kind";
@@ -197,6 +198,8 @@ export type AutomationConfig = {
   householdRooms?: boolean;
   /** ฟอร์มรวม เข้าพัก + อาบก่อนกลับ แบบสั้น: ไม่ถามสุขภาพ (ใช้โรคประจำตัว) / แพ้ที่ตอบตอนสมัครแล้ว / วิธีเป่าขนถ้าอาบครั้งแรก — ไม่มีค่า = ปิด (ฟอร์มเหมือนเดิม ต้องเปิดเองรายร้าน) */
   shortCombinedForm?: boolean;
+  /** พิมพ์เช็กลิสต์ดูแลน้องรายวัน (ตารางนัด › พิมพ์เช็กลิสต์ดูแล) จากคำตอบลูกค้า — ไม่มีค่า = ปิด (ต้องเปิดเองรายร้าน) */
+  careSheet?: boolean;
   /** ปุ่ม "เพิ่มแมว" ในนัด = แผ่นติ๊กเลือกน้องจากรายชื่อลูกค้า (พิมพ์ชื่อใหม่ได้) — ไม่มีค่า = ปิด (กล่องพิมพ์ชื่อเหมือนเดิม ต้องเปิดเองรายร้าน) */
   addPetPicker?: boolean;
   /** บอกรับ-ส่งในสรุป Telegram + เตือนอีกครั้งก่อนเวลานัด ~3 ชม. (cron upcoming) — ไม่มีค่า = ปิด (ร้านเดิมเหมือนเดิม ต้องเปิดเองรายร้าน) */
@@ -471,6 +474,8 @@ export type SiteConfig = {
     /** โลโก้ร้าน — data URL หรือ URL รูป, ไม่ตั้ง = ใช้โลโก้ PetFlow เริ่มต้น */
     logoUrl?: string;
   };
+  /** โครงใบเช็กลิสต์ดูแลน้องรายวัน (มื้อ รอบขับถ่าย ช่องเพิ่ม) — ตั้งในหน้าพิมพ์เช็กลิสต์ดูแล › ตั้งค่าแบบฟอร์ม */
+  careSheetLayout?: CareSheetConfig;
 };
 
 /** หัวข้อรายการที่ร้านสร้างเองในหน้าคิดเงิน (ตั้งที่ ตั้งค่า › คิดเงิน) */
