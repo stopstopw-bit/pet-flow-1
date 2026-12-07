@@ -595,7 +595,14 @@ export async function updateInvoice(
   if (!inv) return { ok: false as const, error: "not_found" };
   if (inv.status === "paid") return { ok: false as const, error: "already_paid" };
 
-  const couponIds = couponIdList(patch.couponId, patch.couponIds);
+  // คูปองที่ใช้กับบิลนี้ไปแล้ว (เช่น แลกแต้มเข้าบิลจากเมนู ⋯) ส่วนลดอยู่ในบิลแล้ว — ข้ามไป
+  // ไม่นับซ้ำ และไม่ล้มทั้งการแก้บิล (เมื่อก่อนขึ้น "แก้ไขไม่สำเร็จ")
+  const couponIds: string[] = [];
+  for (const cid of couponIdList(patch.couponId, patch.couponIds)) {
+    const c = await getCoupon(cid);
+    if (c && c.status === "used" && c.usedInvoiceId === id) continue;
+    couponIds.push(cid);
+  }
   const couponAmount = await couponsTotal(couponIds, inv.customerId);
   if (couponAmount === null) return { ok: false as const, error: "coupon_invalid" };
 
