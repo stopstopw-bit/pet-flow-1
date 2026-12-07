@@ -33,7 +33,7 @@ import {
   shortNightRange,
   type NearestUnitSet,
 } from "@/lib/room-board";
-import { roomOn, roomSummary } from "@/lib/room-segments";
+import { householdRoomSummary, roomOn, roomSummary } from "@/lib/room-segments";
 import { RoomClosureSheet } from "@/components/RoomClosureSheet";
 import { RoomMoveSheet } from "@/components/RoomMoveSheet";
 import { AddCatsSheet } from "@/components/AddCatsSheet";
@@ -860,6 +860,8 @@ export function BookingCalendar() {
   const [extrasOn, setExtrasOn] = useState(false);
   // อาบก่อนกลับที่เพิ่มหลังปิดบิลค่าห้อง → ออกบิลแยก (automation.bathSeparateBill)
   const [bathSepOn, setBathSepOn] = useState(false);
+  // น้องบ้านเดียวกันคนละห้อง → การ์ดโชว์ทุกห้อง (เปิดรายร้าน automation.householdRooms)
+  const [householdRoomsOn, setHouseholdRoomsOn] = useState(false);
   const [stayNotesOn, setStayNotesOn] = useState(false);
   // แผ่นเพิ่มน้องเข้านัดเดิม (เลือกจากรายชื่อลูกค้า) — เปิดรายร้านที่ automation.addPetPicker
   const [petPickerOn, setPetPickerOn] = useState(false);
@@ -1098,6 +1100,7 @@ export function BookingCalendar() {
     setRoomClosures(d.config?.roomClosures || []);
     setExtrasOn(d.config?.automation?.billExtras === true);
     setBathSepOn(d.config?.automation?.bathSeparateBill === true);
+    setHouseholdRoomsOn(d.config?.automation?.householdRooms === true);
     setStayNotesOn(d.config?.automation?.stayNotes === true);
     setPetPickerOn(d.config?.automation?.addPetPicker === true);
     // รอบเวลา/วันหยุด = ของสาขาที่เลือกดูอยู่ (ดูทุกสาขา หรือสาขาไม่ได้ตั้งเอง = ค่ากลางของร้าน)
@@ -2739,7 +2742,9 @@ export function BookingCalendar() {
                       )}
                       <span className="min-w-0">
                         {b.service === "room"
-                          ? roomSummary(b, (id) => rooms.find((r) => r.id === id)?.name || id || "ห้องพัก")
+                          ? householdRoomsOn
+                            ? householdRoomSummary(group, (id) => rooms.find((r) => r.id === id)?.name || id || "ห้องพัก")
+                            : roomSummary(b, (id) => rooms.find((r) => r.id === id)?.name || id || "ห้องพัก")
                           : "อาบน้ำ"}{" "}
                         · {bookingWhen(b)}
                       </span>

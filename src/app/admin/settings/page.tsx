@@ -3548,6 +3548,7 @@ const AUTOMATION_DEFAULT = {
   stayNotes: false,
   customCards: true,
   bathSeparateBill: false,
+  householdRooms: false,
   shortCombinedForm: false,
   addPetPicker: false,
   transportReminders: false,
@@ -4220,6 +4221,15 @@ function AutomationTab({
             sends: "เปิด = ถ้าบิลค่าห้องจ่ายครบไปแล้วแล้วเพิ่มอาบน้ำทีหลัง กด \"ออกบิล\" ที่การ์ดอาบน้ำได้บิลอาบน้ำใบใหม่ และแก้ไขนัดเพิ่มอาบน้ำอีกรอบได้แม้น้องมีนัดอาบในช่วงพักแล้ว · ปิด = รวมบิลค่าห้องเสมอเหมือนเดิม",
             on: form.bathSeparateBill === true,
             onToggle: (v) => set({ bathSeparateBill: v }),
+          })}
+          {item({
+            emoji: "🏠",
+            title: "การ์ดนัด: โชว์ทุกห้องของบ้าน",
+            services: ["stay"],
+            when: "การ์ดนัดเข้าพักในตารางนัด",
+            sends: "เปิด = น้องบ้านเดียวกันอยู่คนละห้อง การ์ดโชว์ครบทุกห้องพร้อมชื่อน้อง เช่น \"ห้อง A (ส้ม, ดำ) + ห้อง B (ขาว)\" · ปิด = โชว์ห้องของตัวแรกเหมือนเดิม",
+            on: form.householdRooms === true,
+            onToggle: (v) => set({ householdRooms: v }),
           })}
           {item({
             emoji: "✂️",

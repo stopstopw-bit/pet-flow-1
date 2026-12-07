@@ -177,3 +177,26 @@ export function shiftRoomSegments(
   const moved = Number.isFinite(dIn) && dIn !== 0 && dIn === dOut ? segs.map((s) => ({ ...s, from: shift(s.from, dIn) })) : segs;
   return cleanRoomSegments(moved, after);
 }
+
+/**
+ * ห้องของทั้งบ้าน — น้องคนละห้องในนัดเดียวกัน ต้องเห็นครบทุกห้อง
+ * ห้องเดียวกันหมด = "ห้อง A" · คนละห้อง = "ห้อง A (ส้ม, ดำ) + ห้อง B (ขาว)"
+ */
+export function householdRoomSummary(
+  list: (StayLike & { catName?: string })[],
+  nameOf: (room?: string) => string,
+  withUnit = false
+): string {
+  if (list.length === 0) return "";
+  const byRoom = new Map<string, string[]>();
+  for (const b of list) {
+    const label = roomSummary(b, nameOf, withUnit);
+    const cats = byRoom.get(label) || [];
+    if (b.catName && !cats.includes(b.catName)) cats.push(b.catName);
+    byRoom.set(label, cats);
+  }
+  if (byRoom.size <= 1) return Array.from(byRoom.keys())[0] || "";
+  return Array.from(byRoom.entries())
+    .map(([label, cats]) => (cats.length ? `${label} (${cats.join(", ")})` : label))
+    .join(" + ");
+}
