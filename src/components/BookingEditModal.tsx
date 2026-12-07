@@ -365,7 +365,8 @@ export function BookingEditModal({
   const transportPayload = hasTransport(transport) ? transport : null;
 
   // เพิ่มอาบน้ำทีหลัง (ห้องพักที่จองไว้แล้ว) — สร้างนัดอาบน้ำในช่วงพัก = รวมเป็นนัดเดียว บิลเดียวกับการเข้าพัก
-  const isStay = booking.service === "room" && service === "room";
+  // นัดอาบน้ำที่กดเปลี่ยนกลับเป็นห้องพัก ก็ให้กล่องอาบน้ำขึ้นเลย ไม่ต้องบันทึกสองรอบ
+  const isStay = service === "room";
   const stayCats = useMemo(
     () => [booking.catName, ...siblings.map((s) => s.catName)].filter((n, i, a) => n && a.indexOf(n) === i),
     [booking.catName, siblings]
@@ -384,13 +385,14 @@ export function BookingEditModal({
       const d = (b.date || "").slice(0, 10);
       return (
         b.service === "groom" &&
+        b.id !== booking.id &&
         b.status !== "cancelled" &&
         (b.customerId || b.customerName) === who &&
         stayCats.includes(b.catName) &&
         !!d && d >= from && d <= to
       );
     });
-  }, [roomBookings, booking.customerId, booking.customerName, customerId, booking.checkin, booking.checkout, booking.date, checkinSel, checkoutSel, stayCats]);
+  }, [roomBookings, booking.id, booking.customerId, booking.customerName, customerId, booking.checkin, booking.checkout, booking.date, checkinSel, checkoutSel, stayCats]);
   /** แก้วัน/เวลาอาบน้ำที่จองไว้แล้วในช่วงพัก (id → ค่าใหม่) · ยังไม่แตะ = วันเดิม */
   const [bathEdits, setBathEdits] = useState<Record<string, { date: string; time: string }>>({});
   const bathValue = (b: { id: string; date?: string; time?: string }) => {
@@ -685,7 +687,19 @@ export function BookingEditModal({
         <DepositPanel booking={booking} siblingIds={siblings.map((s) => s.id)} onChanged={onSaved} />
         <Segmented
           value={service}
-          onChange={setService}
+          onChange={(v) => {
+            // นัดห้องพักที่จองไว้แล้ว กด "อาบน้ำ" = เปลี่ยนทั้งนัดเป็นนัดอาบน้ำ (ห้องหาย การ์ดขึ้นเป็นอาบน้ำ)
+            // คนมักกดเพราะอยากแก้วันอาบน้ำก่อนกลับ → ถามก่อน และบอกให้ไปแก้ที่กล่องอาบน้ำในห้องพักแทน
+            if (
+              v === "groom" &&
+              booking.service === "room" &&
+              !confirm(
+                "กด \"อาบน้ำ\" = เปลี่ยนนัดห้องพักนี้ทั้งนัดให้เป็นนัดอาบน้ำ (ไม่มีห้องพักแล้ว)\n\nถ้าแค่อยากแก้วัน/เวลาอาบน้ำก่อนกลับ ให้กด \"ยกเลิก\" แล้วแก้ที่กล่องอาบน้ำในหน้านี้แทน\n\nจะเปลี่ยนเป็นนัดอาบน้ำจริงไหม?"
+              )
+            )
+              return;
+            setService(v);
+          }}
           className="mb-4"
           options={[
             { id: "groom", label: "อาบน้ำ", icon: "bath" },
