@@ -17,6 +17,7 @@ import { RegistrationQrSection } from "@/components/LineSetupSection";
 import { AddCustomerModal } from "@/components/AddCustomerModal";
 import { EditCustomerSheet } from "@/components/EditCustomerSheet";
 import { PetServiceHistory } from "@/components/PetServiceHistory";
+import { CustomerSpendSummary } from "@/components/CustomerSpendSummary";
 import type { HistoryBill } from "@/lib/pet-service-history";
 import { toast } from "@/components/Toast";
 import { PreviewSendModal } from "@/components/PreviewSendModal";
@@ -3873,6 +3874,10 @@ export default function CustomersPage() {
           </div>
           <AddCatForm customerId={c.id} onAdded={() => open(c.id)} />
         </section>
+
+        {isFeatureOn(config, "customerSpend") && (
+          <CustomerSpendSummary customerId={c.id} reloadKey={selected} />
+        )}
 
         <PetServiceHistory
           cats={c.cats}
