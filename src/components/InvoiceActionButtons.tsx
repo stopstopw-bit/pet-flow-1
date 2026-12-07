@@ -28,9 +28,12 @@ type Inv = {
 export function InvoiceActionButtons({
   bookingId,
   onDone,
+  missingBath = 0,
 }: {
   bookingId?: string;
   onDone?: () => void;
+  /** อาบระหว่างพักที่ยังไม่มีค่าอาบในบิลนี้ (automation.bathBillCheck) — มี = ถามก่อนปิดบิล */
+  missingBath?: number;
 }) {
   const [inv, setInv] = useState<Inv | null>(null);
   const [busy, setBusy] = useState("");
@@ -82,6 +85,12 @@ export function InvoiceActionButtons({
   };
 
   const busyAny = busy !== "";
+  // บิลห้องพักที่มีอาบระหว่างพัก แต่ยังไม่มีค่าอาบ → ถามก่อนปิดบิล (ปิดแล้วค่าอาบจะหลุด)
+  const bathOk = () =>
+    missingBath <= 0 ||
+    window.confirm(
+      `บิลนี้ยังไม่มีค่าอาบน้ำ${missingBath > 1 ? ` (${missingBath} ตัว)` : ""} ทั้งที่มีนัดอาบระหว่างพัก\n\nกด "ยกเลิก" แล้วไปหน้าบิลเพื่อเพิ่มค่าอาบก่อน\nหรือกด "ตกลง" ถ้าไม่ต้องคิดค่าอาบ (เช่น หักคอร์ส/แถมฟรี)`
+    );
   // ถามก่อนเสมอ: ยืนยันลงบัญชี แล้วถามแยกว่าจะส่งการ์ดขอบคุณไหม (เดิมกดทีเดียวส่งการ์ดเลย)
   const receiveDeposit = () => {
     const ask = askDepositReceive(inv.customerName, inv.deposit ?? 0, !!inv.lineUserId);
@@ -93,12 +102,14 @@ export function InvoiceActionButtons({
     );
   };
   const paidTransfer = () =>
+    bathOk() &&
     act(
       "paid_transfer",
       { action: "mark_paid", paymentMethod: "transfer" },
       "รับเงินแล้ว ✅ (ปิดบิล)"
     );
   const paidCash = () =>
+    bathOk() &&
     act("paid_cash", { action: "mark_paid", paymentMethod: "cash" }, "รับเงินสดแล้ว 💵 (ปิดบิล)");
   const unmarkPaid = () =>
     act(

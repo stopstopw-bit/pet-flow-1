@@ -3548,6 +3548,7 @@ const AUTOMATION_DEFAULT = {
   stayNotes: false,
   customCards: true,
   bathSeparateBill: false,
+  bathBillCheck: false,
   householdRooms: false,
   shortCombinedForm: false,
   addPetPicker: false,
@@ -4221,6 +4222,15 @@ function AutomationTab({
             sends: "เปิด = ถ้าบิลค่าห้องจ่ายครบไปแล้วแล้วเพิ่มอาบน้ำทีหลัง กด \"ออกบิล\" ที่การ์ดอาบน้ำได้บิลอาบน้ำใบใหม่ และแก้ไขนัดเพิ่มอาบน้ำอีกรอบได้แม้น้องมีนัดอาบในช่วงพักแล้ว · ปิด = รวมบิลค่าห้องเสมอเหมือนเดิม",
             on: form.bathSeparateBill === true,
             onToggle: (v) => set({ bathSeparateBill: v }),
+          })}
+          {item({
+            emoji: "🛁",
+            title: "เตือนลืมใส่ค่าอาบน้ำในบิลห้องพัก",
+            services: ["groom", "stay"],
+            when: "การ์ดนัดในตารางนัด · ปุ่มรับเงิน/ปิดบิล · หน้าคิดเงิน",
+            sends: "เปิด = มีอาบระหว่างพักแต่บิลค่าห้องที่ยังไม่ปิดยังไม่มีค่าอาบ → ป้าย \"ยังไม่ได้ใส่ค่าอาบน้ำ\" บนการ์ดนัด และถามก่อนรับเงิน/ปิดบิล · ปิด = ไม่เตือน เหมือนเดิม",
+            on: form.bathBillCheck === true,
+            onToggle: (v) => set({ bathBillCheck: v }),
           })}
           {item({
             emoji: "🏠",

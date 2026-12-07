@@ -123,7 +123,7 @@ export type BathBillLike = {
   status?: string;
   createdAt?: string;
   deletedAt?: string;
-  items?: { kind?: string; qty?: number }[];
+  items?: { kind?: string; qty?: number; label?: string }[];
 };
 
 /**
@@ -162,6 +162,46 @@ export function separateBathIds<T extends GroupableBooking>(list: T[], bills: Ba
     );
     if (covered >= rest.length) continue;
     for (const b of rest) if (billedAt && b.createdAt && b.createdAt > billedAt) out.add(b.id);
+  }
+  return out;
+}
+
+/** รายการในบิลที่นับเป็น "ค่าอาบน้ำ" — โปรแกรมอาบน้ำ หรือรายการพิมพ์เองที่มีคำว่าอาบ (ไม่นับขายคอร์ส/สินค้า) */
+function isBathLine(it: { kind?: string; label?: string }): boolean {
+  if (it.kind === "grooming") return true;
+  if (it.kind === "package" || it.kind === "product" || it.kind === "room") return false;
+  return /อาบ/.test(it.label || "");
+}
+
+/**
+ * กันลืมใส่ค่าอาบน้ำ — บิลค่าห้องที่ยังเปิดอยู่ (ยังไม่ปิดบิล) แต่มีนัดอาบระหว่างพัก
+ * มากกว่ารายการอาบน้ำในบิล (ร้านมักเพิ่มค่าอาบทีหลัง เพราะตอนออกบิลยังไม่รู้ว่าลูกค้าจะอาบโปรแกรมไหน)
+ * เปิดรายร้านที่ automation.bathBillCheck (ไม่มีค่า = ปิด)
+ *
+ * คืน Map: id นัดทุกตัวในบ้าน/การเข้าพักนั้น (ทั้งนัดเข้าพักและนัดอาบ) → จำนวนตัวที่ยังไม่มีค่าอาบในบิล
+ * ไม่นับ: ยังไม่ได้ออกบิลเลย (ออกบิลจากนัดจะดึงอาบน้ำเข้าเอง), บิลปิดหมดแล้ว
+ */
+export function bathsMissingFromBill<T extends GroupableBooking>(
+  list: T[],
+  bills: BathBillLike[],
+  /** อาบก่อนกลับที่ออกบิลแยก (ใช้ชุดเดียวกับหน้าจอ — ดู separateBathIds) */
+  separate?: Set<string>
+): Map<string, number> {
+  const out = new Map<string, number>();
+  const live = bills.filter((i) => !i.deletedAt && i.bookingId);
+  for (const group of groupForBilling(list, separate)) {
+    const baths = group.filter((b) => b.service !== "room" && !!stayForGroom(b, list));
+    if (baths.length === 0) continue;
+    const ids = new Set(group.map((b) => b.id));
+    const groupBills = live.filter((i) => ids.has(i.bookingId as string));
+    if (!groupBills.some((i) => i.status !== "paid")) continue;
+    const covered = groupBills.reduce(
+      (n, i) => n + (i.items || []).filter(isBathLine).reduce((m, it) => m + (it.qty || 1), 0),
+      0
+    );
+    const missing = baths.length - covered;
+    if (missing <= 0) continue;
+    for (const id of ids) out.set(id, missing);
   }
   return out;
 }
