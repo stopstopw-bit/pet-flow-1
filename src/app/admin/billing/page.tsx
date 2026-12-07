@@ -22,7 +22,7 @@ import { savedPopup, toast } from "@/components/Toast";
 import { askSendReceipt } from "@/lib/receipt-ask";
 import { Icon, type IconName } from "@/components/Icon";
 import { Avatar, EmptyState, MoreMenu, SearchField, Segmented, SectionLabel } from "@/components/ui";
-import { groupCatNames, groupForBilling, separateBathIds } from "@/lib/booking-group";
+import { bathsMissingFromBill, groupCatNames, groupForBilling, separateBathIds } from "@/lib/booking-group";
 import { configForBranch, knownBranchId, readBranchCookie } from "@/lib/branches";
 import { formatThaiDateShort } from "@/lib/format-thai-date";
 import { catKey, guessBookingForBill, parseCatNames, unbilledBookingGroups } from "@/lib/bill-booking-match";
@@ -653,6 +653,8 @@ function BillsView({ tabs }: { tabs: React.ReactNode }) {
   const [pointRewards, setPointRewards] = useState<PointReward[]>([]);
   // อาบก่อนกลับที่เพิ่มหลังปิดบิลค่าห้อง → ออกบิลแยก (เปิดรายร้าน automation.bathSeparateBill)
   const [bathSepOn, setBathSepOn] = useState(false);
+  // กันลืมใส่ค่าอาบน้ำในบิลห้องพัก (เปิดรายร้าน automation.bathBillCheck)
+  const [bathCheckOn, setBathCheckOn] = useState(false);
   const [redeeming, setRedeeming] = useState("");
   /** บิลที่กำลังจะแลกแต้มเข้า (จากเมนู ⋯ ของบิล) */
   const [redeemFor, setRedeemFor] = useState<Invoice | null>(null);
@@ -779,6 +781,7 @@ function BillsView({ tabs }: { tabs: React.ReactNode }) {
     setPromos(pj.promos || []);
     setInvoices(ij.invoices || []);
     setBathSepOn(config?.automation?.bathSeparateBill === true);
+    setBathCheckOn(config?.automation?.bathBillCheck === true);
     const nightly = (config?.rooms || []).map(
       (r: { id: string; name: string; price: number } & Parameters<typeof roomPricing>[0]) => ({
         id: r.id,
@@ -2373,14 +2376,26 @@ function BillsView({ tabs }: { tabs: React.ReactNode }) {
     const close = () => setPayFor(null);
     // บิลที่หักคอร์สจนยอดเหลือ 0 — ปิดบิลได้เลยโดยไม่ต้องเลือกโอน/เงินสด (ลูกค้าจ่ายค่าคอร์สไปแล้ว)
     const coveredByCourse = !!inv.packageId && due === 0;
-    const rows: { key: string; icon: string; title: string; sub?: string; run: () => void; when: boolean }[] = [
+    // กันลืมใส่ค่าอาบน้ำ — มีอาบระหว่างพักแต่บิลค่าห้องยังไม่มีค่าอาบ → เตือน + ถามก่อนปิดบิล
+    const bathMiss =
+      bathCheckOn && inv.bookingId
+        ? bathsMissingFromBill(bookings, invoices, bathSepOn ? separateBathIds(bookings, invoices) : undefined).get(
+            inv.bookingId
+          ) || 0
+        : 0;
+    const bathOk = () =>
+      bathMiss <= 0 ||
+      window.confirm(
+        `บิลนี้ยังไม่มีค่าอาบน้ำ${bathMiss > 1 ? ` (${bathMiss} ตัว)` : ""} ทั้งที่มีนัดอาบระหว่างพัก\n\nกด "ยกเลิก" แล้วแก้ไขบิลเพื่อเพิ่มค่าอาบก่อน\nหรือกด "ตกลง" ถ้าไม่ต้องคิดค่าอาบ (เช่น หักคอร์ส/แถมฟรี)`
+      );
+    const rows: { key: string; icon: string; title: string; sub?: string; run: () => unknown; when: boolean }[] = [
       {
         key: "package",
         icon: "ticket",
         title: "ปิดบิล · หักจากคอร์ส",
         sub: "จ่ายค่าคอร์สไปแล้ว · ไม่มีเงินเข้า ไม่ลงรายรับ",
         when: coveredByCourse,
-        run: () => markPaid(inv.id, "package"),
+        run: () => bathOk() && markPaid(inv.id, "package"),
       },
       {
         key: "apply_deposit_credit",
@@ -2414,7 +2429,7 @@ function BillsView({ tabs }: { tabs: React.ReactNode }) {
         title: got > 0 ? "รับเงินที่เหลือ · โอน (ปิดบิล)" : "รับเต็มจำนวน · โอน (ปิดบิล)",
         sub: `${due.toLocaleString()} ฿ · ปิดบิล ลงบัญชี + แต้ม`,
         when: !coveredByCourse,
-        run: () => markPaid(inv.id, "transfer"),
+        run: () => bathOk() && markPaid(inv.id, "transfer"),
       },
       {
         key: "cash",
@@ -2422,7 +2437,7 @@ function BillsView({ tabs }: { tabs: React.ReactNode }) {
         title: got > 0 ? "รับเงินที่เหลือ · เงินสด (ปิดบิล)" : "รับเต็มจำนวน · เงินสด (ปิดบิล)",
         sub: `${due.toLocaleString()} ฿`,
         when: !coveredByCourse,
-        run: () => markPaid(inv.id, "cash"),
+        run: () => bathOk() && markPaid(inv.id, "cash"),
       },
       // ช่องทางที่ร้านเพิ่มเอง (ตั้งค่า › บัญชี) — ลงบัญชีแบบไม่ใช่เงินสด จดชื่อช่องทางไว้
       ...(siteConfig?.payment?.extraMethods || [])
@@ -2433,7 +2448,7 @@ function BillsView({ tabs }: { tabs: React.ReactNode }) {
           title: `${got > 0 ? "รับเงินที่เหลือ" : "รับเต็มจำนวน"} · ${m} (ปิดบิล)`,
           sub: `${due.toLocaleString()} ฿`,
           when: !coveredByCourse,
-          run: () => markPaid(inv.id, "transfer", m),
+          run: () => bathOk() && markPaid(inv.id, "transfer", m),
         })),
       {
         key: "member",
@@ -2441,7 +2456,7 @@ function BillsView({ tabs }: { tabs: React.ReactNode }) {
         title: "หักเครดิต Member",
         sub: "ดูยอดก่อนยืนยัน",
         when: isMember && !coveredByCourse,
-        run: () => setConfirmCredit(inv),
+        run: () => bathOk() && setConfirmCredit(inv),
       },
       {
         key: "partial",
@@ -2476,6 +2491,15 @@ function BillsView({ tabs }: { tabs: React.ReactNode }) {
               <p className="text-[10px] text-brown-soft">ยอดค้าง</p>
             </div>
           </div>
+          {bathMiss > 0 && (
+            <div className="mb-3 flex items-start gap-2 rounded-petflow-sm border border-wait/40 bg-wait/10 px-3 py-2 text-xs font-bold text-wait">
+              <Icon name="alert" size={16} strokeWidth={2.2} className="mt-px shrink-0" />
+              <span>
+                ยังไม่ได้ใส่ค่าอาบน้ำ{bathMiss > 1 ? ` (${bathMiss} ตัว)` : ""} — มีนัดอาบระหว่างพัก แต่บิลนี้ยังไม่มีรายการอาบน้ำ
+                แก้ไขบิลเพิ่มค่าอาบก่อนรับเงิน
+              </span>
+            </div>
+          )}
           {got > 0 && (
             <div className="mb-3 space-y-1 rounded-petflow-sm bg-paper/60 px-3 py-2 text-xs">
               <div className="flex justify-between text-brown-soft">

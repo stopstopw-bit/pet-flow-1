@@ -16,7 +16,14 @@ import { InvoiceActionButtons } from "@/components/InvoiceActionButtons";
 import { bookingOnDate } from "@/lib/booking-customer-match";
 import { toast } from "@/components/Toast";
 import { PreviewSendModal } from "@/components/PreviewSendModal";
-import { bookingGroupKey, groupBookings, separateBathIds, stayForGroom, type BathBillLike } from "@/lib/booking-group";
+import {
+  bathsMissingFromBill,
+  bookingGroupKey,
+  groupBookings,
+  separateBathIds,
+  stayForGroom,
+  type BathBillLike,
+} from "@/lib/booking-group";
 import { StayNoteBox } from "@/components/StayNoteBox";
 import {
   attachClosures,
@@ -860,6 +867,8 @@ export function BookingCalendar() {
   const [extrasOn, setExtrasOn] = useState(false);
   // อาบก่อนกลับที่เพิ่มหลังปิดบิลค่าห้อง → ออกบิลแยก (automation.bathSeparateBill)
   const [bathSepOn, setBathSepOn] = useState(false);
+  // กันลืมใส่ค่าอาบน้ำในบิลห้องพัก (เปิดรายร้าน automation.bathBillCheck)
+  const [bathCheckOn, setBathCheckOn] = useState(false);
   // น้องบ้านเดียวกันคนละห้อง → การ์ดโชว์ทุกห้อง (เปิดรายร้าน automation.householdRooms)
   const [householdRoomsOn, setHouseholdRoomsOn] = useState(false);
   const [stayNotesOn, setStayNotesOn] = useState(false);
@@ -1100,6 +1109,7 @@ export function BookingCalendar() {
     setRoomClosures(d.config?.roomClosures || []);
     setExtrasOn(d.config?.automation?.billExtras === true);
     setBathSepOn(d.config?.automation?.bathSeparateBill === true);
+    setBathCheckOn(d.config?.automation?.bathBillCheck === true);
     setHouseholdRoomsOn(d.config?.automation?.householdRooms === true);
     setStayNotesOn(d.config?.automation?.stayNotes === true);
     setPetPickerOn(d.config?.automation?.addPetPicker === true);
@@ -1184,6 +1194,13 @@ export function BookingCalendar() {
   const sepBaths = useMemo(
     () => (bathSepOn ? separateBathIds(liveBookings, billList as BathBillLike[]) : new Set<string>()),
     [bathSepOn, liveBookings, billList]
+  );
+  const missingBath = useMemo(
+    () =>
+      bathCheckOn
+        ? bathsMissingFromBill(liveBookings, billList as BathBillLike[], sepBaths)
+        : new Map<string, number>(),
+    [bathCheckOn, liveBookings, billList, sepBaths]
   );
   const managing = useMemo(() => {
     if (!managingIds) return null;
@@ -2602,6 +2619,9 @@ export function BookingCalendar() {
               );
               const stage = effectiveBookingStatus(statusOf(group[0]), today, billedIds);
               const withBath = [...group, ...bathRows];
+              const bathMissing = Math.max(0, ...group.map((x) => missingBath.get(x.id) || 0));
+              // บิลของการเข้าพักนี้ (ใบที่ต้องเพิ่มค่าอาบ) — การ์ดอาบระหว่างพักชี้ไปบิลค่าห้อง
+              const stayBillId = inStayBath && hostStay ? hostStay.id : b.id;
               // "พร้อมกลับบ้าน" ส่งการ์ดหาลูกค้าทันที — ขึ้นเป็นปุ่มหลักเฉพาะวันกลับบ้าน (หรือเลยมาแล้ว)
               // ก่อนหน้านั้นพับไว้ในเมนู ⋯ กันเผลอกดตั้งแต่วันยืนยันนัด
               const leaveDay = (b.service === "room" ? b.checkout || b.checkin || b.date : b.date || "").slice(0, 10);
@@ -2949,6 +2969,19 @@ export function BookingCalendar() {
                 {/* คำตอบทุกข้อที่ลูกค้ากรอกไว้ (ก่อนอาบน้ำ/ก่อนเข้าพัก) — กดเปิดดูได้ตรงนี้ ไม่ต้องย้อนหาใน Telegram */}
                 <IntakeAnswers key={group.map((x) => x.id).join(",")} ids={group.map((x) => x.id)} />
 
+                {bathMissing > 0 && (
+                  <Link
+                    href={`/admin/billing?bookingId=${stayBillId}`}
+                    className="mt-3 flex items-center gap-2 rounded-petflow-sm border border-wait/40 bg-wait/10 px-3 py-2 text-xs font-extrabold text-wait"
+                  >
+                    <Icon name="alert" size={16} strokeWidth={2.2} />
+                    <span className="min-w-0 flex-1">
+                      ยังไม่ได้ใส่ค่าอาบน้ำในบิล{bathMissing > 1 ? ` (${bathMissing} ตัว)` : ""}
+                      <span className="block text-[11px] font-bold opacity-80">กดเพื่อเพิ่มในบิลห้องพักก่อนรับเงิน</span>
+                    </span>
+                    <Icon name="chevron" size={16} />
+                  </Link>
+                )}
                 {/* แถวปุ่ม: ปุ่มหลัก 1 ปุ่ม · สถานะบิล · เมนู ⋯ รวมปุ่มรองทั้งหมด */}
                 <div className="mt-3 flex items-center gap-2">
                   {primary ? (
@@ -2992,7 +3025,7 @@ export function BookingCalendar() {
                     checkoutTimeKnown={!!b.pickupTime}
                     onDone={load}
                   />
-                  <InvoiceActionButtons bookingId={b.id} onDone={load} />
+                  <InvoiceActionButtons bookingId={b.id} onDone={load} missingBath={bathMissing} />
                 </div>
               </li>
               );
