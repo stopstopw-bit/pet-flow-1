@@ -130,6 +130,8 @@ const STAFF_API_MENUS: [string, string[]][] = [
   ["/api/audit", ["/admin/settings"]],
   ["/api/export/sheets", ["/admin/customers", "/admin/finance", "/admin/tax"]],
   ["/api/finance", ["/admin/finance", "/admin/tax"]],
+  // ยอดเงินรวมของลูกค้า — พนักงานที่ดูบิลหรือบัญชีได้เท่านั้น
+  ["/api/customers/spend", ["/admin/billing", "/admin/finance"]],
   ["/api/line/broadcast", ["/admin/promos"]],
   ["/api/setup", ["/admin/setup"]],
   ["/api/admin/migrate-photos", ["/admin/setup"]],
