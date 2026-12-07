@@ -3570,6 +3570,7 @@ const AUTOMATION_DEFAULT = {
   bathBillCheck: false,
   householdRooms: false,
   shortCombinedForm: false,
+  careSheet: false,
   addPetPicker: false,
   transportReminders: false,
   groomInfoEnabled: true,
@@ -4268,6 +4269,15 @@ function AutomationTab({
             sends: "เปิด = ส่วนอาบน้ำไม่ถาม \"สุขภาพ\" (ใช้คำตอบโรคประจำตัว), ไม่ถามแพ้อะไรถ้าตอบตอนสมัครแล้ว, อาบครั้งแรกไม่ถามวิธีเป่าขน · ปิด = ฟอร์มเหมือนเดิม",
             on: form.shortCombinedForm === true,
             onToggle: (v) => set({ shortCombinedForm: v }),
+          })}
+          {item({
+            emoji: "📋",
+            title: "พิมพ์เช็กลิสต์ดูแลน้องรายวัน",
+            services: ["stay"],
+            when: "ตารางนัด › พิมพ์เช็กลิสต์ดูแล",
+            sends: "เปิด = พิมพ์ใบ A4 ติดหน้าห้อง 1 ใบต่อบ้าน: สรุปคำตอบลูกค้า (อาหาร การดูแล สุขภาพ) + ตารางติ๊กมื้ออาหาร อึ/ฉี่ เช้า-เย็น ทุกวันที่พัก จัดช่องตามคำตอบของแต่ละบ้าน · ปิด = ไม่มีเมนูนี้",
+            on: form.careSheet === true,
+            onToggle: (v) => set({ careSheet: v }),
           })}
           {item({
             emoji: "🐾",

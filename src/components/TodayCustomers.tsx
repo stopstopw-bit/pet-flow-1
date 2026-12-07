@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
+import { useConfig } from "@/components/ConfigProvider";
 import { IntakeAnswers } from "@/components/IntakeAnswers";
 import type { BriefItem, BriefKind, TodayBrief } from "@/lib/today-brief";
 
@@ -26,6 +27,7 @@ const label = (it: { cat?: string; text: string }) => (it.cat ? `${it.cat}: ${it
  * 1 การ์ด = 1 บ้าน · โชว์ "ต้องระวัง" + "ต้องทำวันนี้" + "การดูแล" จากคำตอบลูกค้าเลย ไม่ต้องกดเข้าไปอ่านทีละฟอร์ม
  */
 export function TodayCustomers() {
+  const careSheetOn = useConfig().config.automation?.careSheet === true;
   const [items, setItems] = useState<TodayBrief[] | null>(null);
   const [error, setError] = useState(false);
 
@@ -54,9 +56,16 @@ export function TodayCustomers() {
             {redCount ? <span className="font-bold text-red-600"> · ต้องระวัง {redCount} เรื่อง</span> : null}
           </p>
         </div>
-        <Link href="/admin/schedule" className="text-xs font-bold text-latte-deep">
-          ดูตารางนัด
-        </Link>
+        <div className="flex items-center gap-3">
+          {careSheetOn && (
+            <Link href="/admin/schedule/care-sheet" className="text-xs font-bold text-latte-deep">
+              พิมพ์เช็กลิสต์
+            </Link>
+          )}
+          <Link href="/admin/schedule" className="text-xs font-bold text-latte-deep">
+            ดูตารางนัด
+          </Link>
+        </div>
       </div>
 
       {error && (
