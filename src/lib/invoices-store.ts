@@ -331,6 +331,61 @@ async function redeemCoupons(ids: string[], invoiceId: string): Promise<boolean>
   return true;
 }
 
+/**
+ * ป้ายส่วนลด = ชื่อโปร + บอกว่าแลกแต้มมา (ถ้าบิลนี้มีคูปองที่ได้จากการแลกแต้ม)
+ * ร้านเปิดเองที่ ตั้งค่า › แต้ม (ค่าเริ่มต้น = ว่าง = ปิด ไม่เปลี่ยนบิลของร้านไหนเลย)
+ */
+async function withPointsLabel(
+  invoiceId: string,
+  promoLabel?: string,
+  customerId?: string
+): Promise<string | undefined> {
+  try {
+    const cfg = await getSiteConfig();
+    const tpl = (cfg.pointsDiscountLabel || "").trim();
+    if (!tpl) return promoLabel;
+    const coupons = (await findCouponsByInvoice(invoiceId)).filter((c) =>
+      (c.reason || "").startsWith("แลกจากแต้ม")
+    );
+    if (!coupons.length) return promoLabel;
+    let points = 0;
+    let known = true;
+    let baht = 0;
+    for (const c of coupons) {
+      baht += Math.max(0, Math.round(c.amount || 0));
+      const name = (c.reason || "").replace(/^แลกจากแต้ม:\s*/, "").trim();
+      const tier = cfg.pointsRewards.find((r) => r.reward.th.trim() === name);
+      if (tier) points += tier.points;
+      else known = false;
+    }
+    // แต้มคงเหลือของลูกค้า ณ ตอนบันทึกบิล (หักแต้มที่แลกไปแล้ว)
+    let tplUse = tpl;
+    if (/\{left\}/.test(tplUse)) {
+      let left: number | null = null;
+      if (customerId) {
+        try {
+          const { getAccount } = await import("./points-store");
+          left = (await getAccount("", "", customerId)).points;
+        } catch {
+          left = null;
+        }
+      }
+      tplUse =
+        left === null
+          ? tplUse.replace(/\s*[·,(]?\s*เหลือ\s*\{left\}\s*แต้ม\)?/g, "").replace(/\{left\}/g, "")
+          : tplUse.replace(/\{left\}/g, left.toLocaleString());
+    }
+    const part = (known && points > 0 ? tplUse : tplUse.replace(/\s*\{points\}\s*แต้ม/g, "").replace(/\{points\}/g, ""))
+      .replace(/\{points\}/g, points.toLocaleString())
+      .replace(/\{baht\}/g, baht.toLocaleString())
+      .trim();
+    if (!part) return promoLabel;
+    return [promoLabel, part].filter(Boolean).join(" + ");
+  } catch {
+    return promoLabel;
+  }
+}
+
 export async function createInvoice(data: {
   customerId: string;
   lineUserId?: string;
@@ -388,6 +443,7 @@ export async function createInvoice(data: {
   if (couponIds.length && !(await redeemCoupons(couponIds, invoiceId))) {
     throw new Error("coupon_race");
   }
+  const fullLabel = couponIds.length ? await withPointsLabel(invoiceId, label, data.customerId) : label;
   let deposit = Math.min(total, Math.max(0, Math.round(data.deposit || 0)));
 
   // มัดจำที่เคยเรียกเก็บไว้ล่วงหน้า (ยังไม่ผูกบิลไหน — เช่น เรียกเก็บจากหน้าปฏิทินก่อนออกบิล)
@@ -419,7 +475,7 @@ export async function createInvoice(data: {
     discount,
     deposit,
     promoId: data.promoId,
-    promoLabel: label,
+    promoLabel: fullLabel,
     total,
     status: "pending",
     bookingId: data.bookingId,
@@ -649,7 +705,7 @@ export async function updateInvoice(
   inv.total = total;
   inv.deposit = deposit;
   inv.promoId = promoId || undefined; // "" = เอาโปรออก
-  inv.promoLabel = label;
+  inv.promoLabel = await withPointsLabel(id, label, inv.customerId);
   if (patch.packageId) {
     inv.packageId = patch.packageId;
     inv.packageUnits = patch.packageUnits && patch.packageUnits > 1 ? Math.round(patch.packageUnits) : undefined;
@@ -707,7 +763,11 @@ export async function applyCouponToInvoice(id: string, couponId: string) {
 
   const discount = Math.min(inv.subtotal, (inv.discount || 0) + amount);
   const total = inv.subtotal - discount;
-  const next = { ...inv, discount, total, deposit: Math.min(total, inv.deposit || 0) };
+  const { label: calcLabel } = await calcPromoDiscount(inv.promoId, inv.subtotal);
+  // โปรถูกลบไปแล้ว = คงชื่อโปรเดิมไว้ (ตัดส่วน "แลกแต้ม" เดิมออกก่อน กันซ้ำ)
+  const baseLabel = calcLabel ?? (inv.promoId ? inv.promoLabel?.split(" + ")[0] : undefined);
+  const promoLabel = await withPointsLabel(id, baseLabel, inv.customerId);
+  const next = { ...inv, discount, total, promoLabel, deposit: Math.min(total, inv.deposit || 0) };
   const sb = getSupabase();
   if (sb) {
     const { error } = await sb
