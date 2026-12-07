@@ -335,7 +335,11 @@ async function redeemCoupons(ids: string[], invoiceId: string): Promise<boolean>
  * ป้ายส่วนลด = ชื่อโปร + บอกว่าแลกแต้มมา (ถ้าบิลนี้มีคูปองที่ได้จากการแลกแต้ม)
  * ร้านเปิดเองที่ ตั้งค่า › แต้ม (ค่าเริ่มต้น = ว่าง = ปิด ไม่เปลี่ยนบิลของร้านไหนเลย)
  */
-async function withPointsLabel(invoiceId: string, promoLabel?: string): Promise<string | undefined> {
+async function withPointsLabel(
+  invoiceId: string,
+  promoLabel?: string,
+  customerId?: string
+): Promise<string | undefined> {
   try {
     const cfg = await getSiteConfig();
     const tpl = (cfg.pointsDiscountLabel || "").trim();
@@ -354,7 +358,24 @@ async function withPointsLabel(invoiceId: string, promoLabel?: string): Promise<
       if (tier) points += tier.points;
       else known = false;
     }
-    const part = (known && points > 0 ? tpl : tpl.replace(/\s*\{points\}\s*แต้ม/g, "").replace(/\{points\}/g, ""))
+    // แต้มคงเหลือของลูกค้า ณ ตอนบันทึกบิล (หักแต้มที่แลกไปแล้ว)
+    let tplUse = tpl;
+    if (/\{left\}/.test(tplUse)) {
+      let left: number | null = null;
+      if (customerId) {
+        try {
+          const { getAccount } = await import("./points-store");
+          left = (await getAccount("", "", customerId)).points;
+        } catch {
+          left = null;
+        }
+      }
+      tplUse =
+        left === null
+          ? tplUse.replace(/\s*[·,(]?\s*เหลือ\s*\{left\}\s*แต้ม\)?/g, "").replace(/\{left\}/g, "")
+          : tplUse.replace(/\{left\}/g, left.toLocaleString());
+    }
+    const part = (known && points > 0 ? tplUse : tplUse.replace(/\s*\{points\}\s*แต้ม/g, "").replace(/\{points\}/g, ""))
       .replace(/\{points\}/g, points.toLocaleString())
       .replace(/\{baht\}/g, baht.toLocaleString())
       .trim();
@@ -422,7 +443,7 @@ export async function createInvoice(data: {
   if (couponIds.length && !(await redeemCoupons(couponIds, invoiceId))) {
     throw new Error("coupon_race");
   }
-  const fullLabel = couponIds.length ? await withPointsLabel(invoiceId, label) : label;
+  const fullLabel = couponIds.length ? await withPointsLabel(invoiceId, label, data.customerId) : label;
   let deposit = Math.min(total, Math.max(0, Math.round(data.deposit || 0)));
 
   // มัดจำที่เคยเรียกเก็บไว้ล่วงหน้า (ยังไม่ผูกบิลไหน — เช่น เรียกเก็บจากหน้าปฏิทินก่อนออกบิล)
@@ -677,7 +698,7 @@ export async function updateInvoice(
   inv.total = total;
   inv.deposit = deposit;
   inv.promoId = promoId || undefined; // "" = เอาโปรออก
-  inv.promoLabel = await withPointsLabel(id, label);
+  inv.promoLabel = await withPointsLabel(id, label, inv.customerId);
   if (patch.packageId) {
     inv.packageId = patch.packageId;
     inv.packageUnits = patch.packageUnits && patch.packageUnits > 1 ? Math.round(patch.packageUnits) : undefined;
@@ -738,7 +759,7 @@ export async function applyCouponToInvoice(id: string, couponId: string) {
   const { label: calcLabel } = await calcPromoDiscount(inv.promoId, inv.subtotal);
   // โปรถูกลบไปแล้ว = คงชื่อโปรเดิมไว้ (ตัดส่วน "แลกแต้ม" เดิมออกก่อน กันซ้ำ)
   const baseLabel = calcLabel ?? (inv.promoId ? inv.promoLabel?.split(" + ")[0] : undefined);
-  const promoLabel = await withPointsLabel(id, baseLabel);
+  const promoLabel = await withPointsLabel(id, baseLabel, inv.customerId);
   const next = { ...inv, discount, total, promoLabel, deposit: Math.min(total, inv.deposit || 0) };
   const sb = getSupabase();
   if (sb) {

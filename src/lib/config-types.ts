@@ -404,7 +404,7 @@ export type SiteConfig = {
   transport: LocalizedLines;
   pointsRewards: PointsRewardConfig[];
   /**
-   * ป้ายบอกในบิล/การ์ด LINE/เอกสาร เมื่อส่วนลดมาจากการแลกแต้ม — {points} = จำนวนแต้ม, {baht} = ยอดลด
+   * ป้ายบอกในบิล/การ์ด LINE/เอกสาร เมื่อส่วนลดมาจากการแลกแต้ม — {points} = จำนวนแต้ม, {left} = แต้มคงเหลือ, {baht} = ยอดลด
    * ไม่ตั้ง/ว่าง = ปิด (ค่าเริ่มต้น) · ร้านเปิดเองที่ ตั้งค่า › แต้ม
    */
   pointsDiscountLabel?: string;
