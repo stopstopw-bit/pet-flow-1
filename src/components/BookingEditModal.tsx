@@ -373,8 +373,13 @@ export function BookingEditModal({
   /** นัดอาบน้ำที่มีอยู่แล้วในช่วงพัก (ตัวไหนมีแล้ว ไม่ต้องสร้างซ้ำ) */
   const bathsInStay = useMemo(() => {
     const who = booking.customerId || customerId || booking.customerName;
-    const from = (checkinSel || "").slice(0, 10);
-    const to = (checkoutSel || checkinSel || "").slice(0, 10);
+    // ช่วงพักเดิม + ช่วงที่กำลังเลือก — เลื่อนวันพักแล้วอาบน้ำเดิมยังโผล่ให้แก้วันตามได้
+    const origIn = (booking.checkin || booking.date || "").slice(0, 10);
+    const origOut = (booking.checkout || booking.checkin || booking.date || "").slice(0, 10);
+    const selIn = (checkinSel || "").slice(0, 10);
+    const selOut = (checkoutSel || checkinSel || "").slice(0, 10);
+    const from = [origIn, selIn].filter(Boolean).sort()[0] || "";
+    const to = [origOut, selOut].filter(Boolean).sort().pop() || "";
     return (roomBookings as (BoardBooking & { date?: string; time?: string })[]).filter((b) => {
       const d = (b.date || "").slice(0, 10);
       return (
@@ -385,7 +390,21 @@ export function BookingEditModal({
         !!d && d >= from && d <= to
       );
     });
-  }, [roomBookings, booking.customerId, booking.customerName, customerId, checkinSel, checkoutSel, stayCats]);
+  }, [roomBookings, booking.customerId, booking.customerName, customerId, booking.checkin, booking.checkout, booking.date, checkinSel, checkoutSel, stayCats]);
+  /** แก้วัน/เวลาอาบน้ำที่จองไว้แล้วในช่วงพัก (id → ค่าใหม่) · ยังไม่แตะ = วันเดิม */
+  const [bathEdits, setBathEdits] = useState<Record<string, { date: string; time: string }>>({});
+  const bathValue = (b: { id: string; date?: string; time?: string }) => {
+    const e = bathEdits[b.id];
+    if (e) return e;
+    // petflow: ไม่เลื่อนวันอาบน้ำตามเองอัตโนมัติ — เปลี่ยนเฉพาะตอนพนักงานแก้ในช่องนี้
+    const date = (b.date || "").slice(0, 10);
+    return { date, time: b.time || "" };
+  };
+  const editBath = (b: { id: string; date?: string; time?: string }, patch: Partial<{ date: string; time: string }>) =>
+    setBathEdits((p) => ({ ...p, [b.id]: { ...bathValue(b), ...patch } }));
+  const bathChanges = bathsInStay
+    .map((b) => ({ b, v: bathValue(b) }))
+    .filter(({ b, v }) => v.date && (v.date !== (b.date || "").slice(0, 10) || v.time !== (b.time || "")));
   const catsNeedBath = stayCats.filter((n) => !bathsInStay.some((b) => b.catName === n));
   const [addBath, setAddBath] = useState(false);
   const [bathCats, setBathCats] = useState<string[]>([]);
@@ -418,6 +437,12 @@ export function BookingEditModal({
       const inStay = bathDate >= checkinSel && bathDate <= (checkoutSel || checkinSel);
       if (!inStay && !confirm("วันอาบน้ำอยู่นอกช่วงเข้าพัก — จะกลายเป็นนัดอาบน้ำแยก ไม่รวมบิลเดียวกับห้องพัก บันทึกต่อไหม?")) return;
       if (!confirmClashes(bathClashes)) return;
+    }
+    if (isStay && bathChanges.length) {
+      const outside = bathChanges.some(
+        ({ v }) => v.date < checkinSel.slice(0, 10) || v.date > (checkoutSel || checkinSel).slice(0, 10)
+      );
+      if (outside && !confirm("วันอาบน้ำอยู่นอกช่วงเข้าพัก — จะกลายเป็นนัดอาบน้ำแยก ไม่รวมบิลเดียวกับห้องพัก บันทึกต่อไหม?")) return;
     }
     setSaving(true);
     const payload =
@@ -552,6 +577,19 @@ export function BookingEditModal({
       }
     }
 
+    // 3.5) แก้วัน/เวลาอาบน้ำที่จองไว้แล้ว — เลื่อนทีละนัด (นัดอาบน้ำยังอยู่ในช่วงพัก = นัดเดียว บิลเดียวเหมือนเดิม)
+    let bathMoved = 0;
+    if (isStay) {
+      for (const { b, v } of bathChanges) {
+        const r = await fetch("/api/bookings", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: b.id, action: "reschedule", applyToGroup: false, date: v.date, time: v.time }),
+        });
+        if (r.ok) bathMoved += 1;
+      }
+    }
+
     // 4) เพิ่มอาบน้ำทีหลัง — นัดอาบน้ำในช่วงพัก ระบบนับเป็นนัดเดียว บิลเดียวกับการเข้าพัก
     let bathAdded = 0;
     if (withBath) {
@@ -590,6 +628,13 @@ export function BookingEditModal({
       lines.push(`แก้บิลเดิมเป็น ${inv.nights} คืน · ${inv.total.toLocaleString()} บาท`);
     } else if (inv?.kind === "created_extra") {
       lines.push(`บิลเดิมปิดไปแล้ว — ออกบิลพักต่อ ${inv.nights} คืน · ${inv.total.toLocaleString()} บาท ไว้ในหน้าบิล`);
+    }
+    if (bathChanges.length) {
+      lines.push(
+        bathMoved === bathChanges.length
+          ? `แก้วัน/เวลาอาบน้ำแล้ว ${bathMoved} ตัว`
+          : `แก้วันอาบน้ำได้ ${bathMoved}/${bathChanges.length} ตัว — ลองอีกครั้ง`
+      );
     }
     if (withBath) {
       lines.push(
@@ -852,12 +897,66 @@ export function BookingEditModal({
               )}
               {isStay && (
                 <div className="rounded-petflow-sm border border-petflow-line bg-paper/50 p-3">
+                  <datalist id="edit-bath-slots">
+                    {groomSlots.map((t) => (
+                      <option key={t} value={t} />
+                    ))}
+                  </datalist>
                   {bathsInStay.length > 0 && (
-                    <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold text-brown-soft">
-                      <Icon name="bath" size={14} />
-                      อาบน้ำก่อนกลับแล้ว:{" "}
-                      {bathsInStay.map((b) => `${b.catName} ${(b.date || "").slice(0, 10)}${b.time ? ` ${b.time}` : ""}`).join(" · ")}
-                    </p>
+                    <div className="mb-3 space-y-2">
+                      <p className="flex items-center gap-1.5 text-[11px] font-bold text-brown-soft">
+                        <Icon name="bath" size={14} />
+                        อาบน้ำที่จองไว้ · แก้วัน/เวลาได้เลย
+                      </p>
+                      {bathsInStay.map((b) => {
+                        const v = bathValue(b);
+                        const changed = v.date !== (b.date || "").slice(0, 10) || v.time !== (b.time || "");
+                        return (
+                          <div key={b.id} className="rounded-petflow-sm bg-card p-2.5 ring-1 ring-petflow-line">
+                            <p className="mb-1.5 flex items-center justify-between gap-2 text-xs font-extrabold text-petflow-chocolate">
+                              <span className="truncate">{b.catName}</span>
+                              {changed && <span className="shrink-0 text-[11px] font-bold text-latte-deep">เดิม {(b.date || "").slice(0, 10)}{b.time ? ` ${b.time}` : ""}</span>}
+                            </p>
+                            <div className="grid grid-cols-[1fr_auto] gap-2">
+                              <input
+                                type="date"
+                                aria-label={`วันอาบน้ำ ${b.catName}`}
+                                value={v.date}
+                                onChange={(e) => editBath(b, { date: e.target.value })}
+                                className="min-h-[44px] w-full min-w-0 rounded-petflow-sm border border-petflow-line bg-paper px-3 py-2 text-sm text-brown"
+                              />
+                              <input
+                                type="time"
+                                list="edit-bath-slots"
+                                aria-label={`เวลาอาบน้ำ ${b.catName}`}
+                                value={v.time}
+                                onChange={(e) => editBath(b, { time: e.target.value })}
+                                className="min-h-[44px] w-28 rounded-petflow-sm border border-petflow-line bg-paper px-2 py-2 text-sm text-brown"
+                              />
+                            </div>
+                            {checkinSel && checkoutSel && (
+                              <div className="mt-1.5 flex gap-2">
+                                {[
+                                  { d: checkinSel.slice(0, 10), label: "วันเข้า" },
+                                  { d: checkoutSel.slice(0, 10), label: "วันออก" },
+                                ].map((o) => (
+                                  <button
+                                    key={o.label}
+                                    type="button"
+                                    onClick={() => editBath(b, { date: o.d })}
+                                    className={`min-h-[32px] rounded-full px-3 text-[11px] font-bold ${
+                                      v.date === o.d ? "bg-petflow-chocolate text-card" : "bg-paper text-brown-soft ring-1 ring-petflow-line"
+                                    }`}
+                                  >
+                                    {o.label}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
                   )}
                   {bathPick.length > 0 && (
                     <button
@@ -950,11 +1049,6 @@ export function BookingEditModal({
                           onChange={(e) => setBathTime(e.target.value)}
                           className="mt-1 min-h-[44px] w-full rounded-petflow-sm border border-petflow-line bg-card px-3 py-2.5 text-sm text-brown"
                         />
-                        <datalist id="edit-bath-slots">
-                          {groomSlots.map((t) => (
-                            <option key={t} value={t} />
-                          ))}
-                        </datalist>
                         <GroomClashNote clashes={bathClashes} />
                       </label>
                       <label className="block text-xs font-bold text-brown-soft">
