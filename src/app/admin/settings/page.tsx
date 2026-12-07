@@ -3050,6 +3050,8 @@ function PointsTab({
   const [rewards, setRewards] = useState(config.pointsRewards);
   const [uploadingId, setUploadingId] = useState<string | null>(null);
   useEffect(() => setRewards(config.pointsRewards), [config.pointsRewards]);
+  const [pointsLabel, setPointsLabel] = useState(config.pointsDiscountLabel ?? "");
+  useEffect(() => setPointsLabel(config.pointsDiscountLabel ?? ""), [config.pointsDiscountLabel]);
 
   const onRewardImage = async (i: number, id: string, file: File) => {
     setUploadingId(id);
@@ -3151,10 +3153,27 @@ function PointsTab({
           />
         </div>
       ))}
+      <div className="rounded-petflow border border-petflow-line bg-card p-3">
+        <Field
+          label="ป้ายส่วนลดในบิลเมื่อแลกแต้ม (บิล · การ์ด LINE · ใบเสร็จ)"
+          value={pointsLabel}
+          placeholder="เช่น แลกแต้ม {points} แต้ม (ว่าง = ไม่แสดง)"
+          onChange={setPointsLabel}
+        />
+        <p className="mt-1 text-[11px] text-brown-soft">
+          {"{points}"} = จำนวนแต้มที่ใช้ · {"{baht}"} = ยอดที่ลด · ว่าง = ไม่บอกว่าแลกแต้มมา
+          {pointsLabel.trim() && (
+            <>
+              <br />
+              ตัวอย่างในบิล: ส่วนลด ({pointsLabel.trim().replace(/\{points\}/g, "40").replace(/\{baht\}/g, "150")})
+            </>
+          )}
+        </p>
+      </div>
       <button
         type="button"
         disabled={saving}
-        onClick={() => onSave({ pointsRewards: rewards })}
+        onClick={() => onSave({ pointsRewards: rewards, pointsDiscountLabel: pointsLabel.trim() })}
         className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-petflow-chocolate text-sm font-extrabold text-card shadow-petflow-sm disabled:opacity-50"
       >
         <Icon name="check" size={18} strokeWidth={2.2} />
