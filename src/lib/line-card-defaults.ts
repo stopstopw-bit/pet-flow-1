@@ -66,3 +66,13 @@ export function fillCardText(text: string, vars: Record<string, string | number>
     return key in vars ? String(vars[key]) : m;
   });
 }
+
+/**
+ * การ์ดยืนยันคิว (cards.bookingBooked) — ส่งหลังร้านลงนัดให้ลูกค้า หน้าตาเหมือนการ์ดกำหนดการนัด
+ * altText = ข้อความแจ้งเตือนบนมือถือ ใช้ได้: {cat} {date}
+ */
+export const BOOKED_CARD_DEFAULTS = {
+  headerTitle: "✅ ยืนยันคิวเรียบร้อย",
+  introLine: "ร้านลงคิวให้เรียบร้อยแล้วค่ะ ขอบคุณที่ไว้ใจให้เราดูแลนะคะ 🧡",
+  altText: "ยืนยันคิว {cat} — {date}",
+};

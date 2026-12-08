@@ -5,12 +5,34 @@ import { hasTransport, isAtHome, type BookingTransport } from "./transport";
 import { getLineCredentials } from "./line-config";
 import { buildAppointmentConfirmFlex } from "./line";
 import { groomProgramName, isMassageBooking, lookupGroomPrograms } from "./grooming-prices";
+import { BOOKED_CARD_DEFAULTS } from "./line-card-defaults";
 import { roomText } from "./booking-reminders";
 import type { RoomSegment } from "./room-segments";
+import type { CardStyleConfig } from "./config-types";
 
 export async function bookingConfirmUrl(bookingId: string) {
   const creds = await getLineCredentials();
   return buildConfirmUrl(bookingId, creds?.liffId, await shopAppBase());
+}
+
+/**
+ * การ์ดยืนยันคิวยืมสี/ป้าย/ส่วนที่ซ่อนจากการ์ดกำหนดการนัด (ร้านไม่ต้องตั้งซ้ำ)
+ * ยกเว้นหัวการ์ด บรรทัดเปิด และข้อความแจ้งเตือน ที่เป็นของการ์ดยืนยันคิวเอง · ตั้งในการ์ดยืนยันคิว = ทับ
+ */
+function bookedStyle(
+  confirm: CardStyleConfig | undefined,
+  booked: CardStyleConfig | undefined
+): CardStyleConfig {
+  const { header: _h, subtitle: _i, altText: _a, ...sharedTexts } = confirm?.texts || {};
+  void _h;
+  void _i;
+  void _a;
+  return {
+    ...(confirm || {}),
+    ...(booked || {}),
+    show: { ...(confirm?.show || {}), ...(booked?.show || {}) },
+    texts: { ...sharedTexts, ...(booked?.texts || {}) },
+  };
 }
 
 export async function buildBookingConfirmFlex(
@@ -32,9 +54,13 @@ export async function buildBookingConfirmFlex(
     /** ปุ่มเลือกเวลาส่งน้องในการ์ดนี้ (แทนการ์ดเลือกเวลาเช็คอินแยกอีกใบ) */
     timeUrl?: string;
     branchId?: string;
+    /** อาบน้ำก่อนกลับบ้านของการเข้าพักนี้ */
+    bathText?: string;
   },
   /** น้องทุกตัวในบ้านที่จองมาด้วยกัน (นัดละตัว) — อาบคนละโปรแกรม/คนละเวลา จะแยกบอกรายตัวในการ์ด */
-  pets?: { catName: string; groomProgram?: string; time?: string }[]
+  pets?: { catName: string; groomProgram?: string; time?: string }[],
+  /** "booked" = การ์ดยืนยันคิว (หลังร้านลงนัด) ใช้ข้อความของ cards.bookingBooked */
+  kind: "reminder" | "booked" = "reminder"
 ) {
   const config = await getSiteConfig();
   // ร้านหลายสาขา: การ์ดบอกชื่อ ที่อยู่ และแผนที่ของสาขาที่นัดไว้ (สาขาไม่ได้กรอก = ใช้ของร้าน)
@@ -83,5 +109,10 @@ export async function buildBookingConfirmFlex(
       ? "ที่บ้านของคุณ (ช่างเดินทางไปให้บริการ)"
       : [config.business.name, location].filter(Boolean).join(" · "),
     businessName: config.business.name,
-  }, config.cards?.bookingConfirm);
+  },
+    kind === "booked"
+      ? bookedStyle(config.cards?.bookingConfirm, config.cards?.bookingBooked)
+      : config.cards?.bookingConfirm,
+    kind === "booked" ? BOOKED_CARD_DEFAULTS : undefined
+  );
 }

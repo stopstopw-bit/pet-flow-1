@@ -29,6 +29,7 @@ import { brandColorsFor } from "@/lib/card-brand";
 import { FLEA_CARD_DEFAULTS } from "@/lib/flea-update";
 import {
   BIRTHDAY_CARD_DEFAULTS,
+  BOOKED_CARD_DEFAULTS,
   DEPOSIT_REMINDER_DEFAULTS,
   DOC_REQUEST_DEFAULTS,
   INTAKE_CARD_DEFAULTS,
@@ -109,6 +110,48 @@ const CARDS: CardMeta[] = [
         multiline: true,
       },
       { key: "mapButton", label: "คำในปุ่มดูแผนที่", placeholder: "🗺️ ดูแผนที่ / เส้นทาง" },
+      {
+        key: "groomPrepNote",
+        label: "ข้อความเตือนพกขนม/ตะกร้า (เฉพาะนัดอาบน้ำ)",
+        placeholder:
+          "🍬 พกขนมที่น้องชอบมาด้วยนะคะ\n🧺 ใส่ตะกร้า/กระเป๋า หรือสายจูงทุกครั้งค่ะ",
+        multiline: true,
+      },
+      {
+        key: "roomPrepNote",
+        label: "ข้อความเตือนตะกร้า/กระเป๋า (เฉพาะเข้าพักโรงแรม)",
+        placeholder: "🧺 รบกวนพาน้องใส่ตะกร้า/กระเป๋าทุกครั้งที่มาใช้บริการด้วยนะคะ",
+        multiline: true,
+      },
+    ],
+    hasTitleSize: true,
+  },
+  {
+    key: "bookingBooked",
+    name: "ยืนยันคิว",
+    desc: "ส่งหลังร้านบันทึกจองให้ลูกค้า (ติ๊กตอนบันทึก หรือกด ส่ง LINE › ยืนยันคิว) · สี/ป้ายที่ไม่ได้ตั้งตรงนี้ ใช้ตามการ์ดยืนยันนัด",
+    colors: [
+      { key: "headerColor", label: "สีแถบหัว", fallback: "#6e2f48" },
+      { key: "headerTextColor", label: "สีตัวหนังสือหัว", fallback: "#FFFFFF" },
+      { key: "accentColor", label: "สีชื่อบริการ", fallback: "#5C4033" },
+    ],
+    fields: [
+      { key: "location", label: "สถานที่ร้าน" },
+      { key: "notes", label: "หมายเหตุ" },
+      { key: "map", label: "ปุ่มดูแผนที่" },
+      { key: "groomPrep", label: "เตือนพกขนม + ให้อยู่ในตะกร้า (เฉพาะนัดอาบน้ำ)" },
+      { key: "roomPrep", label: "เตือนให้อยู่ในตะกร้า (เฉพาะเข้าพักโรงแรม)" },
+    ],
+    texts: [],
+    styleTexts: [
+      { key: "header", label: "หัวแถบการ์ด", placeholder: BOOKED_CARD_DEFAULTS.headerTitle },
+      { key: "subtitle", label: "บรรทัดเปิด (ต่อด้วยชื่อลูกค้า)", placeholder: BOOKED_CARD_DEFAULTS.introLine, multiline: true },
+      {
+        key: "altText",
+        label: "ข้อความแจ้งเตือนบนมือถือ (ใช้ได้: {cat} {date})",
+        placeholder: BOOKED_CARD_DEFAULTS.altText,
+      },
+      { key: "bathLabel", label: "ป้าย: อาบน้ำก่อนกลับบ้าน (เข้าพัก + อาบน้ำ)", placeholder: "อาบน้ำก่อนกลับบ้าน" },
       {
         key: "groomPrepNote",
         label: "ข้อความเตือนพกขนม/ตะกร้า (เฉพาะนัดอาบน้ำ)",
@@ -953,8 +996,9 @@ function Preview({
     </div>
   );
 
-  if (meta.key === "bookingConfirm") {
+  if (meta.key === "bookingConfirm" || meta.key === "bookingBooked") {
     const isRoomPreview = confirmVariant === "room";
+    const booked = meta.key === "bookingBooked";
     return (
       <div>
         {/* หน้าตาการ์ดต่างกันระหว่างนัดอาบน้ำกับเข้าพัก — สลับดูได้ทั้งสองแบบ */}
@@ -980,13 +1024,18 @@ function Preview({
         </div>
         <div className={bubble}>
           <div className="px-4 py-3" style={{ background: c("headerColor", "#6e2f48") }}>
-            <p className="text-xs font-extrabold" style={{ color: c("headerTextColor", "#FFFFFF") }}>📅 กำหนดการนัด</p>
+            <p className="text-xs font-extrabold" style={{ color: c("headerTextColor", "#FFFFFF") }}>
+              {booked ? t("header", BOOKED_CARD_DEFAULTS.headerTitle) : t("header", "📅 กำหนดการนัด")}
+            </p>
           </div>
           <div className="space-y-2 px-4 py-3 text-[11px] text-[#4E3E32]">
             <p className={`${titleCls} font-extrabold`} style={{ color: c("accentColor", "#5C4033") }}>
               {isRoomPreview ? "ห้องพัก · Soju" : "อาบน้ำ & กรูมมิ่ง · Soju"}
             </p>
-            <p className="text-[10px] text-[#A2907E]">แจ้งกำหนดการนัด 🗓️ คุณตาล</p>
+            <p className="whitespace-pre-line text-[10px] text-[#A2907E]">
+              {booked ? t("subtitle", BOOKED_CARD_DEFAULTS.introLine) : t("subtitle", "แจ้งกำหนดการนัด 🗓️")}
+              {"\n"}คุณตาล
+            </p>
             {isRoomPreview ? (
               <>
                 <p>🗓️ <b>วันที่</b> — 24 ก.ค. 2569 → 26 ก.ค. 2569</p>
@@ -997,6 +1046,9 @@ function Preview({
                 <p>🗓️ <b>วันที่</b> — 24 ก.ค. 2569</p>
                 <p>⏰ <b>เวลา</b> — 12:30 น.</p>
               </>
+            )}
+            {booked && isRoomPreview && (
+              <p>🛁 <b>{t("bathLabel", "อาบน้ำก่อนกลับบ้าน")}</b> — 26 ก.ค. 2569 · 09:30 (ถ้าจองอาบน้ำด้วย)</p>
             )}
             {show("location") && <p>📍 <b>สถานที่</b> — {shopPlace}</p>}
             {show("notes") && <p>📝 <b>หมายเหตุ</b> — แจ้งในแชทได้เลยนะคะ</p>}
@@ -1017,7 +1069,7 @@ function Preview({
               </p>
             )}
           </div>
-          {btn(c("buttonColor", "#bd3a6a"), "🐾 ยืนยันนัด")}
+          {!booked && btn(c("buttonColor", "#bd3a6a"), "🐾 ยืนยันนัด")}
           {show("map") && <p className="pb-3 text-center text-[10px] font-bold text-[#3E6990]">🗺️ ดูแผนที่ / เส้นทาง</p>}
         </div>
       </div>

@@ -614,6 +614,14 @@ export function CustomerSendButtons({
       onClick: () => bookingSend("send_prestay", "ส่งการ์ดแจ้งเตรียมตัวเข้าพักแล้ว 🏠"),
     },
     {
+      // การ์ดยืนยันคิว (ปกติส่งตอนบันทึกจอง) — ส่งซ้ำ/ส่งทีหลังได้จากตรงนี้
+      k: "send_booked",
+      label: "ยืนยันคิว",
+      icon: "check",
+      when: !!bookingId && config.automation?.bookedCard === true,
+      onClick: () => bookingSend("send_booked", "ส่งการ์ดยืนยันคิวแล้ว ✅"),
+    },
+    {
       k: "send_reminder",
       label: "แจ้งเตือนนัด",
       icon: "message",

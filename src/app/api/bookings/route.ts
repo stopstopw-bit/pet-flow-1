@@ -562,6 +562,67 @@ async function handlePatch(req: NextRequest, admin: boolean) {
     return NextResponse.json({ ok: true, count: confirmed.length });
   }
 
+  // การ์ดยืนยันคิว — ส่งหลังร้านลงนัดให้ลูกค้า (ติ๊กส่งตอนบันทึกจอง หรือกดส่งซ้ำจากปุ่มส่ง LINE)
+  // บ้านเดียวกันจองหลายตัว = การ์ดเดียวรวมชื่อทุกตัว · เข้าพัก + อาบน้ำก่อนกลับ = บอกวันอาบในการ์ดเดียวกัน
+  if (action === "send_booked") {
+    const cfg = await getSiteConfig();
+    // ของใหม่ปิดไว้เป็นค่าเริ่มต้น — ร้านเปิดเองที่ ตั้งค่า › อัตโนมัติ
+    if (cfg.automation?.bookedCard !== true) {
+      return NextResponse.json(
+        { error: "ร้านยังไม่ได้เปิด \"การ์ด LINE ยืนยันคิว\" ในตั้งค่า › อัตโนมัติ" },
+        { status: 403 }
+      );
+    }
+    const to = await resolveRecipient(b, lineUserId);
+    if (!to && !preview) return NextResponse.json({ error: NO_LINE_ERROR }, { status: 400 });
+    try {
+      const ids = groupIdsOf(b, body.ids);
+      const group = (
+        await Promise.all(ids.map((x) => (x === b.id ? Promise.resolve(b) : getBooking(x))))
+      ).filter((x): x is StoredBooking => !!x);
+      // การ์ดยึดนัดเข้าพักเป็นหลัก (อาบน้ำก่อนกลับอยู่ในแถวแยก) — จองอาบน้ำอย่างเดียว = นัดอาบน้ำ
+      const stays = group.filter((x) => x.service === "room");
+      const main = stays.length > 0 ? stays : group;
+      const head = main.find((x) => x.id === b.id) || main[0] || b;
+      const catLabel = [...new Set(main.map((x) => x.catName))].join(", ") || head.catName;
+      const bathText =
+        stays.length > 0
+          ? inStayBathText(
+              stays.map((x) => x.id),
+              await listBookings(),
+              cfg
+            ) || undefined
+          : undefined;
+      const flex = await buildBookingConfirmFlex(
+        {
+          id: head.id,
+          catName: String(catLabel),
+          customerName: String(head.customerName),
+          service: String(head.service),
+          date: head.date,
+          time: head.time,
+          checkin: head.checkin,
+          checkout: head.checkout,
+          room: head.room,
+          roomSegments: head.roomSegments,
+          notes: head.notes,
+          groomProgram: head.groomProgram,
+          transport: head.transport,
+          branchId: head.branchId,
+          bathText,
+        },
+        main,
+        "booked"
+      );
+      if (preview) return NextResponse.json({ ok: true, preview: [flex] });
+      await pushLineMessage(to, [flex]);
+      return NextResponse.json({ ok: true });
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e);
+      return NextResponse.json({ error: message }, { status: 500 });
+    }
+  }
+
   if (action === "send_reminder") {
     let to = String(lineUserId || b.lineUserId || "").trim();
     if (!to) {
