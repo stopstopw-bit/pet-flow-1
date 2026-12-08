@@ -78,6 +78,7 @@ export function getDefaultSiteConfig(): SiteConfig {
         billExtras: false,
         stayNotes: false,
         transportReminders: false,
+        bookedCard: false,
         groomInfoEnabled: true,
         intakeAutoEnabled: true,
         freeLitterMinNights: 3,

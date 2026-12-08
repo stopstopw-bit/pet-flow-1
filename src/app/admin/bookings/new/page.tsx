@@ -434,6 +434,11 @@ export default function NewBookingPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, groomOn, hotelOn, massageOn]);
   const [saved, setSaved] = useState(false);
+  // ส่งการ์ดยืนยันคิวทาง LINE หลังบันทึก — null = ตามตั้งค่าร้าน (ตั้งค่า › อัตโนมัติ) · ร้านติ๊ก/เอาออกเองได้ทุกครั้ง
+  const bookedCardOn = siteConfig.automation?.bookedCard === true;
+  const [sendBookedPick, setSendBookedPick] = useState<boolean | null>(null);
+  const sendBooked =
+    bookedCardOn && (sendBookedPick ?? siteConfig.automation?.bookedCardOnSave !== false);
   const [lastBookings, setLastBookings] = useState<
     {
       id: string;
@@ -919,12 +924,33 @@ export default function NewBookingPage() {
       }
     }
 
+    // การ์ดยืนยันคิว — การ์ดเดียวต่อบ้าน (รวมชื่อทุกตัว + อาบน้ำก่อนกลับ) ส่งหลังบันทึกครบทุกตัวแล้ว
+    let bookedLine = "";
+    if (created.length > 0 && sendBooked) {
+      const stays = created.filter((x) => x.service === "room");
+      const ids = created.map((x) => x.id);
+      const res = await fetch("/api/bookings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: (stays[0] || created[0]).id,
+          action: "send_booked",
+          ids,
+          lineUserId: lineUserId || undefined,
+        }),
+      }).catch(() => null);
+      const data = res ? await res.json().catch(() => ({})) : {};
+      bookedLine = res?.ok
+        ? "ส่งการ์ดยืนยันคิวทาง LINE แล้ว ✅"
+        : `ยังไม่ได้ส่งการ์ดยืนยันคิว — ${data.error || "ส่งไม่สำเร็จ"}`;
+    }
+
     if (created.length > 0) {
       // ปุ่มบันทึกอยู่ล่างสุด แผง "จองแล้ว" อยู่บนสุด → เด้งป๊อปอัปกลางจอ แล้วเลื่อนขึ้นไปหาแผงทำต่อ
       const savedCats = Array.from(new Set(created.map((x) => x.catName)));
       savedPopup(
         failed > 0 ? `บันทึกแล้ว ${savedCats.length} ตัว` : "บันทึกการจองแล้ว",
-        [savedCats.join(", "), "ออกบิล / ส่ง LINE ต่อได้ที่ด้านบน"],
+        [savedCats.join(", "), ...(bookedLine ? [bookedLine] : []), "ออกบิล / ส่ง LINE ต่อได้ที่ด้านบน"],
         // กดตกลงแล้วเลื่อนขึ้นไปที่แผง "จองแล้ว" (ปุ่มออกบิลเลย) — เลื่อนตอนป๊อปอัปปิด
         // เพราะ iPhone ตัดการเลื่อนแบบนุ่มทิ้งถ้าเลื่อนตอนหน้ากำลังเปลี่ยน
         { onClose: scrollToSavedPanel }
@@ -944,6 +970,7 @@ export default function NewBookingPage() {
       setCatNames([]);
       setCatInput("");
       setLineUserId("");
+      setSendBookedPick(null);
       setFreebies([]);
       setTransport({});
       setAlsoGroom(false);
@@ -1736,6 +1763,23 @@ export default function NewBookingPage() {
         />
 
         <Field label="โน้ตนิสัยน้อง (ลูกค้าใหม่)" name="notes" textarea />
+
+        {bookedCardOn && (
+          <label className="flex min-h-[48px] cursor-pointer items-center gap-3 rounded-petflow-sm border border-petflow-line bg-card px-3.5 py-2.5">
+            <input
+              type="checkbox"
+              checked={sendBooked}
+              onChange={(e) => setSendBookedPick(e.target.checked)}
+              className="h-5 w-5 shrink-0 accent-[#bd3a6a]"
+            />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-extrabold text-petflow-chocolate">ส่งการ์ดยืนยันคิวทาง LINE</span>
+              <span className="block text-[11px] text-brown-soft">
+                บันทึกแล้วส่งให้ลูกค้าทันที (ลูกค้าต้องผูก LINE แล้ว) · แก้ข้อความได้ที่ การ์ด LINE › ยืนยันคิว
+              </span>
+            </span>
+          </label>
+        )}
 
         <button
           type="submit"

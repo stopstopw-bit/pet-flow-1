@@ -3573,6 +3573,7 @@ const AUTOMATION_DEFAULT = {
   careSheet: false,
   addPetPicker: false,
   transportReminders: false,
+  bookedCard: false,
   groomInfoEnabled: true,
   intakeAutoEnabled: true,
   freeLitterMinNights: 3,
@@ -4278,6 +4279,24 @@ function AutomationTab({
             sends: "เปิด = พิมพ์ใบ A4 ติดหน้าห้อง 1 ใบต่อบ้าน: สรุปคำตอบลูกค้า (อาหาร การดูแล สุขภาพ) + ตารางติ๊กมื้ออาหาร อึ/ฉี่ เช้า-เย็น ทุกวันที่พัก จัดช่องตามคำตอบของแต่ละบ้าน · ปิด = ไม่มีเมนูนี้",
             on: form.careSheet === true,
             onToggle: (v) => set({ careSheet: v }),
+          })}
+          {item({
+            emoji: "✅",
+            title: "การ์ด LINE ยืนยันคิว หลังร้านบันทึกจอง",
+            services: ["groom", "stay"],
+            when: "ตอนกดบันทึกจองให้ลูกค้า · ส่งซ้ำได้ที่ ส่ง LINE › ยืนยันคิว",
+            sends:
+              "เปิด = หน้าบันทึกจองมีช่องติ๊ก \"ส่งการ์ดยืนยันคิวทาง LINE\" ส่งการ์ดเดียวต่อบ้าน (วัน เวลา ห้อง/โปรแกรม สถานที่) แก้ข้อความที่ การ์ด LINE › ยืนยันคิว · ปิด = ไม่มีช่องนี้ ไม่ส่ง",
+            on: form.bookedCard === true,
+            onToggle: (v) => set({ bookedCard: v }),
+            children:
+              form.bookedCard === true ? (
+                <Toggle
+                  label="ติ๊กส่งไว้ให้ทุกครั้ง (เอาติ๊กออกเองได้)"
+                  checked={form.bookedCardOnSave !== false}
+                  onChange={(v) => set({ bookedCardOnSave: v })}
+                />
+              ) : undefined,
           })}
           {item({
             emoji: "🐾",
