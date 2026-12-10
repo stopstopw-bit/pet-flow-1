@@ -1013,8 +1013,17 @@ function groomInfoCardFor(
       parts.includes("reminder") && parts.includes("checkin") && !b.arrivalTime
         ? await getBookingTimeUrl(b.id, "checkin")
         : "";
+    // ร้านเปิด "รวมสรุปการจองไว้ในการ์ดแจ้งยอด" (ปรับแต่งการ์ด LINE › สรุปยอด · ค่าเริ่มต้นปิด) แล้วติ๊กทั้ง
+    // "สรุปการจอง" + "แจ้งเก็บเงิน" → ส่งการ์ดแจ้งยอดใบเดียวที่ไล่รายการครบ ไม่ต้องมีสรุปการจองซ้ำ
+    const billShow = cfg.cards?.billSummary?.show || {};
+    const mergeSummaryIntoPayment =
+      parts.includes("summary") &&
+      parts.includes("payment") &&
+      billShow.payItems !== false &&
+      billShow.mergeSummary === true;
     for (const part of parts) {
       if (part === "checkin" && reminderTimeUrl) continue;
+      if (part === "summary" && mergeSummaryIntoPayment) continue;
       if (part === "reminder") {
         messages.push(
           await buildBookingConfirmFlex({
@@ -1357,8 +1366,8 @@ function groomInfoCardFor(
               bankName: payment.bankName,
               accountNumber: payment.accountNumber,
               accountName: payment.accountName,
-              // ชุดเดียวกันมี "สรุปการจอง" แล้ว → การ์ดนี้บอกแค่ยอด ไม่ไล่รายการซ้ำอีกรอบ
-              hideItems: parts.includes("summary"),
+              // ชุดเดียวกันส่ง "สรุปการจอง" แยกด้วย → การ์ดนี้บอกแค่ยอด ไม่ไล่รายการซ้ำอีกรอบ
+              hideItems: parts.includes("summary") && !mergeSummaryIntoPayment,
             }, cfg.cards?.billSummary)
           );
         }
