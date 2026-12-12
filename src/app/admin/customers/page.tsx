@@ -59,6 +59,7 @@ import { Avatar, EmptyState, MoreMenu, SearchField, Segmented, SectionLabel } fr
 import { NumInput } from "@/components/NumInput";
 import { roomSummary } from "@/lib/room-segments";
 import { emergencyOf } from "@/lib/emergency-contact";
+import { creditBonusFor, creditTiers, type CreditTierOffer } from "@/lib/credit-bonus";
 
 type Summary = {
   customer: CustomerRecord;
@@ -441,10 +442,16 @@ function MemberTopupSection({
     ...MEMBER_PROMOS,
   ]);
   const [ownPromos, setOwnPromos] = useState(false);
+  // เติมยอดเท่าไหร่ก็ได้ แถมตามขั้นโปร — เปิดรายร้าน automation.creditAnyAmount (ปิด = เหมือนเดิม)
+  const creditAnyOn = useConfig().config.automation?.creditAnyAmount === true;
+  const [creditOffers, setCreditOffers] = useState<CreditTierOffer[]>([]);
+  /** ร้านพิมพ์ยอดแถมเอง → ไม่คิดแถมตามโปรทับ */
+  const [bonusTouched, setBonusTouched] = useState(false);
   useEffect(() => {
     fetch("/api/package-shop")
       .then((r) => r.json())
       .then((d) => {
+        setCreditOffers(creditTiers((d.offers || []) as CreditTierOffer[]));
         const credits = ((d.offers || []) as { kind?: string; price?: number; creditAmount?: number; active?: boolean }[])
           .filter((o) => o.kind === "credit" && o.active !== false && (o.price || 0) > 0)
           .map((o) => {
@@ -464,10 +471,21 @@ function MemberTopupSection({
   const paidNum = Math.max(0, Number(paid) || 0);
   const bonusNum = isCancelCredit ? 0 : Math.max(0, Number(bonus) || 0);
   const total = paidNum + bonusNum;
+  const autoBonus = creditBonusFor(paidNum, creditOffers);
+
+  /** พิมพ์ยอดจ่ายเท่าไหร่ก็ได้ → แถมตามขั้นโปรที่ถึง (เช่น จ่าย 13,000 ถึงขั้น 10,000 แถม 1,000) */
+  const changePaid = (v: string) => {
+    setPaid(v);
+    if (creditAnyOn && !bonusTouched) {
+      const b = creditBonusFor(Math.max(0, Number(v) || 0), creditOffers).bonus;
+      setBonus(b > 0 ? String(b) : "");
+    }
+  };
 
   const applyPromo = (p: number, b: number) => {
     setPaid(String(p));
     setBonus(String(b));
+    setBonusTouched(b !== creditBonusFor(p, creditOffers).bonus);
     setMsg("");
   };
 
@@ -498,6 +516,7 @@ function MemberTopupSection({
     if (res.ok) {
       setPaid("");
       setBonus("");
+      setBonusTouched(false);
       setNote("");
       setIsLegacy(false);
       setIsCancelCredit(false);
@@ -571,7 +590,7 @@ function MemberTopupSection({
             type="number"
             min={0}
             value={paid}
-            onChange={(e) => setPaid(e.target.value)}
+            onChange={(e) => changePaid(e.target.value)}
             placeholder="10000"
             className={`mt-1 font-bold text-petflow-chocolate ${inputCls}`}
           />
@@ -582,7 +601,10 @@ function MemberTopupSection({
             type="number"
             min={0}
             value={bonus}
-            onChange={(e) => setBonus(e.target.value)}
+            onChange={(e) => {
+              setBonus(e.target.value);
+              setBonusTouched(true);
+            }}
             placeholder={isCancelCredit ? "—" : "2000"}
             disabled={isCancelCredit}
             className={`mt-1 font-bold text-latte-deep ${inputCls}`}
@@ -595,8 +617,21 @@ function MemberTopupSection({
           ลูกค้าได้เครดิตรวม <span className="text-base">{total.toLocaleString()}</span> บาท
           {bonusNum > 0 && (
             <span className="block text-[10px] font-normal text-brown-soft">
-              (จ่าย {paidNum.toLocaleString()} + แถม {bonusNum.toLocaleString()})
+              (จ่าย {paidNum.toLocaleString()} + แถม {bonusNum.toLocaleString()}
+              {creditAnyOn && !bonusTouched && autoBonus.tier ? ` ตามโปร ${autoBonus.tier.name}` : ""})
             </span>
+          )}
+          {creditAnyOn && !isCancelCredit && bonusTouched && autoBonus.bonus !== bonusNum && (
+            <button
+              type="button"
+              onClick={() => {
+                setBonusTouched(false);
+                setBonus(autoBonus.bonus > 0 ? String(autoBonus.bonus) : "");
+              }}
+              className="mt-1 block w-full text-[10px] font-bold text-latte-deep underline"
+            >
+              ใช้แถมตามโปร ({autoBonus.bonus.toLocaleString()} บาท)
+            </button>
           )}
         </p>
       )}
