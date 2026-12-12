@@ -20,6 +20,13 @@ export function parseCatNames(v?: string): string[] {
     .map((s) => s.trim())
     .filter(Boolean);
 }
+const SALE_KINDS = new Set(["package", "product", "freebie"]);
+/** บิลที่มีแต่รายการขาย (คอร์ส/เครดิต/สินค้า/ของแถม) ไม่มีค่าบริการเลย */
+export function isSaleOnlyBill(inv: { items?: { kind?: string }[] }): boolean {
+  const items = inv.items || [];
+  return items.length > 0 && items.every((it) => !!it.kind && SALE_KINDS.has(it.kind));
+}
+
 /**
  * บิลที่ไม่ได้ผูกนัดไว้ (ออกบิลเอง / ผูกกับนัดที่ปิดไปแล้ว) — เดาว่าเป็นของนัดไหน
  * ลูกค้าคนเดียวกัน + มีชื่อน้องในบิล + วันนัดใกล้วันออกบิลที่สุด (ห่างไม่เกิน 7 วัน)
@@ -36,9 +43,11 @@ export function guessBookingForBill<B extends {
   checkin?: string;
   checkout?: string;
 }>(
-  inv: { customerId?: string; customerName: string; catName: string; createdAt?: string; items?: { catName?: string }[] },
+  inv: { customerId?: string; customerName: string; catName: string; createdAt?: string; items?: { catName?: string; kind?: string }[] },
   bookings: B[]
 ): B | undefined {
+  // บิลขายของอย่างเดียว (คอร์ส/เครดิต Member/สินค้า/ของแถม) ไม่ใช่ค่าบริการของนัดไหน — ไม่เดาผูกนัด
+  if (isSaleOnlyBill(inv)) return undefined;
   const billDay = inv.createdAt ? bangkokDateOf(inv.createdAt) : "";
   if (!billDay) return undefined;
   const cats = new Set(
@@ -93,7 +102,7 @@ type MatchInvoice = {
   catName: string;
   bookingId?: string;
   createdAt?: string;
-  items?: { catName?: string }[];
+  items?: { catName?: string; kind?: string }[];
 };
 
 const roomKey = (b: { room?: string; checkin?: string; checkout?: string; date?: string }) =>
