@@ -20,9 +20,17 @@ export type BookingTimelineConfig = {
   labels?: Partial<Record<TimelineLabelKey, string>>;
   /** ขั้นที่ร้านไม่อยากโชว์ (ขั้นชำระเงินซ่อนไม่ได้ — เป็นเหตุผลหลักของไทม์ไลน์) */
   hidden?: TimelineStepKey[];
+  /** นัดเข้าพัก: ชำระให้ครบก่อนรับน้องเข้าพัก (ขั้นชำระเงินอยู่ก่อน "รับน้อง") — ไม่ได้ตั้ง = เปิด · อาบน้ำเรียงเหมือนเดิมเสมอ */
+  stayPayFirst?: boolean;
 };
 
 export const TIMELINE_STEPS: TimelineStepKey[] = ["booked", "confirmed", "arrived", "ready", "payment", "done"];
+/** เข้าพักแบบจ่ายก่อนเข้าพัก */
+export const TIMELINE_STEPS_PAY_FIRST: TimelineStepKey[] = ["booked", "confirmed", "payment", "arrived", "ready", "done"];
+
+export function stayPayFirstOn(cfg: BookingTimelineConfig | undefined): boolean {
+  return cfg?.stayPayFirst !== false;
+}
 
 export const TIMELINE_LABEL_DEFAULTS: Record<TimelineLabelKey, string> = {
   booked: "จองแล้ว",
@@ -79,6 +87,8 @@ export type TimelineInput = {
   started: boolean;
   /** undefined = ยังโหลดบิลไม่เสร็จ · null = ยังไม่มีบิล */
   invoice: TimelineInvoice | undefined;
+  /** นัดเข้าพัก (ห้องพัก) — ใช้ลำดับจ่ายก่อนเข้าพักถ้าร้านเปิดไว้ */
+  stay?: boolean;
 };
 
 /** ยอดค้างจริง (หักมัดจำที่รับแล้ว) */
@@ -113,12 +123,15 @@ export function bookingTimeline(cfg: BookingTimelineConfig | undefined, x: Timel
     done: x.stage === "done",
   };
   const hidden = new Set<TimelineStepKey>((cfg?.hidden || []).filter((k) => k !== "payment"));
-  const keys = TIMELINE_STEPS.filter((k) => !hidden.has(k));
+  const payFirst = !!x.stay && stayPayFirstOn(cfg);
+  const keys = (payFirst ? TIMELINE_STEPS_PAY_FIRST : TIMELINE_STEPS).filter((k) => !hidden.has(k));
   const firstTodo = keys.find((k) => !doneMap[k]);
   return keys.map((key) => {
     let state: TimelineStepState = doneMap[key] ? "done" : key === firstTodo ? "current" : "todo";
     // งานเสร็จแล้ว (พร้อมกลับ/ปิดงาน) แต่เงินยังไม่ครบ → เตือนที่ขั้นชำระเงิน
-    if (key === "payment" && !paid && (ready || billed)) state = ready ? "warn" : state === "todo" ? "current" : state;
+    // เข้าพักแบบจ่ายก่อน: ถึงวันเข้าพักแล้วยังไม่จ่ายครบ = เตือนเลย
+    const late = ready || (payFirst && doneMap.arrived);
+    if (key === "payment" && !paid && (late || billed)) state = late ? "warn" : state === "todo" ? "current" : state;
     return {
       key,
       label: key === "payment" ? paymentLabel(cfg, x.invoice) : timelineLabel(cfg, key),
