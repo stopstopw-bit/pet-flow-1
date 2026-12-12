@@ -12,7 +12,7 @@ import { BookingEditModal, type EditableBooking } from "@/components/BookingEdit
 import { CustomerSendButtons } from "@/components/CustomerSendButtons";
 import { VaccinePhotosAdmin } from "@/components/VaccinePhotosAdmin";
 import { IntakeAnswers } from "@/components/IntakeAnswers";
-import { InvoiceActionButtons } from "@/components/InvoiceActionButtons";
+import { INVOICE_CHANGED_EVENT, InvoiceActionButtons } from "@/components/InvoiceActionButtons";
 import { bookingOnDate } from "@/lib/booking-customer-match";
 import { toast } from "@/components/Toast";
 import { PreviewSendModal } from "@/components/PreviewSendModal";
@@ -45,7 +45,9 @@ import { RoomClosureSheet } from "@/components/RoomClosureSheet";
 import { RoomMoveSheet } from "@/components/RoomMoveSheet";
 import { AddCatsSheet } from "@/components/AddCatsSheet";
 import { BOOKING_STATUS_LABELS, type BookingStatus } from "@/lib/business";
-import { effectiveBookingStatus } from "@/lib/booking-status";
+import { bookingStarted, effectiveBookingStatus } from "@/lib/booking-status";
+import { bookingTimeline, type BookingTimelineConfig, type TimelineInvoice } from "@/lib/booking-timeline";
+import { BookingTimeline } from "@/components/BookingTimeline";
 import { GROOM_PROGRAMS, lookupGroomPrograms, type GroomProgram } from "@/lib/grooming-prices";
 import { hasTransport, transportLabel } from "@/lib/transport";
 import { DEPOSIT_STATUS_LABEL } from "@/lib/booking-deposit";
@@ -115,8 +117,11 @@ function bookingWhen(b: CalendarDay) {
 function BillButton({
   bookingId,
   onPaidState,
+  onInvoice,
 }: {
   bookingId: string;
+  /** ส่งบิลของนัดนี้ให้การ์ดแม่ (ไทม์ไลน์สถานะใช้บอกว่ารอชำระ/มัดจำ/จ่ายแล้ว) — null = ยังไม่มีบิล */
+  onInvoice?: (inv: TimelineInvoice) => void;
   /** แจ้งการ์ดแม่ว่าบิลของนัดนี้จ่ายจบแล้วหรือยัง — เอาไว้ติดป้าย "จบเคส" ทั้งใบ */
   onPaidState?: (paid: boolean) => void;
 }) {
@@ -128,18 +133,24 @@ function BillButton({
 
   useEffect(() => {
     let alive = true;
-    fetch(`/api/invoices?bookingId=${bookingId}`)
-      .then((r) => r.json())
-      .then((d) => {
-        if (!alive) return;
-        setInv(d.invoice || null);
-        onPaidState?.(d.invoice?.status === "paid");
-      })
-      .catch(() => {
-        if (alive) setInv(null);
-      });
+    const fetchInv = () =>
+      fetch(`/api/invoices?bookingId=${bookingId}`)
+        .then((r) => r.json())
+        .then((d) => {
+          if (!alive) return;
+          setInv(d.invoice || null);
+          onPaidState?.(d.invoice?.status === "paid");
+          onInvoice?.(d.invoice || null);
+        })
+        .catch(() => {
+          if (alive) setInv(null);
+        });
+    fetchInv();
+    // รับเงิน/มัดจำ/ยกเลิกชำระจากปุ่มบนการ์ด → โหลดบิลใหม่ ป้ายบิล + ไทม์ไลน์ขยับตามทันที
+    window.addEventListener(INVOICE_CHANGED_EVENT, fetchInv);
     return () => {
       alive = false;
+      window.removeEventListener(INVOICE_CHANGED_EVENT, fetchInv);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bookingId]);
@@ -821,6 +832,11 @@ export function BookingCalendar() {
   const [zoomSignature, setZoomSignature] = useState<string | null>(null);
   // นัดที่บิลจ่ายจบแล้ว (รายงานขึ้นมาจาก BillButton) — ติดป้าย "จบเคส" ให้เห็นชัดทั้งการ์ด
   const [paidCases, setPaidCases] = useState<Record<string, boolean>>({});
+  // บิลของแต่ละการ์ด (key = นัดแรกของการ์ด) — ไทม์ไลน์สถานะใช้บอกว่าเก็บเงินถึงไหนแล้ว
+  const [cardInvoices, setCardInvoices] = useState<Record<string, TimelineInvoice>>({});
+  // ไทม์ไลน์สถานะบนการ์ดนัด (เปิดรายร้าน automation.bookingTimeline ค่าเริ่มต้นปิด)
+  const [timelineOn, setTimelineOn] = useState(false);
+  const [timelineCfg, setTimelineCfg] = useState<BookingTimelineConfig | undefined>(undefined);
   const [rooms, setRooms] = useState<
     {
       id: string;
@@ -1111,6 +1127,8 @@ export function BookingCalendar() {
     setBathSepOn(d.config?.automation?.bathSeparateBill === true);
     setBathCheckOn(d.config?.automation?.bathBillCheck === true);
     setHouseholdRoomsOn(d.config?.automation?.householdRooms === true);
+    setTimelineOn(d.config?.automation?.bookingTimeline === true);
+    setTimelineCfg(d.config?.bookingTimeline);
     setStayNotesOn(d.config?.automation?.stayNotes === true);
     setPetPickerOn(d.config?.automation?.addPetPicker === true);
     // รอบเวลา/วันหยุด = ของสาขาที่เลือกดูอยู่ (ดูทุกสาขา หรือสาขาไม่ได้ตั้งเอง = ค่ากลางของร้าน)
@@ -2825,6 +2843,16 @@ export function BookingCalendar() {
                     )}
                   </div>
                 </div>
+                {timelineOn && stage !== "cancelled" && stage !== "no_show" && (
+                  <BookingTimeline
+                    steps={bookingTimeline(timelineCfg, {
+                      stage,
+                      allConfirmed,
+                      started: bookingStarted(statusOf(b), today),
+                      invoice: b.id in cardInvoices ? cardInvoices[b.id] : undefined,
+                    })}
+                  />
+                )}
                 <CatTags group={group} />
                 {/* โน้ตของบ้านนี้เฉพาะรอบนี้ + เตือนโน้ตรอบที่แล้ว (เปิดรายร้าน) */}
                 {stayNotesOn && (b.service === "room" || !stayForGroom(b, liveBookings)) && <StayNoteBox group={group} />}
@@ -3005,6 +3033,13 @@ export function BookingCalendar() {
                     onPaidState={(paid) =>
                       setPaidCases((prev) =>
                         prev[b.id] === paid ? prev : { ...prev, [b.id]: paid }
+                      )
+                    }
+                    onInvoice={(inv) =>
+                      setCardInvoices((prev) =>
+                        JSON.stringify(prev[b.id]) === JSON.stringify(inv) && b.id in prev
+                          ? prev
+                          : { ...prev, [b.id]: inv }
                       )
                     }
                   />

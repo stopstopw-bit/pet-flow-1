@@ -1,5 +1,12 @@
 "use client";
 
+import {
+  TIMELINE_LABEL_DEFAULTS,
+  TIMELINE_LABEL_FIELDS,
+  type BookingTimelineConfig,
+  type TimelineLabelKey,
+  type TimelineStepKey,
+} from "@/lib/booking-timeline";
 import { FLEA_PROOF_OPTIONS, fleaProofMode } from "@/lib/flea-update";
 import { FLEA_LEGAL_NOTE_TH, VACCINE_LEGAL_NOTE_TH, consentFleaProofOn, vaccineLegalOn } from "@/lib/flea-proof";
 import { CUSTOMER_FONTS, CUSTOMER_TEXT_SIZES, customerFont, customerTextCss, type CustomerTextConfig } from "@/lib/customer-text";
@@ -3569,6 +3576,7 @@ const AUTOMATION_DEFAULT = {
   bathSeparateBill: false,
   bathBillCheck: false,
   householdRooms: false,
+  bookingTimeline: false,
   shortCombinedForm: false,
   careSheet: false,
   addPetPicker: false,
@@ -3932,6 +3940,18 @@ function AutomationTab({
     [config.automation]
   );
   const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
+  // ไทม์ไลน์สถานะบนการ์ดนัด: ชื่อแต่ละขั้น (ว่าง = ชื่อมาตรฐาน) + ขั้นที่ซ่อน
+  const [timeline, setTimeline] = useState<BookingTimelineConfig>(() => ({
+    labels: { ...config.bookingTimeline?.labels },
+    hidden: [...(config.bookingTimeline?.hidden || [])],
+  }));
+  const setTimelineLabel = (k: TimelineLabelKey, v: string) =>
+    setTimeline((t) => ({ ...t, labels: { ...t.labels, [k]: v } }));
+  const toggleTimelineStep = (k: TimelineStepKey, show: boolean) =>
+    setTimeline((t) => ({
+      ...t,
+      hidden: show ? (t.hidden || []).filter((x) => x !== k) : [...(t.hidden || []).filter((x) => x !== k), k],
+    }));
   const groomExtras = GROOM_EXTRA_CARDS.filter((c) => groomUsesCard(config, c.key)).map((c) => c.label);
 
   /** การ์ดหนึ่งเรื่อง: หัวข้อ · ใช้กับบริการไหน · ส่งเมื่อไหร่ · ในข้อความมีอะไร */
@@ -3984,7 +4004,17 @@ function AutomationTab({
       className="space-y-3"
       onSubmit={(e) => {
         e.preventDefault();
-        onSave({ automation: form });
+        onSave({
+          automation: form,
+          bookingTimeline: {
+            labels: Object.fromEntries(
+              Object.entries(timeline.labels || {})
+                .map(([k, v]) => [k, (v || "").trim()])
+                .filter(([, v]) => v)
+            ),
+            hidden: timeline.hidden || [],
+          },
+        });
       }}
     >
       <p className="rounded-petflow-sm bg-paper px-3 py-2.5 text-[11px] leading-relaxed text-brown-soft">
@@ -4262,6 +4292,51 @@ function AutomationTab({
             sends: "เปิด = น้องบ้านเดียวกันอยู่คนละห้อง การ์ดโชว์ครบทุกห้องพร้อมชื่อน้อง เช่น \"ห้อง A (ส้ม, ดำ) + ห้อง B (ขาว)\" · ปิด = โชว์ห้องของตัวแรกเหมือนเดิม",
             on: form.householdRooms === true,
             onToggle: (v) => set({ householdRooms: v }),
+          })}
+          {item({
+            emoji: "📍",
+            title: "การ์ดนัด: ไทม์ไลน์สถานะ + การชำระเงิน",
+            services: ["groom", "stay"],
+            when: "การ์ดนัดในตารางนัด",
+            sends: "เปิด = การ์ดนัดมีแถบ จองแล้ว › ยืนยัน › รับน้อง › พร้อมกลับ › ชำระเงิน (ยังไม่ออกบิล/รอชำระ/มัดจำแล้ว/ชำระแล้ว) › ปิดงาน ไม่ส่งอะไรหาลูกค้า · ปิด = การ์ดเหมือนเดิม",
+            on: form.bookingTimeline === true,
+            onToggle: (v) => set({ bookingTimeline: v }),
+            children: (
+              <>
+                <p className="text-[11px] font-bold text-brown-soft">ชื่อแต่ละขั้น (เว้นว่าง = ใช้ชื่อเดิม) · กด โชว์/ซ่อน เพื่อซ่อนขั้นนั้น</p>
+                {TIMELINE_LABEL_FIELDS.map((fd) => {
+                  const step = (["booked", "confirmed", "arrived", "ready", "done"] as string[]).includes(fd.key)
+                    ? (fd.key as TimelineStepKey)
+                    : null;
+                  const shown = !step || !(timeline.hidden || []).includes(step);
+                  return (
+                    <div key={fd.key} className={`flex items-end gap-2 ${shown ? "" : "opacity-50"}`}>
+                      <label className="min-w-0 flex-1">
+                        <span className="block text-[10px] font-bold text-brown-soft">{fd.label}</span>
+                        <input
+                          value={timeline.labels?.[fd.key] || ""}
+                          placeholder={TIMELINE_LABEL_DEFAULTS[fd.key]}
+                          onChange={(e) => setTimelineLabel(fd.key, e.target.value)}
+                          className="mt-0.5 min-h-[40px] w-full rounded-petflow-sm border border-petflow-line bg-white px-3 text-sm"
+                        />
+                        {fd.hint && <span className="block text-[10px] text-brown-faint">{fd.hint}</span>}
+                      </label>
+                      {step && (
+                        <button
+                          type="button"
+                          onClick={() => toggleTimelineStep(step, !shown)}
+                          className={`mb-0.5 min-h-[40px] shrink-0 rounded-full px-3 text-[11px] font-bold ${
+                            shown ? "bg-sage/20 text-ok" : "bg-paper text-brown-soft"
+                          }`}
+                        >
+                          {shown ? "โชว์" : "ซ่อน"}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </>
+            ),
           })}
           {item({
             emoji: "✂️",
