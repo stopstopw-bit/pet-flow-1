@@ -46,7 +46,7 @@ import { RoomMoveSheet } from "@/components/RoomMoveSheet";
 import { AddCatsSheet } from "@/components/AddCatsSheet";
 import { BOOKING_STATUS_LABELS, type BookingStatus } from "@/lib/business";
 import { bookingStarted, effectiveBookingStatus } from "@/lib/booking-status";
-import { bookingTimeline, type BookingTimelineConfig, type TimelineInvoice } from "@/lib/booking-timeline";
+import { bookingTimeline, unpaidAlert, type BookingTimelineConfig, type TimelineInvoice } from "@/lib/booking-timeline";
 import { BookingTimeline } from "@/components/BookingTimeline";
 import { GROOM_PROGRAMS, lookupGroomPrograms, type GroomProgram } from "@/lib/grooming-prices";
 import { hasTransport, transportLabel } from "@/lib/transport";
@@ -2861,17 +2861,31 @@ export function BookingCalendar() {
                     )}
                   </div>
                 </div>
-                {timelineOn && stage !== "cancelled" && stage !== "no_show" && (
-                  <BookingTimeline
-                    steps={bookingTimeline(timelineCfg, {
-                      stage,
-                      allConfirmed,
-                      started: bookingStarted(statusOf(b), today),
-                      invoice: b.id in cardInvoices ? cardInvoices[b.id] : undefined,
-                      stay: b.service === "room" && !isDayCareStay({ ...b, service: "room" }),
-                    })}
-                  />
-                )}
+                {timelineOn && stage !== "cancelled" && stage !== "no_show" && (() => {
+                  const tl = {
+                    stage,
+                    allConfirmed,
+                    started: bookingStarted(statusOf(b), today),
+                    invoice: b.id in cardInvoices ? cardInvoices[b.id] : undefined,
+                    startDate: statusOf(b).checkin || statusOf(b).date,
+                  };
+                  const alert = inStayBath && !billSeparately ? null : unpaidAlert(timelineCfg, tl);
+                  return (
+                    <>
+                      <BookingTimeline steps={bookingTimeline(timelineCfg, tl)} />
+                      {alert && (
+                        <Link
+                          href={`/admin/billing?bookingId=${inStayBath && hostStay && !billSeparately ? hostStay.id : b.id}`}
+                          className="mt-2 flex items-center gap-2 rounded-petflow-sm border border-wait/40 bg-wait/10 px-3 py-2 text-xs font-extrabold text-wait"
+                        >
+                          <Icon name="receipt" size={16} strokeWidth={2.2} />
+                          <span className="min-w-0 flex-1">{alert}</span>
+                          <Icon name="chevron" size={16} />
+                        </Link>
+                      )}
+                    </>
+                  );
+                })()}
                 <CatTags group={group} />
                 {/* โน้ตของบ้านนี้เฉพาะรอบนี้ + เตือนโน้ตรอบที่แล้ว (เปิดรายร้าน) */}
                 {stayNotesOn && (b.service === "room" || !stayForGroom(b, liveBookings)) && <StayNoteBox group={group} />}
