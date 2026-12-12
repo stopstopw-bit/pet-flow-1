@@ -46,7 +46,7 @@ import { RoomMoveSheet } from "@/components/RoomMoveSheet";
 import { AddCatsSheet } from "@/components/AddCatsSheet";
 import { BOOKING_STATUS_LABELS, type BookingStatus } from "@/lib/business";
 import { bookingStarted, effectiveBookingStatus } from "@/lib/booking-status";
-import { bookingTimeline, type BookingTimelineConfig, type TimelineInvoice } from "@/lib/booking-timeline";
+import { bookingTimeline, unpaidAlert, type BookingTimelineConfig, type TimelineInvoice } from "@/lib/booking-timeline";
 import { BookingTimeline } from "@/components/BookingTimeline";
 import { GROOM_PROGRAMS, lookupGroomPrograms, type GroomProgram } from "@/lib/grooming-prices";
 import { hasTransport, transportLabel } from "@/lib/transport";
@@ -1283,6 +1283,18 @@ export function BookingCalendar() {
    * เดินสถานะทั้งบ้านพร้อมกัน — "พร้อมรับกลับ" จะแจ้งลูกค้าทาง LINE ให้ด้วย
    * (ดูตัวอย่างการ์ดก่อนส่งเสมอ เพราะเป็นข้อความที่ลูกค้าได้รับจริง)
    */
+  /** ปิดงาน · จบเคส — บิลยังไม่จ่ายครบ (หรือยังไม่ออกบิล) ถามก่อน กันปิดเคสทั้งที่ยังไม่ได้เงิน */
+  const closeCase = (group: CalendarDay[], cardId: string) => {
+    const inv = cardInvoices[cardId];
+    const names = group.map((x) => x.catName).join(", ");
+    if (inv === null && !confirm(`${names} ยังไม่ได้ออกบิล\n\nปิดงานจบเคสเลยไหม?`)) return;
+    if (inv && inv.status !== "paid") {
+      const due = Math.max(0, inv.total - (inv.depositReceivedAt ? inv.deposit || 0 : 0));
+      if (!confirm(`บิลของ ${names} ยังค้างชำระ ${due.toLocaleString()}฿\n\nปิดงานจบเคสเลยไหม? (รับเงินทีหลังได้ที่หน้าคิดเงิน)`)) return;
+    }
+    void setStageFor(group, "set_done");
+  };
+
   const setStageFor = async (group: CalendarDay[], action: string) => {
     const b = group[0];
     const ids = group.map((x) => x.id);
@@ -2663,7 +2675,9 @@ export function BookingCalendar() {
                       ? null
                       : { label: "พร้อมกลับบ้าน", icon: "send", run: () => setStageFor(withBath, "set_ready") }
                     : stage === "ready"
-                      ? { label: "ปิดงาน", icon: "check", run: () => setStageFor(withBath, "set_done") }
+                      ? timelineOn
+                        ? { label: "ปิดงาน · จบเคส", icon: "check", run: () => closeCase(withBath, b.id) }
+                        : { label: "ปิดงาน", icon: "check", run: () => setStageFor(withBath, "set_done") }
                       : null;
 
               // ปุ่มรองทั้งหมดรวมไว้ในเมนู ⋯ (ชื่อซ้ำกันไม่ได้ เพราะเมนูใช้ชื่อเป็น key)
@@ -2702,6 +2716,10 @@ export function BookingCalendar() {
                 },
                 ...(!inStayBath && tooEarly && allConfirmed && stage !== "ready" && stage !== "done" && stage !== "no_show"
                   ? [{ label: uniq("พร้อมกลับบ้าน (ก่อนกำหนด)"), icon: "send", onClick: () => setStageFor(withBath, "set_ready") }]
+                  : []),
+                // เปิดไทม์ไลน์ไว้: ปิดงานจบเคสได้ทุกเมื่อ (ไม่ต้องกดพร้อมกลับบ้านก่อน) — ยังไม่รับเงินจะถามก่อน
+                ...(timelineOn && !inStayBath && stage !== "done" && stage !== "no_show" && stage !== "ready"
+                  ? [{ label: uniq("ปิดงาน · จบเคส"), icon: "check", onClick: () => closeCase(withBath, b.id) }]
                   : []),
                 ...(stage !== "done" && stage !== "no_show"
                   ? [{ label: uniq("ไม่มาตามนัด"), icon: "x", onClick: () => setStageFor(group, "set_no_show") }]
@@ -2843,16 +2861,31 @@ export function BookingCalendar() {
                     )}
                   </div>
                 </div>
-                {timelineOn && stage !== "cancelled" && stage !== "no_show" && (
-                  <BookingTimeline
-                    steps={bookingTimeline(timelineCfg, {
-                      stage,
-                      allConfirmed,
-                      started: bookingStarted(statusOf(b), today),
-                      invoice: b.id in cardInvoices ? cardInvoices[b.id] : undefined,
-                    })}
-                  />
-                )}
+                {timelineOn && stage !== "cancelled" && stage !== "no_show" && (() => {
+                  const tl = {
+                    stage,
+                    allConfirmed,
+                    started: bookingStarted(statusOf(b), today),
+                    invoice: b.id in cardInvoices ? cardInvoices[b.id] : undefined,
+                    startDate: statusOf(b).checkin || statusOf(b).date,
+                  };
+                  const alert = inStayBath && !billSeparately ? null : unpaidAlert(timelineCfg, tl);
+                  return (
+                    <>
+                      <BookingTimeline steps={bookingTimeline(timelineCfg, tl)} />
+                      {alert && (
+                        <Link
+                          href={`/admin/billing?bookingId=${inStayBath && hostStay && !billSeparately ? hostStay.id : b.id}`}
+                          className="mt-2 flex items-center gap-2 rounded-petflow-sm border border-wait/40 bg-wait/10 px-3 py-2 text-xs font-extrabold text-wait"
+                        >
+                          <Icon name="receipt" size={16} strokeWidth={2.2} />
+                          <span className="min-w-0 flex-1">{alert}</span>
+                          <Icon name="chevron" size={16} />
+                        </Link>
+                      )}
+                    </>
+                  );
+                })()}
                 <CatTags group={group} />
                 {/* โน้ตของบ้านนี้เฉพาะรอบนี้ + เตือนโน้ตรอบที่แล้ว (เปิดรายร้าน) */}
                 {stayNotesOn && (b.service === "room" || !stayForGroom(b, liveBookings)) && <StayNoteBox group={group} />}
