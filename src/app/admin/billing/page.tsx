@@ -81,6 +81,7 @@ import {
   type RoomSeasonConfig,
   type Season,
 } from "@/lib/room-seasons";
+import { creditBonusFor, creditTiers, tierBonus } from "@/lib/credit-bonus";
 
 type Customer = {
   id: string;
@@ -139,6 +140,8 @@ type Invoice = {
     productId?: string;
     offerId?: string;
     packageIds?: string[];
+    customCredit?: boolean;
+    creditBonus?: number;
     program?: string;
     breed?: string;
     size?: string;
@@ -184,6 +187,9 @@ type CourseOffer = {
   itemLabels?: string[];
   active: boolean;
 };
+
+/** ค่าในตัวเลือกคอร์ส = เติมเครดิต Member ยอดเท่าไหร่ก็ได้ */
+const CUSTOM_CREDIT = "__custom_credit__";
 
 function courseOfferDetail(o: CourseOffer) {
   if (o.kind === "credit") {
@@ -233,6 +239,10 @@ type Item = {
   offerId?: string;
   /** คอร์สที่เพิ่มให้ลูกค้าไปแล้วจากบรรทัดนี้ — กันเพิ่มซ้ำ */
   packageIds?: string[];
+  /** เติมเครดิต Member ยอดเท่าไหร่ก็ได้ (ไม่ผูกคอร์ส) — จ่ายบิลแล้วเติม ยอด + แถม */
+  customCredit?: boolean;
+  /** ยอดแถมที่ร้านพิมพ์เอง — undefined = คิดตามขั้นโปรเครดิตที่ตั้งไว้ในขายคอร์ส */
+  creditBonus?: number;
 };
 
 /**
@@ -592,6 +602,11 @@ function BillsView({ tabs }: { tabs: React.ReactNode }) {
       )
       .catch(() => {});
   }, []);
+  /** เติมเครดิตยอดเท่าไหร่ก็ได้ — เปิดรายร้าน automation.creditAnyAmount */
+  const [creditAnyOn, setCreditAnyOn] = useState(false);
+  /** แถมของบรรทัดเติมเครดิตยอดเอง — ร้านพิมพ์เองก่อน ไม่งั้นคิดตามขั้นโปรเครดิตในขายคอร์ส */
+  const creditBonusOfLine = (it: Pick<Item, "creditBonus">, paid: number) =>
+    it.creditBonus != null ? Math.max(0, it.creditBonus) : creditBonusFor(paid, courseOffers).bonus;
   const [freebiePresets, setFreebiePresets] = useState<string[]>(FREEBIE_PRESETS);
   /** หัวข้อที่ร้านสร้างเอง (ตั้งค่า › คิดเงิน) — ต่อท้ายช่องเลือกหมวด */
   const [billCategories, setBillCategories] = useState<BillCategory[]>([]);
@@ -782,6 +797,7 @@ function BillsView({ tabs }: { tabs: React.ReactNode }) {
     setInvoices(ij.invoices || []);
     setBathSepOn(config?.automation?.bathSeparateBill === true);
     setBathCheckOn(config?.automation?.bathBillCheck === true);
+    setCreditAnyOn(config?.automation?.creditAnyAmount === true);
     const nightly = (config?.rooms || []).map(
       (r: { id: string; name: string; price: number } & Parameters<typeof roomPricing>[0]) => ({
         id: r.id,
@@ -1751,6 +1767,13 @@ function BillsView({ tabs }: { tabs: React.ReactNode }) {
         ...(it.kind === "package" && it.offerId
           ? { offerId: it.offerId, ...(it.packageIds?.length ? { packageIds: it.packageIds } : {}) }
           : {}),
+        ...(it.kind === "package" && !it.offerId && it.customCredit
+          ? {
+              customCredit: true,
+              creditBonus: creditBonusOfLine(it, lines[i].amount),
+              ...(it.packageIds?.length ? { packageIds: it.packageIds } : {}),
+            }
+          : {}),
       }))
       .filter((l) => l.label.trim());
 
@@ -1908,6 +1931,8 @@ function BillsView({ tabs }: { tabs: React.ReactNode }) {
             label: it.label.replace(/^🐱 .+? · /, "").replace(/ × \d+$/, ""),
             offerId: it.offerId,
             packageIds: it.packageIds,
+            customCredit: it.customCredit,
+            creditBonus: it.customCredit ? it.creditBonus : undefined,
             catName: it.catName,
             qty,
             amount: it.unitAmount ?? Math.round(it.amount / qty),
@@ -3289,19 +3314,32 @@ function BillsView({ tabs }: { tabs: React.ReactNode }) {
 
                   {item.kind === "package" && courseOffers.length > 0 && (
                     <select
-                      value={item.offerId || ""}
+                      value={item.offerId || (item.customCredit ? CUSTOM_CREDIT : "")}
                       onChange={(e) => {
                         const o = courseOffers.find((x) => x.id === e.target.value);
                         updateItem(
                           i,
                           o
-                            ? { offerId: o.id, label: o.name, amount: o.price, priceOverride: undefined }
-                            : { offerId: undefined }
+                            ? { offerId: o.id, label: o.name, amount: o.price, priceOverride: undefined, customCredit: undefined, creditBonus: undefined }
+                            : e.target.value === CUSTOM_CREDIT
+                            ? {
+                                offerId: undefined,
+                                customCredit: true,
+                                creditBonus: undefined,
+                                label: "เติมเครดิต Member",
+                                amount: 0,
+                                qty: 1,
+                                priceOverride: undefined,
+                              }
+                            : { offerId: undefined, customCredit: undefined, creditBonus: undefined }
                         );
                       }}
                       className={sub}
                     >
                       <option value="">— เลือกคอร์สที่ตั้งไว้ (หรือพิมพ์ชื่อเองด้านล่าง) —</option>
+                      {(creditAnyOn || item.customCredit) && (
+                        <option value={CUSTOM_CREDIT}>💳 เติมเครดิต Member ยอดเท่าไหร่ก็ได้ (แถมตามโปร)</option>
+                      )}
                       {courseOffers.map((o) => (
                         <option key={o.id} value={o.id}>
                           {o.name} · {courseOfferDetail(o)} · {o.price.toLocaleString()} ฿
@@ -3322,9 +3360,55 @@ function BillsView({ tabs }: { tabs: React.ReactNode }) {
                       className={sub}
                     />
                   )}
+                  {item.kind === "package" && !item.offerId && item.customCredit && (() => {
+                    const auto = creditBonusFor(line.amount, courseOffers);
+                    const bonus = creditBonusOfLine(item, line.amount);
+                    const tiers = creditTiers(courseOffers);
+                    return (
+                      <div className="space-y-1.5 rounded-lg bg-honey/15 px-3 py-2">
+                        <p className="text-[11px] text-brown-soft">
+                          ใส่ยอดที่ลูกค้าจ่ายในช่องราคาด้านล่าง · แถมคิดตามโปรเครดิตที่ตั้งไว้ในขายคอร์ส
+                          {tiers.length > 0
+                            ? ` (${tiers
+                                .map((t) => `${t.price.toLocaleString()} แถม ${tierBonus(t).toLocaleString()}`)
+                                .join(" · ")})`
+                            : " (ยังไม่ได้ตั้งโปรเครดิต)"}
+                        </p>
+                        <div className="flex items-center gap-2">
+                          <span className="shrink-0 text-[11px] font-bold text-brown-soft">แถมเครดิต</span>
+                          <NumField
+                            value={bonus}
+                            min={0}
+                            onCommit={(n) => updateItem(i, { creditBonus: n === auto.bonus ? undefined : n })}
+                            className="h-10 w-24 rounded-lg border border-petflow-line bg-paper px-3 text-right text-sm font-bold"
+                          />
+                          <span className="text-[11px] text-brown-faint">บาท</span>
+                          {item.creditBonus != null && item.creditBonus !== auto.bonus && (
+                            <button
+                              type="button"
+                              onClick={() => updateItem(i, { creditBonus: undefined })}
+                              className="text-[11px] font-bold text-latte-deep underline"
+                            >
+                              ใช้ตามโปร ({auto.bonus.toLocaleString()})
+                            </button>
+                          )}
+                        </div>
+                        {line.amount + bonus > 0 && (
+                          <p className="text-xs font-bold text-petflow-chocolate">
+                            ลูกค้าได้เครดิตรวม {(line.amount + bonus).toLocaleString()} บาท
+                            <span className="font-normal text-brown-soft">
+                              {" "}(จ่าย {line.amount.toLocaleString()} + แถม {bonus.toLocaleString()}
+                              {item.creditBonus == null && auto.tier ? ` ตามโปร ${auto.tier.name}` : ""})
+                            </span>
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })()}
                   {item.kind === "package" && (
                     <p className="text-[10px] text-brown-faint">
-                      {item.offerId && courseOffers.find((o) => o.id === item.offerId)?.kind === "credit"
+                      {(item.offerId && courseOffers.find((o) => o.id === item.offerId)?.kind === "credit") ||
+                      (!item.offerId && item.customCredit)
                         ? "จ่ายบิลแล้วระบบเติมเครดิต Member (รวมยอดแถม) ให้ลูกค้าเอง · "
                         : item.offerId
                         ? "จ่ายบิลแล้วระบบเพิ่มคอร์สนี้ให้ลูกค้าเอง · "
@@ -4236,7 +4320,9 @@ function BillsView({ tabs }: { tabs: React.ReactNode }) {
                 { label: "แก้ไขบิล", icon: "edit", onClick: () => editInvoice(inv) },
                 { label: "เปลี่ยนวันที่บิล", icon: "calendar", onClick: changeDate },
                 // ลูกค้ามาใช้คอร์สก่อนจ่ายครบ — ให้คอร์สเลยเฉพาะบิลนี้ (ปกติได้ตอนจ่ายครบ)
-                ...((inv.items || []).some((it) => it.kind === "package" && it.offerId && !it.packageIds?.length)
+                ...((inv.items || []).some(
+                  (it) => it.kind === "package" && (it.offerId || it.customCredit) && !it.packageIds?.length
+                )
                   ? [
                       {
                         label: "เปิดคอร์สให้ใช้ก่อน (ยังจ่ายไม่ครบ)",

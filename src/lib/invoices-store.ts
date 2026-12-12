@@ -44,6 +44,10 @@ export type InvoiceItem = {
   offerId?: string;
   /** คอร์สลูกค้าที่สร้างจากบรรทัดนี้แล้ว — ยกเลิกการชำระแล้วรับเงินใหม่ จะไม่เพิ่มซ้ำ */
   packageIds?: string[];
+  /** เติมเครดิต Member ยอดเท่าไหร่ก็ได้ (kind==="package" ไม่มี offerId) — จ่ายบิลแล้วเติม amount + creditBonus */
+  customCredit?: boolean;
+  /** ยอดแถมของบรรทัดเติมเครดิตยอดเอง (บาท ทั้งบรรทัด) */
+  creditBonus?: number;
   /** id โปรแกรมอาบน้ำ (kind==="grooming") — ใช้เช็คคอร์สที่ผูกโปรแกรม */
   program?: string;
   /** ขน/พันธุ์ และไซส์ที่เลือก (kind==="grooming") — ไว้เลือกให้เองครั้งหน้าของน้องตัวเดิม */
@@ -1288,7 +1292,7 @@ export async function grantSoldCoursesEarly(id: string) {
   if (!inv) return { ok: false as const, error: "ไม่พบบิล" };
   if (inv.status === "paid") return { ok: false as const, error: "บิลนี้จ่ายครบแล้ว คอร์สได้ไปแล้ว" };
   const pending = (inv.items || []).filter(
-    (it) => it.kind === "package" && it.offerId && !it.packageIds?.length
+    (it) => isSaleLine(it) && !it.packageIds?.length
   );
   if (!pending.length) {
     return { ok: false as const, error: "บิลนี้ไม่มีคอร์สที่เลือกจากรายการ หรือเปิดคอร์สไปแล้ว" };
@@ -1304,9 +1308,14 @@ export async function grantSoldCoursesEarly(id: string) {
  * (เหมือนกดยืนยันออร์เดอร์ในขายคอร์ส) ไม่ลงรายรับซ้ำ เพราะบิลลงรายรับไปแล้ว
  * จำ id คอร์สที่สร้างไว้ในบรรทัด — ยกเลิกการชำระแล้วรับเงินใหม่จะไม่ได้คอร์สเพิ่มอีกชุด
  */
+/** บรรทัดขายที่จ่ายแล้วระบบให้ของเอง — คอร์สที่ตั้งไว้ หรือเติมเครดิตยอดเอง */
+export function isSaleLine(it: Pick<InvoiceItem, "kind" | "offerId" | "customCredit">): boolean {
+  return it.kind === "package" && (Boolean(it.offerId) || Boolean(it.customCredit));
+}
+
 async function grantSoldCourses(inv: InvoiceRecord) {
   const lines = (inv.items || []).filter(
-    (it) => it.kind === "package" && it.offerId && !it.packageIds?.length
+    (it) => isSaleLine(it) && !it.packageIds?.length
   );
   if (!lines.length || !inv.customerId) return;
   const allGranted: { id: string; unit?: string; roomType?: string; totalUses: number }[] = [];
@@ -1314,6 +1323,18 @@ async function grantSoldCourses(inv: InvoiceRecord) {
     const { listPackageOffers, sellOfferItems } = await import("./package-shop-store");
     const offers = await listPackageOffers();
     for (const it of lines) {
+      // เติมเครดิตยอดเท่าไหร่ก็ได้ — เติม ยอดบรรทัด + แถม ครั้งเดียว ไม่ลงรายรับซ้ำ
+      if (!it.offerId && it.customCredit) {
+        const { topupMemberCredit, BILL_CREDIT_NOTE } = await import("./customers-store");
+        const res = await topupMemberCredit(inv.customerId, {
+          paidAmount: Math.max(0, Math.round(it.amount || 0)),
+          bonusAmount: Math.max(0, Math.round(it.creditBonus || 0)),
+          note: `${BILL_CREDIT_NOTE} ${inv.id}: ${it.label || "เติมเครดิต Member"}`,
+          noIncome: true,
+        });
+        if (res) it.packageIds = [res.topup.id];
+        continue;
+      }
       const o = offers.find((x) => x.id === it.offerId);
       if (!o) continue;
       // เครดิต Member — เติมยอดให้ลูกค้า (ราคา + แถม) ไม่ลงรายรับซ้ำเพราะบิลลงไปแล้ว

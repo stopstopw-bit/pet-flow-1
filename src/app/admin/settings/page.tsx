@@ -3572,6 +3572,7 @@ const AUTOMATION_DEFAULT = {
   shortCombinedForm: false,
   careSheet: false,
   addPetPicker: false,
+  creditAnyAmount: false,
   transportReminders: false,
   bookedCard: false,
   groomInfoEnabled: true,
@@ -4306,6 +4307,15 @@ function AutomationTab({
             sends: "เปิด = ขึ้นรายชื่อน้องของลูกค้าให้ติ๊กเลือกได้หลายตัว (ตัวใหม่พิมพ์ชื่อเพิ่มได้) · ปิด = กล่องพิมพ์ชื่อเหมือนเดิม",
             on: form.addPetPicker === true,
             onToggle: (v) => set({ addPetPicker: v }),
+          })}
+          {item({
+            emoji: "💳",
+            title: "เติมเครดิต Member ยอดเท่าไหร่ก็ได้ + แถมตามโปร",
+            services: ["groom", "stay"],
+            when: "ออกบิล › ขายคอร์ส/เครดิต และหน้าลูกค้า › เติมเครดิต Member",
+            sends: "เปิด = ใส่ยอดที่ลูกค้าจ่ายเองได้ แถมคิดตามขั้นโปรเครดิตที่ตั้งในขายคอร์ส เช่น ตั้ง จ่าย 10,000 ได้ 11,000 → จ่าย 13,000 ได้ 14,000 (แก้ยอดแถมเองได้) · ปิด = เลือกได้เฉพาะแพ็กเครดิตที่ตั้งไว้เหมือนเดิม",
+            on: form.creditAnyAmount === true,
+            onToggle: (v) => set({ creditAnyAmount: v }),
           })}
           {item({
             emoji: "⏰",
