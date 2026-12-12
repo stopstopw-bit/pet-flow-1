@@ -2041,6 +2041,19 @@ function BillsView({ tabs }: { tabs: React.ReactNode }) {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  // เปิดแก้บิลจาก URL (?edit=<id>) — มาจากปุ่ม "แก้รายการ / ราคา" ที่หน้าเอกสาร ทำครั้งเดียว
+  const autoEdited = useRef(false);
+  useEffect(() => {
+    if (autoEdited.current) return;
+    const id = new URLSearchParams(window.location.search).get("edit");
+    if (!id) return;
+    const inv = invoices.find((x) => x.id === id);
+    if (!inv) return;
+    autoEdited.current = true;
+    editInvoice(inv);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [invoices]);
+
   /**
    * ผูกบิลเข้ากับนัดด้วยมือ — ใช้ตอนบิลไม่มีนัดผูกอยู่ (เช่นบิลเก่า/พิมพ์เองไม่ได้ดึงจากนัด)
    * ปุ่มส่งการ์ดที่ต้องอิงนัด (แจ้งเตือนนัด/ส่งชุดการ์ด) จะกลับมาใช้ได้หลังผูกแล้ว

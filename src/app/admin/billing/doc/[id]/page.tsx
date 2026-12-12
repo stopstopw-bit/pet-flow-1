@@ -12,6 +12,7 @@ import { formatThaiDateShort } from "@/lib/format-thai-date";
 import {
   DocPdfButton,
   InvoiceDocument,
+  docDatesOf,
   docNumberOf,
   money,
   type Buyer,
@@ -71,6 +72,24 @@ export default function InvoiceDocPage({ params }: { params: Promise<{ id: strin
       toast(`เปลี่ยนวันที่เป็น ${formatThaiDateShort(date)} แล้ว`, "success");
       load();
     } else toast("เปลี่ยนวันที่ไม่สำเร็จ", "error");
+  };
+
+  /** ครบกำหนด (ใบแจ้งหนี้) / ยืนราคาถึง (ใบเสนอราคา) รายใบ — "" = กลับไปคิดอัตโนมัติ (เปิดรายร้าน automation.docDatesEdit) */
+  const changeUntil = async (date: string) => {
+    if (!inv || !data || kind === "receipt") return;
+    const key = kind === "quote" ? "quoteUntil" : "invoiceDue";
+    const next = { ...(data.doc.dates || {}), [key]: date || undefined };
+    setBusy(true);
+    const res = await fetch("/api/invoice-docs", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ invoiceId: inv.id, dates: next }),
+    }).catch(() => null);
+    const d = res ? await res.json().catch(() => ({})) : {};
+    setBusy(false);
+    if (!res?.ok) return toast("บันทึกวันที่ไม่สำเร็จ", "error");
+    setData((cur) => (cur ? { ...cur, doc: { ...cur.doc, dates: d.dates || next } } : cur));
+    toast(date ? `ตั้ง${kind === "quote" ? "ยืนราคาถึง" : "ครบกำหนด"} ${formatThaiDateShort(date)} แล้ว` : "กลับไปใช้วันอัตโนมัติแล้ว", "success");
   };
 
   /** ออกเลขที่ก่อน (ครั้งแรก) — ส่ง/บันทึก/พิมพ์ทุกทางต้องมีเลขที่บนเอกสาร */
@@ -242,6 +261,41 @@ export default function InvoiceDocPage({ params }: { params: Promise<{ id: strin
             className="rounded-full border border-petflow-line bg-paper px-3 py-1.5 text-sm font-bold text-petflow-chocolate disabled:opacity-50"
           />
         </label>
+        {data.datesEdit && kind !== "receipt" && (
+          <div className="flex items-center justify-between gap-3 rounded-petflow-sm border border-petflow-line bg-card px-3 py-2">
+            <span className="flex items-center gap-1.5 text-xs font-extrabold text-petflow-chocolate">
+              <Icon name="calendar" size={15} />
+              {kind === "quote" ? "ยืนราคาถึง" : "ครบกำหนด"}
+              {(kind === "quote" ? doc.dates?.quoteUntil : doc.dates?.invoiceDue) && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => changeUntil("")}
+                  className="ml-1 rounded-full bg-paper px-2 py-0.5 text-[10px] font-bold text-brown-soft"
+                >
+                  อัตโนมัติ
+                </button>
+              )}
+            </span>
+            <input
+              type="date"
+              value={bangkokDateOf(docDatesOf(data, kind).until || inv.createdAt)}
+              disabled={busy}
+              onChange={(e) => e.target.value && changeUntil(e.target.value)}
+              className="rounded-full border border-petflow-line bg-paper px-3 py-1.5 text-sm font-bold text-petflow-chocolate disabled:opacity-50"
+            />
+          </div>
+        )}
+        {data.datesEdit && inv.status !== "paid" && (
+          <Link
+            href={`/admin/billing?edit=${encodeURIComponent(inv.id)}`}
+            className="flex min-h-[44px] items-center gap-2 rounded-petflow-sm border border-petflow-line bg-card px-3 text-xs font-extrabold text-petflow-chocolate"
+          >
+            <Icon name="edit" size={15} />
+            แก้รายการ / ราคาในบิลนี้
+            <Icon name="chevron" size={14} className="ml-auto text-brown-faint" />
+          </Link>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-brown-soft">
           <span>
             เลขที่: <b className="text-brown">{docNo || "ออกให้อัตโนมัติเมื่อส่ง / บันทึก / พิมพ์"}</b>
