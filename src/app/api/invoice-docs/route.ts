@@ -9,8 +9,10 @@ import { autoBuyerFor, buildDocPayload } from "@/lib/invoice-docs-payload";
 import {
   getInvoiceDoc,
   issueDocNumber,
+  listDocDates,
   listIssuedDocs,
   saveBuyer,
+  saveDocDates,
   type DocKind,
   type InvoiceDoc,
 } from "@/lib/invoice-docs-store";
@@ -28,7 +30,9 @@ const KINDS: DocKind[] = ["quote", "invoice", "receipt"];
  */
 async function handleGet(req: NextRequest) {
   if (req.nextUrl.searchParams.get("list")) {
-    const [docs, invoices] = await Promise.all([listIssuedDocs(), listInvoices()]);
+    const [docs, invoices, cfg] = await Promise.all([listIssuedDocs(), listInvoices(), getSiteConfig()]);
+    // ร้านที่เปิดแก้วันที่บนเอกสาร → ใช้วันที่ที่แก้ไว้ (ปิด = เหมือนเดิม)
+    const dates = cfg.automation?.docDatesEdit === true ? await listDocDates() : new Map();
     const byId = new Map(invoices.map((i) => [i.id, i]));
     const rows = docs.flatMap((d) => {
       const inv = byId.get(d.invoiceId);
@@ -36,7 +40,13 @@ async function handleGet(req: NextRequest) {
       return KINDS.flatMap((kind) => {
         const no = kind === "quote" ? d.quoteNo : kind === "invoice" ? d.invoiceNo : d.receiptNo;
         // ใบเสร็จ/ใบกำกับภาษี ลงวันที่ตามวันรับเงินของบิล (= วันที่ออกบิล) ให้ตรงกับตัวเอกสาร
-        const at = kind === "receipt" ? inv.paidAt || d.receiptAt : inv.createdAt || (kind === "quote" ? d.quoteAt : d.invoiceAt);
+        const dd = dates.get(d.invoiceId) || {};
+        const edited = kind === "quote" ? dd.quoteDate : kind === "invoice" ? dd.invoiceDate : dd.receiptDate;
+        const at = edited
+          ? `${edited}T12:00:00+07:00`
+          : kind === "receipt"
+            ? inv.paidAt || d.receiptAt
+            : inv.createdAt || (kind === "quote" ? d.quoteAt : d.invoiceAt);
         if (!no) return [];
         return [
           {
@@ -127,6 +137,15 @@ async function handlePost(req: NextRequest) {
   const invoice = invoiceId ? await getInvoice(invoiceId) : undefined;
   if (!invoice || invoice.deletedAt) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
+  }
+
+  // POST { invoiceId, dates } — แก้วันที่ / ครบกำหนด / ยืนราคาถึง บนเอกสาร (เฉพาะร้านที่เปิด automation.docDatesEdit)
+  if (body.dates && typeof body.dates === "object") {
+    const cfg = await getSiteConfig();
+    if (cfg.automation?.docDatesEdit !== true) return NextResponse.json({ error: "disabled" }, { status: 400 });
+    const res = await saveDocDates(invoiceId, body.dates);
+    if (!res.ok) return NextResponse.json({ error: res.error }, { status: 500 });
+    return NextResponse.json({ ok: true, dates: res.dates });
   }
 
   const kindArg = body.issue || body.send || body.link;

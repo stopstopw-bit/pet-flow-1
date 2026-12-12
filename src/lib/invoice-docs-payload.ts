@@ -3,7 +3,7 @@ import { invoiceBranchOf } from "./branch-scope";
 import { getInvoice } from "./invoices-store";
 import { getCustomer } from "./customers-store";
 import { getSiteConfig } from "./config-store";
-import { getInvoiceDoc, lastBuyerForCustomer, type DocBuyer, type InvoiceDoc } from "./invoice-docs-store";
+import { getDocDates, getInvoiceDoc, lastBuyerForCustomer, type DocBuyer, type InvoiceDoc } from "./invoice-docs-store";
 import type { CustomerTaxInvoice } from "./tax-invoice";
 import { shopLogoSrc } from "./shop-logo";
 
@@ -47,8 +47,11 @@ export async function buildDocPayload(invoiceId: string, opts: { forCustomer?: b
       ? undefined
       : taxInvoiceBuyer(customer?.taxInvoice) || (await lastBuyerForCustomer(invoice.customerId));
   // ยังไม่ได้ตั้งผู้ซื้อ แต่ลูกค้ากรอกข้อมูลออกบิลไว้ → ใช้เลย (บันทึกติดเอกสารตอนออกเลขที่)
-  const effectiveDoc: InvoiceDoc = autoBuyer ? { ...(doc || { invoiceId }), buyer: autoBuyer } : doc || { invoiceId };
+  const baseDoc: InvoiceDoc = autoBuyer ? { ...(doc || { invoiceId }), buyer: autoBuyer } : doc || { invoiceId };
   const b = config.business;
+  // แก้วันที่ / ครบกำหนดบนเอกสารรายใบ — เปิดรายร้าน (ปิด = เอกสารเหมือนเดิมทุกอย่าง)
+  const datesOn = config.automation?.docDatesEdit === true;
+  const effectiveDoc = datesOn ? { ...baseDoc, dates: await getDocDates(invoiceId) } : baseDoc;
   // ร้านหลายสาขา: ใบกำกับภาษีใช้เลขสาขา (และที่อยู่ เบอร์) ของสาขาที่ออกบิล ถ้าสาขานั้นกรอกไว้ที่ ตั้งค่า › สาขา
   const branch = branchById(config, await invoiceBranchOf(config, invoice));
   return {
@@ -89,9 +92,14 @@ export async function buildDocPayload(invoiceId: string, opts: { forCustomer?: b
       vatRate: b.vatRate ?? 7,
       /** โลโก้ของร้านเอง (ตั้งค่า › ร้าน) — ร้านที่ยังไม่มีโลโก้ = ไม่โชว์ ไม่ใช้โลโก้ PetFlow แทน */
       logoUrl: shopLogoSrc(config) || "",
+      /** ใบแจ้งหนี้ครบกำหนดกี่วัน / ใบเสนอราคายืนราคากี่วัน (ตั้งค่า › ร้าน เมื่อเปิดฟีเจอร์) */
+      invoiceDueDays: datesOn ? (b.invoiceDueDays ?? 7) : 7,
+      quoteValidDays: datesOn ? (b.quoteValidDays ?? 30) : 30,
     },
     payment: config.payment,
     /** ลูกค้าผูก LINE แล้วหรือยัง — ไว้เปิด/ปิดปุ่มส่งทาง LINE */
     hasLine: !opts.forCustomer && !!(invoice.lineUserId || customer?.lineUserId),
+    /** ร้านเปิดปุ่มแก้วันที่บนเอกสาร (เฉพาะหลังบ้าน) */
+    datesEdit: !opts.forCustomer && datesOn,
   };
 }

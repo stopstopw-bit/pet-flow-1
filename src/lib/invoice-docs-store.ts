@@ -250,3 +250,77 @@ export async function listIssuedDocs(limit = 1000): Promise<InvoiceDoc[]> {
   });
   return (data || []).map(fromRow);
 }
+
+/**
+ * วันที่บนเอกสารที่ร้านแก้เอง (วันที่ / ครบกำหนด / ยืนราคาถึง) — แยกตามแบบเอกสาร
+ * เปิดรายร้านที่ automation.docDatesEdit (ไม่มีค่า = ปิด เอกสารเหมือนเดิม)
+ * เก็บเป็นแถวพิเศษในตาราง invoice_docs (invoice_id = "dates:<invoiceId>") ในช่อง buyer (jsonb) — ไม่ต้องเพิ่มคอลัมน์
+ * ค่าเป็น "YYYY-MM-DD" · ว่าง = ใช้ค่าอัตโนมัติ
+ */
+export type DocDates = {
+  quoteDate?: string;
+  quoteUntil?: string;
+  invoiceDate?: string;
+  invoiceDue?: string;
+  receiptDate?: string;
+};
+const DATE_KEYS = ["quoteDate", "quoteUntil", "invoiceDate", "invoiceDue", "receiptDate"] as const;
+const datesKey = (invoiceId: string) => `dates:${invoiceId}`;
+const memDates = new Map<string, DocDates>();
+
+function cleanDates(d: Partial<DocDates> | null | undefined): DocDates {
+  const out: DocDates = {};
+  for (const k of DATE_KEYS) {
+    const v = String(d?.[k] || "").trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v)) out[k] = v;
+  }
+  return out;
+}
+
+export async function getDocDates(invoiceId: string): Promise<DocDates> {
+  if (!invoiceId) return {};
+  const sb = getSupabase();
+  if (!sb) return memDates.get(invoiceId) || {};
+  const { data } = await withTable(async () => {
+    const r = await sb
+      .from("invoice_docs")
+      .select("buyer")
+      .eq("tenant_id", requireTenantId())
+      .eq("invoice_id", datesKey(invoiceId))
+      .maybeSingle();
+    return { data: r.data as { buyer: Partial<DocDates> | null } | null, error: r.error };
+  });
+  return cleanDates(data?.buyer);
+}
+
+/** วันที่ที่แก้ไว้ของหลายบิลพร้อมกัน (หน้าเอกสารที่ออกแล้วทั้งหมด) */
+export async function listDocDates(): Promise<Map<string, DocDates>> {
+  const sb = getSupabase();
+  if (!sb) return new Map(memDates);
+  const { data } = await withTable(async () => {
+    const r = await sb
+      .from("invoice_docs")
+      .select("invoice_id, buyer")
+      .eq("tenant_id", requireTenantId())
+      .like("invoice_id", "dates:%");
+    return { data: (r.data as { invoice_id: string; buyer: Partial<DocDates> | null }[] | null) || [], error: r.error };
+  });
+  return new Map((data || []).map((r) => [r.invoice_id.slice("dates:".length), cleanDates(r.buyer)]));
+}
+
+export async function saveDocDates(invoiceId: string, dates: Partial<DocDates>) {
+  const clean = cleanDates(dates);
+  const sb = getSupabase();
+  if (!sb) {
+    memDates.set(invoiceId, clean);
+    return { ok: true as const, dates: clean };
+  }
+  const { error } = await withTable(async () => {
+    const r = await sb.from("invoice_docs").upsert(
+      { tenant_id: requireTenantId(), invoice_id: datesKey(invoiceId), buyer: clean, updated_at: new Date().toISOString() },
+      { onConflict: "invoice_id" }
+    );
+    return { data: null, error: r.error };
+  });
+  return error ? { ok: false as const, error: error.message || "save_failed" } : { ok: true as const, dates: clean };
+}

@@ -1191,6 +1191,25 @@ function ShopTab({
               onChange={(v) => setForm({ ...form, vatRate: Math.min(30, Math.max(0, Number(v) || 0)) })}
             />
           )}
+          {config.automation?.docDatesEdit === true && (
+            <>
+              <div className="grid grid-cols-2 gap-2">
+                <Field
+                  label="ใบแจ้งหนี้ครบกำหนด (วัน)"
+                  type="number"
+                  value={String(form.invoiceDueDays ?? 7)}
+                  onChange={(v) => setForm({ ...form, invoiceDueDays: Math.min(365, Math.max(0, Math.round(Number(v) || 0))) })}
+                />
+                <Field
+                  label="ใบเสนอราคายืนราคา (วัน)"
+                  type="number"
+                  value={String(form.quoteValidDays ?? 30)}
+                  onChange={(v) => setForm({ ...form, quoteValidDays: Math.min(365, Math.max(0, Math.round(Number(v) || 0))) })}
+                />
+              </div>
+              <p className="text-[10px] text-brown-faint">แก้วันที่ / ครบกำหนดรายใบได้ที่หน้าเอกสารของบิลนั้น</p>
+            </>
+          )}
         </div>
       </div>
       <Field
@@ -3573,6 +3592,7 @@ const AUTOMATION_DEFAULT = {
   careSheet: false,
   addPetPicker: false,
   creditAnyAmount: false,
+  docDatesEdit: false,
   transportReminders: false,
   bookedCard: false,
   groomInfoEnabled: true,
@@ -4316,6 +4336,15 @@ function AutomationTab({
             sends: "เปิด = ใส่ยอดที่ลูกค้าจ่ายเองได้ แถมคิดตามขั้นโปรเครดิตที่ตั้งในขายคอร์ส เช่น ตั้ง จ่าย 10,000 ได้ 11,000 → จ่าย 13,000 ได้ 14,000 (แก้ยอดแถมเองได้) · ปิด = เลือกได้เฉพาะแพ็กเครดิตที่ตั้งไว้เหมือนเดิม",
             on: form.creditAnyAmount === true,
             onToggle: (v) => set({ creditAnyAmount: v }),
+          })}
+          {item({
+            emoji: "📅",
+            title: "แก้วันที่ / ครบกำหนด บนเอกสารบิล",
+            services: ["groom", "stay"],
+            when: "คิดเงิน › เอกสาร (ใบเสนอราคา / ใบแจ้งหนี้ / ใบเสร็จ)",
+            sends: "เปิด = หน้าเอกสารมีปุ่ม \"แก้วันที่\" แก้วันที่ ครบกำหนด ยืนราคาถึง รายใบได้ + ปุ่มแก้รายการ/ราคาของบิล และตั้งจำนวนวันครบกำหนดได้ที่ ตั้งค่า › ร้าน · ปิด = เอกสารเหมือนเดิม (ครบกำหนด 7 วัน ยืนราคา 30 วัน)",
+            on: form.docDatesEdit === true,
+            onToggle: (v) => set({ docDatesEdit: v }),
           })}
           {item({
             emoji: "⏰",
