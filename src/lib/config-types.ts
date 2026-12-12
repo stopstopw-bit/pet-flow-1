@@ -196,6 +196,8 @@ export type AutomationConfig = {
   bathBillCheck?: boolean;
   /** การ์ดนัดเข้าพัก: น้องบ้านเดียวกันอยู่คนละห้อง → โชว์ครบทุกห้องพร้อมชื่อน้อง — ไม่มีค่า = ปิด (โชว์ห้องของตัวแรกเหมือนเดิม ต้องเปิดเองรายร้าน) */
   householdRooms?: boolean;
+  /** ไทม์ไลน์สถานะบนการ์ดนัด (จองแล้ว › ยืนยัน › รับน้อง › พร้อมกลับ › ชำระเงิน › ปิดงาน) — ไม่มีค่า = ปิด (ต้องเปิดเองรายร้าน) · ชื่อขั้นอยู่ใน SiteConfig.bookingTimeline */
+  bookingTimeline?: boolean;
   /** ฟอร์มรวม เข้าพัก + อาบก่อนกลับ แบบสั้น: ไม่ถามสุขภาพ (ใช้โรคประจำตัว) / แพ้ที่ตอบตอนสมัครแล้ว / วิธีเป่าขนถ้าอาบครั้งแรก — ไม่มีค่า = ปิด (ฟอร์มเหมือนเดิม ต้องเปิดเองรายร้าน) */
   shortCombinedForm?: boolean;
   /** พิมพ์เช็กลิสต์ดูแลน้องรายวัน (ตารางนัด › พิมพ์เช็กลิสต์ดูแล) จากคำตอบลูกค้า — ไม่มีค่า = ปิด (ต้องเปิดเองรายร้าน) */
@@ -260,6 +262,8 @@ export type CardStyleConfig = {
 };
 
 export type SiteConfig = {
+  /** ไทม์ไลน์สถานะบนการ์ดนัด — ชื่อขั้น/ขั้นที่ซ่อน ดู src/lib/booking-timeline.ts */
+  bookingTimeline?: import("./booking-timeline").BookingTimelineConfig;
   version: number;
   updatedAt: string;
   /**

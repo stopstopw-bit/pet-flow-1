@@ -10,6 +10,9 @@ import { askSendReceipt } from "@/lib/receipt-ask";
 import { CancelToCreditButton } from "@/components/CancelToCreditButton";
 import { askDepositReceive } from "@/lib/deposit-confirm";
 
+/** ยิงหลังรับเงิน/มัดจำ/ยกเลิกชำระสำเร็จ — ป้ายบิลบนการ์ดนัดฟังแล้วโหลดบิลใหม่ */
+export const INVOICE_CHANGED_EVENT = "petflow:invoice-changed";
+
 type Inv = {
   id: string;
   total: number;
@@ -74,6 +77,7 @@ export function InvoiceActionButtons({
       if (res.ok) {
         toast(okMsg, "success");
         reload();
+        window.dispatchEvent(new Event(INVOICE_CHANGED_EVENT));
         onDone?.();
         if (body.action === "mark_paid") await askSendReceipt(inv.id, d);
       } else {
