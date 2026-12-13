@@ -3587,6 +3587,7 @@ const AUTOMATION_DEFAULT = {
   receiptAskOnPaid: false,
   englishCards: false,
   groomVaccineOnce: false,
+  groomFirstBathSkipDry: false,
   telegramDocPhotos: false,
   billExtras: false,
   revenueForecast: false,
@@ -4242,6 +4243,15 @@ function AutomationTab({
             sends: "เปิด = น้องที่มีรูปสมุดวัคซีนในบัญชีแล้ว นัดอาบน้ำไม่ขอซ้ำ (เข้าพักยังขอทุกรอบ) · ปิด = ขอทุกนัด",
             on: form.groomVaccineOnce === true,
             onToggle: (v) => set({ groomVaccineOnce: v }),
+          })}
+          {item({
+            emoji: "🆕",
+            title: "อาบครั้งแรก ไม่ถามวิธีเป่าขน",
+            services: ["groom"],
+            when: "ลูกค้ากรอกฟอร์มก่อนอาบน้ำ",
+            sends: "เปิด = ลูกค้าเลือกว่าอาบครั้งแรก ข้อ \"เคยใช้วิธีเป่าขนแบบไหน\" จะหายไป ไม่ต้องตอบ · ปิด = ถามทุกครั้งเหมือนเดิม",
+            on: form.groomFirstBathSkipDry === true,
+            onToggle: (v) => set({ groomFirstBathSkipDry: v }),
           })}
           {item({
             emoji: "📸",

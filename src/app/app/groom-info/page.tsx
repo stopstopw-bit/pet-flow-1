@@ -41,6 +41,8 @@ type CatForm = {
   bath: boolean;
   /** ฟอร์มรวมแบบสั้น (ร้านเปิดเอง) — อาบครั้งแรกไม่ถามวิธีเป่าขน */
   shortBath?: boolean;
+  /** ฟอร์มก่อนอาบน้ำ (ร้านเปิดเอง) — อาบครั้งแรกไม่ถามวิธีเป่าขน */
+  firstBathSkipDry?: boolean;
   /** ข้อที่ตอบไว้แล้ว (ตอนสมัครสมาชิก / ครั้งก่อน) — ซ่อนไว้ ไม่ถามซ้ำ กด "แก้คำตอบเดิม" เพื่อดู */
   answered: string[];
   showAnswered: boolean;
@@ -63,6 +65,7 @@ const BATH_PREFIX = "g:";
 /** ข้อที่ไม่ถามตัวนี้ — ข้ามไว้ (เช่นตอบตอนสมัครแล้ว) หรือฟอร์มรวมแบบสั้นซ่อนตามคำตอบข้ออื่น */
 function isSkipped(f: CatForm, key: string): boolean {
   if (f.skip.includes(key)) return true;
+  if (f.firstBathSkipDry && !key.startsWith(BATH_PREFIX) && combinedBathHidden(key, f.answers)) return true;
   if (!f.shortBath || !key.startsWith(BATH_PREFIX)) return false;
   const bathAnswers: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(f.answers)) if (k.startsWith(BATH_PREFIX)) bathAnswers[k.slice(BATH_PREFIX.length)] = v;
@@ -216,6 +219,7 @@ function GroomInfoContent() {
             skip: d.knownMedical ? ["medical"] : [],
             bath,
             shortBath,
+            firstBathSkipDry: !stay && d.firstBathSkipDry === true,
             // ข้อที่ถามใหม่ทุกนัด ไม่ซ่อน (ยกเว้นเพิ่งตอบในสัปดาห์นี้)
             answered: answeredKeys(
               fs.filter((fd) => !fd.askEveryTime || answeredRecently(info?.submittedAt)),

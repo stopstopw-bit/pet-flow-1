@@ -14,6 +14,7 @@ import { isFeatureOn } from "@/lib/features";
 import { groomInfoSummary, parseGroomInfo } from "@/lib/groom-info";
 import { stayInfoDone, summaryFields } from "@/lib/intake-rules";
 import { formKindOf, speciesOf } from "@/lib/pet-kind";
+import { combinedBathHidden } from "@/lib/stay-form";
 import { escapeHtml } from "@/lib/telegram";
 
 /**
@@ -65,7 +66,10 @@ function formSection(
   const info = parseGroomInfo(raw);
   if (!info) return { form, title, empty: true, rows: [] };
   const kind = formKindOf(speciesOf(cat, cfg), cfg);
-  const fields = summaryFields(form, kind, cfg, info as Record<string, unknown>);
+  const all = summaryFields(form, kind, cfg, info as Record<string, unknown>);
+  // อาบครั้งแรก (ร้านเปิดเอง) → ข้อวิธีเป่าขนไม่ได้ถาม ไม่ต้องขึ้นว่า "ยังไม่ตอบ"
+  const skipDry = form === "groom" && cfg.automation?.groomFirstBathSkipDry === true;
+  const fields = skipDry ? all?.filter((f) => !combinedBathHidden(f.key, info as Record<string, unknown>)) : all;
   const required = new Set((fields ?? []).filter((f) => f.required).map((f) => f.label));
   const rows = Object.entries(groomInfoSummary(info, fields)).map(([label, v]) => ({
     label,
