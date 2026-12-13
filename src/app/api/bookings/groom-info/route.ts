@@ -19,7 +19,7 @@ import { intakeFields, ownerHistoryKeys, sanitizeIntakeInfo } from "@/lib/intake
 import { LEGACY_EMERGENCY_KEYS } from "@/lib/emergency-contact";
 import { requireCustomerSession, noCustomerSessionResponse } from "@/lib/customer-session";
 import { formKindOf, speciesOf } from "@/lib/pet-kind";
-import { BATH_SHARED_WITH_STAY, shortCombinedFill, shortCombinedSkips } from "@/lib/stay-form";
+import { BATH_SHARED_WITH_STAY, combinedBathHidden, shortCombinedFill, shortCombinedSkips } from "@/lib/stay-form";
 import { catNameKey } from "@/lib/cat-name-replace";
 
 type CatLike = { id: string; name: string };
@@ -113,6 +113,8 @@ async function getHandler(req: NextRequest) {
     withBath: await needsBathPart(t, session.lineUserId, cfg),
     // ฟอร์มรวมแบบสั้น (เปิดรายร้าน) — ส่วนอาบน้ำไม่ถามข้อที่รู้แล้ว
     shortCombined: cfg.automation?.shortCombinedForm === true,
+    // ฟอร์มก่อนอาบน้ำ (เปิดรายร้าน) — อาบครั้งแรกไม่ถามวิธีเป่าขน
+    firstBathSkipDry: cfg.automation?.groomFirstBathSkipDry === true,
     knownAllergy: Boolean(t.cat?.allergy?.trim()),
   });
 }
@@ -153,6 +155,10 @@ async function postHandler(req: NextRequest) {
   const kind = formKindOf(speciesOf(t.cat, cfg), cfg);
   const fields = intakeFields(t.kind, kind, cfg);
   const payload = sanitizeIntakeInfo(fields, info);
+  // อาบครั้งแรก (ร้านเปิดเอง) → ไม่เก็บคำตอบวิธีเป่าขน (ข้อนี้ถูกซ่อนในฟอร์ม อาจมีค่าเก่าค้าง)
+  if (t.kind !== "stay" && cfg.automation?.groomFirstBathSkipDry === true && combinedBathHidden("dryMethod", payload)) {
+    delete payload.dryMethod;
+  }
   // ฟอร์มรวม เข้าพัก + อาบก่อนกลับ — ส่วนอาบน้ำเก็บเป็นประวัติอาบน้ำของน้องด้วย
   // ข้อที่ซ้ำกับฟอร์มเข้าพัก (key เดียวกัน หรือใน BATH_SHARED_WITH_STAY) ใช้คำตอบฝั่งเข้าพัก
   const groomFields = intakeFields("groom", kind, cfg);
