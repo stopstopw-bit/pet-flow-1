@@ -174,15 +174,18 @@ export function consentTextFor(
   m: Partial<MessagesConfig> | undefined,
   service?: string,
   locale: "th" | "en" = "th",
-  opts?: { massage?: boolean },
+  opts?: { massage?: boolean; bath?: boolean },
 ): { title: string; terms: string[] } {
   const base = baseConsentText(m, service, locale);
   if (service !== "groom" || !opts?.massage) return base;
-  // นัดนวด → ต่อข้อตกลงนวด (ตั้งค่าแยก) ท้ายข้อตกลงอาบน้ำ · คนจองแค่อาบน้ำไม่เห็นส่วนนี้
+  // นัดนวด → ใช้ข้อตกลงนวด (ตั้งค่าแยก) · คนจองแค่อาบน้ำไม่เห็นส่วนนี้
   const th = (m?.massageConsentTerms || []).filter((t) => t.trim());
   const en = (m?.massageConsentTermsEn || []).filter((t) => t.trim());
   const extra = locale === "en" && en.length ? en : th;
-  return extra.length ? { ...base, terms: [...base.terms, ...extra] } : base;
+  if (!extra.length) return base;
+  // นวดอย่างเดียว → ข้อตกลงนวดล้วน (ไม่ต้องอ่านกฎอาบน้ำ) · มีทั้งอาบน้ำและนวดในบ้านเดียวกัน → อาบน้ำ แล้วต่อด้วยนวด
+  if (!opts.bath) return { title: m?.massageConsentTitle?.trim() || base.title, terms: extra };
+  return { ...base, terms: [...base.terms, ...extra] };
 }
 
 function baseConsentText(

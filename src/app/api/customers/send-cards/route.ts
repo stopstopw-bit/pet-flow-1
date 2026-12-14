@@ -193,7 +193,7 @@ async function handlePost(req: NextRequest) {
     } else if (part === "groomConsent") {
       // กฎอาบน้ำ/นวด — การ์ดแยกของตัวเอง (ไม่รวมในการ์ดไล่ทีละหน้า ซึ่งใช้กฎเข้าพัก)
       const url = buildCustomerConsentUrl(liffId, "groom");
-      const { title, terms } = consentTextFor(cfg.messages, "groom", "th", { massage: isFeatureOn(cfg, "massage") });
+      const { title, terms } = consentTextFor(cfg.messages, "groom", "th", { massage: isFeatureOn(cfg, "massage"), bath: true });
       messages.push(
         buildConsentFlex(
           { businessName: cfg.business.name, title, catName: catNames, petEmoji: petWords(cfg).emoji, terms, url },
