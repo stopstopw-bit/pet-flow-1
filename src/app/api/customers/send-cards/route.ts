@@ -30,7 +30,7 @@ import {
 import { fleaCardText } from "@/lib/flea-update";
 
 /** การ์ดที่ส่งจากหน้าข้อมูลลูกค้าได้ (ยังไม่ต้องมีนัด) */
-const CUSTOMER_CARD_PARTS = ["groomInfo", "stayInfo", "vaccine", "idcard", "consent", "groomConsent", "prestay", "fleaUpdate"] as const;
+const CUSTOMER_CARD_PARTS = ["groomInfo", "stayInfo", "vaccine", "idcard", "consent", "groomConsent", "massageConsent", "prestay", "fleaUpdate"] as const;
 type Part = (typeof CUSTOMER_CARD_PARTS)[number];
 
 /**
@@ -190,10 +190,11 @@ async function handlePost(req: NextRequest) {
           cfg.cards?.consent
         ),
       });
-    } else if (part === "groomConsent") {
-      // กฎอาบน้ำ/นวด — การ์ดแยกของตัวเอง (ไม่รวมในการ์ดไล่ทีละหน้า ซึ่งใช้กฎเข้าพัก)
-      const url = buildCustomerConsentUrl(liffId, "groom");
-      const { title, terms } = consentTextFor(cfg.messages, "groom", "th", { massage: isFeatureOn(cfg, "massage"), bath: true });
+    } else if (part === "groomConsent" || part === "massageConsent") {
+      // กฎอาบน้ำ / กฎนวด — การ์ดแยกของตัวเอง (ไม่รวมในการ์ดไล่ทีละหน้า ซึ่งใช้กฎเข้าพัก)
+      const massage = part === "massageConsent";
+      const url = buildCustomerConsentUrl(liffId, massage ? "massage" : "groom");
+      const { title, terms } = consentTextFor(cfg.messages, "groom", "th", { massage, bath: !massage });
       messages.push(
         buildConsentFlex(
           { businessName: cfg.business.name, title, catName: catNames, petEmoji: petWords(cfg).emoji, terms, url },

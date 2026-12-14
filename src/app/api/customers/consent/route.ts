@@ -28,7 +28,7 @@ async function postHandler(req: NextRequest) {
     // รูปหลักฐานหยดยาเห็บหมัด (ไม่บังคับ) — ยังไม่มีนัด เก็บไว้ที่น้องทุกตัวของลูกค้า
     const fleaUrls = await saveFleaProof(me, body.fleaPhotos);
     sendTelegramLater(
-      formatBookingTelegram("✅ ลูกค้ายอมรับข้อตกลงของร้านแล้ว (ก่อนลงนัด)", {
+      formatBookingTelegram(`✅ ลูกค้ายอมรับ${body.kind === "massage" ? "กฎนวด" : body.kind === "groom" ? "กฎอาบน้ำ" : "ข้อตกลงของร้าน"}แล้ว (ก่อนลงนัด)`, {
         ลูกค้า: me.name,
         น้อง: me.cats.map((c) => c.name).join(", ") || "-",
         ป้องกันเห็บหมัด: fleaTick ? "✅ ลูกค้ายืนยันว่าทำมาแล้ว (หยด/ทาน/ฉีด)" : "❌ ยังไม่ได้ทำ/ไม่ระบุ",

@@ -70,7 +70,7 @@ export function buildIdCardUrl(liffId: string) {
 }
 
 /** หน้าข้อตกลงแบบไม่ผูกนัด — ยอมรับแล้วเก็บไว้ที่ลูกค้า */
-export function buildCustomerConsentUrl(liffId: string, kind?: "groom") {
+export function buildCustomerConsentUrl(liffId: string, kind?: "groom" | "massage") {
   return buildLiffUrl(liffId, kind ? { path: "consent", mode: "customer", kind } : { path: "consent", mode: "customer" });
 }
 

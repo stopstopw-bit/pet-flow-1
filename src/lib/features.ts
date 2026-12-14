@@ -361,6 +361,7 @@ export const CARD_FEATURE: Record<string, FeatureKey> = {
   idcard: "idCard",
   consent: "consent",
   groomConsent: "consent",
+  massageConsent: "consent",
   prestay: "prestay",
   fleaUpdate: "fleaUpdate",
   checkin: "checkinTime",

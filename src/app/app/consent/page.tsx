@@ -207,12 +207,12 @@ function ConsentContent() {
   const [stayBath, setStayBath] = useState<{ date: string; time?: string } | null>(null);
 
   // นัดอาบน้ำใช้ข้อตกลงอาบน้ำ (แยกจากกฎเข้าพัก) — ไม่มีบัตรประชาชน/ยาเห็บหมัดก่อนเข้าพัก
-  // ลิงก์ "กฎอาบน้ำ/นวด" จากหน้าข้อมูลลูกค้า (ยังไม่มีนัด) — ใช้ข้อตกลงอาบน้ำ
-  const groomLink = customerMode && params.get("kind") === "groom";
+  // ลิงก์จากหน้าข้อมูลลูกค้า: kind=groom = กฎอาบน้ำ · kind=massage = กฎนวด (การ์ดแยกกัน)
+  const massageLink = customerMode && params.get("kind") === "massage";
+  const groomLink = customerMode && (params.get("kind") === "groom" || massageLink);
   const isGroom = booking?.service === "groom" || groomLink;
-  // ลิงก์ข้อตกลงแบบไม่ผูกนัด = ครอบคลุมทั้งอาบน้ำและนวด (ถ้าร้านเปิดนวด)
   const mix = groomLink
-    ? { massage: isFeatureOn(config, "massage"), bath: true }
+    ? { massage: massageLink, bath: !massageLink }
     : massageMix(groupServices, lookupGroomPrograms(config));
   const { title: consentTitle, terms } = consentTextFor(config.messages, groomLink ? "groom" : booking?.service, locale, mix);
   const groomText = consentTextFor(config.messages, "groom", locale);
@@ -352,6 +352,7 @@ function ConsentContent() {
           fleaTickTreated,
           fleaPhotos,
           idCardNew,
+          kind: massageLink ? "massage" : groomLink ? "groom" : "stay",
         }),
       });
       const data = await res.json().catch(() => ({}));
