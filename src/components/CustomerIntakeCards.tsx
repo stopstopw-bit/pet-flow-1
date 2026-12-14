@@ -14,7 +14,7 @@ import { fleaQuestions, parseFleaInfo } from "@/lib/flea-update";
 import { formatThaiDateShort } from "@/lib/format-thai-date";
 import type { CustomerRecord } from "@/lib/customers-store";
 
-type Part = "groomInfo" | "stayInfo" | "prestay" | "consent" | "groomConsent" | "vaccine" | "idcard" | "fleaUpdate";
+type Part = "groomInfo" | "stayInfo" | "prestay" | "consent" | "groomConsent" | "massageConsent" | "vaccine" | "idcard" | "fleaUpdate";
 
 /**
  * หน้าข้อมูลลูกค้า: ส่งการ์ดถามข้อมูลก่อนรับน้อง โดยยังไม่ต้องลงนัด
@@ -39,7 +39,7 @@ export function CustomerIntakeCards({
   const HOTEL_PARTS: Part[] = ["stayInfo", "idcard", "prestay", "fleaUpdate"];
   const partOn = (part: Part) =>
     cardOn(config, part) &&
-    (part === "groomInfo" || part === "groomConsent" ? groomOn : HOTEL_PARTS.includes(part) ? hotelOn : true);
+    (part === "groomInfo" || part === "groomConsent" || part === "massageConsent" ? groomOn : HOTEL_PARTS.includes(part) ? hotelOn : true);
   const [catIds, setCatIds] = useState<string[]>(customer.cats.map((c) => c.id));
   const [picked, setPicked] = useState<Part[]>([]);
   const [busy, setBusy] = useState("");
@@ -54,6 +54,11 @@ export function CustomerIntakeCards({
   const stayDone = cats.length > 0 && cats.every((c) => stayInfoDone(c.stayInfo));
   const vaccineDone = cats.length > 0 && cats.every((c) => splitVaccinePhotos(c.vaccinePhotos).length > 0);
   const groomConsentOn = partOn("groomConsent") && isFeatureOn(config, "grooming");
+  // กฎนวดแยกการ์ด — เฉพาะร้านที่เปิดนวดและใส่ข้อตกลงนวดไว้ (ตั้งค่า › กฎระเบียบ)
+  const massageConsentOn =
+    partOn("massageConsent") &&
+    isFeatureOn(config, "massage") &&
+    (config.messages?.massageConsentTerms || []).some((t) => t.trim());
   // ยาเห็บหมัดล่าสุดของแต่ละตัว — ลูกค้าอัปเดตจากการ์ดนี้หรือจากฟอร์มก่อนเข้าพัก
   const fleaMethods = fleaQuestions(config).methods;
   const flea = cats.map((c) => ({ cat: c, info: parseFleaInfo(c.stayInfo) }));
@@ -95,8 +100,9 @@ export function CustomerIntakeCards({
         ? `ยอมรับล่าสุด ${customer.consentAcceptedAt.slice(0, 10)}`
         : "ยังไม่เคยกดยอมรับ",
     },
-    // กฎอาบน้ำ/นวด แยกจากกฎเข้าพัก (ตั้งค่า › ข้อความ › ก่อนอาบน้ำ / นวด)
-    { part: "groomConsent", label: "กฎอาบน้ำ/นวด + กดยินยอม", icon: "bath", when: groomConsentOn },
+    // กฎอาบน้ำ / กฎนวด แยกจากกฎเข้าพัก และแยกกันเอง (ตั้งค่า › กฎระเบียบ)
+    { part: "groomConsent", label: "กฎอาบน้ำ-ตัดขน + กดยินยอม", icon: "bath", when: groomConsentOn },
+    { part: "massageConsent", label: "กฎนวด + กดยินยอม", icon: "sparkle", when: massageConsentOn },
     { part: "prestay", label: INTAKE_LABEL.prestay, icon: "bed", when: partOn("prestay") },
     {
       part: "fleaUpdate",
