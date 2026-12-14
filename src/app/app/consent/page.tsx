@@ -136,7 +136,23 @@ function TermText({ term }: { term: string }) {
   return (
     <span className="min-w-0">
       <span className="block font-extrabold text-petflow-chocolate">{m[1]}</span>
-      {m[2]}
+      <TermBody body={m[2]} />
+    </span>
+  );
+}
+
+/** ข้อย่อยที่ร้านพิมพ์คั่นด้วย • (ในบรรทัดเดียวของช่องตั้งค่า) → ขึ้นบรรทัดละข้อให้อ่านง่าย */
+function TermBody({ body }: { body: string }) {
+  const parts = body.split("•").map((x) => x.trim()).filter(Boolean);
+  if (parts.length < 2 && !body.trim().startsWith("•")) return <>{body}</>;
+  return (
+    <span className="mt-0.5 block space-y-1">
+      {parts.map((p, i) => (
+        <span key={i} className="flex gap-1.5">
+          <span aria-hidden>•</span>
+          <span className="min-w-0">{p}</span>
+        </span>
+      ))}
     </span>
   );
 }
