@@ -1668,8 +1668,13 @@ function MessagesTab({
             onChange={(v) => setMsgs({ ...msgs, groomConsentTerms: lines(v) })}
             rows={10}
           />
+          <Field
+            label="หัวเรื่องข้อตกลงนวด"
+            value={msgs?.massageConsentTitle || ""}
+            onChange={(v) => setMsgs({ ...msgs, massageConsentTitle: v })}
+          />
           <TextAreaField
-            label="ข้อตกลงนวด (ขึ้นต่อท้ายข้อตกลงอาบน้ำ เฉพาะลูกค้าที่จองนวด · คนจองแค่อาบน้ำไม่เห็น)"
+            label="ข้อตกลงนวด (ลูกค้าที่จองนวดเห็นชุดนี้ · คนจองแค่อาบน้ำไม่เห็น · จองทั้งอาบน้ำและนวด เห็นต่อท้ายข้อตกลงอาบน้ำ)"
             value={(msgs?.massageConsentTerms || []).join("\n")}
             onChange={(v) => setMsgs({ ...msgs, massageConsentTerms: lines(v) })}
             rows={6}
@@ -2585,6 +2590,7 @@ function ConsentRulesEditor({
       groomConsentTitle: groom.title,
       groomConsentTerms: groom.terms.join("\n"),
       massageConsentTerms: (c.messages?.massageConsentTerms || []).join("\n"),
+      massageConsentTitle: c.messages?.massageConsentTitle || "",
     };
   };
   const [f, setF] = useState(() => pick(config));
@@ -2619,8 +2625,13 @@ function ConsentRulesEditor({
         onChange={(v) => setF({ ...f, groomConsentTerms: v })}
         rows={8}
       />
+      <Field
+        label="หัวเรื่อง — นวด"
+        value={f.massageConsentTitle}
+        onChange={(v) => setF({ ...f, massageConsentTitle: v })}
+      />
       <TextAreaField
-        label="ข้อตกลงนวด (ขึ้นต่อท้ายข้อตกลงอาบน้ำ เฉพาะลูกค้าที่จองนวด · คนจองแค่อาบน้ำไม่เห็น)"
+        label="ข้อตกลงนวด (ลูกค้าที่จองนวดเห็นชุดนี้ · คนจองแค่อาบน้ำไม่เห็น · จองทั้งอาบน้ำและนวด เห็นต่อท้ายข้อตกลงอาบน้ำ)"
         value={f.massageConsentTerms}
         onChange={(v) => setF({ ...f, massageConsentTerms: v })}
         rows={6}
@@ -2637,6 +2648,7 @@ function ConsentRulesEditor({
               groomConsentTitle: f.groomConsentTitle.trim(),
               groomConsentTerms: lines(f.groomConsentTerms),
               massageConsentTerms: lines(f.massageConsentTerms),
+              massageConsentTitle: f.massageConsentTitle.trim(),
             },
           })
         }

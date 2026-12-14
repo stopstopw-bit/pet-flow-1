@@ -161,6 +161,16 @@ export function isMassageBooking(
   return b.service === "groom" && !!b.groomProgram && isMassageProgram(groomProgram(b.groomProgram, programs));
 }
 
+/** นัดในบ้านเดียวกันมีนวด / มีอาบน้ำ (groom ที่ไม่ใช่นวด) ไหม — ใช้เลือกข้อตกลงที่ลูกค้าเห็น */
+export function massageMix(
+  group: { service?: string; groomProgram?: string }[],
+  programs: GroomProgram[] = GROOM_PROGRAMS
+) {
+  const groom = group.filter((b) => b.service === "groom");
+  const massage = groom.some((b) => isMassageBooking(b, programs));
+  return { massage, bath: groom.some((b) => !isMassageBooking(b, programs)) };
+}
+
 /** ชื่อโปรแกรมจาก id — "" ถ้าไม่เจอ (ใช้โชว์ในนัด/การ์ด/บิล) */
 export function groomProgramName(id?: string, programs: GroomProgram[] = GROOM_PROGRAMS) {
   if (!id) return "";

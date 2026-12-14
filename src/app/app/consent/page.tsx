@@ -27,7 +27,7 @@ import { FLEA_PROOF_MAX, consentFleaProofOn, fleaLegalNote, vaccineLegalNote, va
 import { flowProgress } from "@/lib/intake-flow";
 import { idCardPurpose, watermarkIdCard } from "@/lib/id-card-watermark";
 import { isFeatureOn } from "@/lib/features";
-import { isMassageBooking, lookupGroomPrograms } from "@/lib/grooming-prices";
+import { lookupGroomPrograms, massageMix } from "@/lib/grooming-prices";
 import { customerFetch } from "@/lib/customer-fetch";
 import { bookingGroupKey, groupCatNames, stayForGroom } from "@/lib/booking-group";
 import { formatDateShort, roomWithWord } from "@/lib/format-thai-date";
@@ -144,10 +144,13 @@ function TermText({ term }: { term: string }) {
 
 /** ข้อย่อยที่ร้านพิมพ์คั่นด้วย • (ในบรรทัดเดียวของช่องตั้งค่า) → ขึ้นบรรทัดละข้อให้อ่านง่าย */
 function TermBody({ body }: { body: string }) {
-  const parts = body.split("•").map((x) => x.trim()).filter(Boolean);
-  if (parts.length < 2 && !body.trim().startsWith("•")) return <>{body}</>;
+  const [lead, ...rest] = body.split("•").map((x) => x.trim());
+  const parts = rest.filter(Boolean);
+  if (!parts.length) return <>{body}</>;
   return (
     <span className="mt-0.5 block space-y-1">
+      {/* ข้อความนำก่อน • ตัวแรก = ย่อหน้าธรรมดา ไม่มีจุดนำ */}
+      {lead && <span className="block">{lead}</span>}
       {parts.map((p, i) => (
         <span key={i} className="flex gap-1.5">
           <span aria-hidden>•</span>
@@ -207,10 +210,11 @@ function ConsentContent() {
   // ลิงก์ "กฎอาบน้ำ/นวด" จากหน้าข้อมูลลูกค้า (ยังไม่มีนัด) — ใช้ข้อตกลงอาบน้ำ
   const groomLink = customerMode && params.get("kind") === "groom";
   const isGroom = booking?.service === "groom" || groomLink;
-  const massage = groomLink
-    ? isFeatureOn(config, "massage")
-    : groupServices.some((x) => isMassageBooking(x, lookupGroomPrograms(config)));
-  const { title: consentTitle, terms } = consentTextFor(config.messages, groomLink ? "groom" : booking?.service, locale, { massage });
+  // ลิงก์ข้อตกลงแบบไม่ผูกนัด = ครอบคลุมทั้งอาบน้ำและนวด (ถ้าร้านเปิดนวด)
+  const mix = groomLink
+    ? { massage: isFeatureOn(config, "massage"), bath: true }
+    : massageMix(groupServices, lookupGroomPrograms(config));
+  const { title: consentTitle, terms } = consentTextFor(config.messages, groomLink ? "groom" : booking?.service, locale, mix);
   const groomText = consentTextFor(config.messages, "groom", locale);
   // ร้านที่ไม่ขอข้อตกลงอาบน้ำ (ตั้งค่า › ขอข้อมูลตามบริการ) ก็ไม่ต้องโชว์ตรงนี้
   const showBathTerms = !isGroom && !!stayBath && groomUsesCard(config, "consent");

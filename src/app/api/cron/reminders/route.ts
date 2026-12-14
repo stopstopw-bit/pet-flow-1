@@ -6,7 +6,7 @@ import { autoMuted } from "@/lib/auto-messages";
 import { listInvoices } from "@/lib/invoices-store";
 import { getSiteConfig } from "@/lib/config-store";
 import { cardOn, cardsOff, isFeatureOn } from "@/lib/features";
-import { isMassageBooking, lookupGroomPrograms } from "@/lib/grooming-prices";
+import { lookupGroomPrograms, massageMix } from "@/lib/grooming-prices";
 import { buildBookingConfirmFlex } from "@/lib/booking-line-card";
 import {
   pushLineMessage,
@@ -214,7 +214,7 @@ async function consentCardFor(
     {
       businessName: cfg.business.name,
       ...consentTextFor(cfg.messages, b.service, "th", {
-        massage: group.some((x) => isMassageBooking(x, lookupGroomPrograms(cfg))),
+        ...massageMix(group, lookupGroomPrograms(cfg)),
       }),
       catName: String(b.catName),
       petEmoji: petWords(cfg).emoji,
