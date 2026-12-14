@@ -6,6 +6,7 @@ import { autoMuted } from "@/lib/auto-messages";
 import { listInvoices } from "@/lib/invoices-store";
 import { getSiteConfig } from "@/lib/config-store";
 import { cardOn, cardsOff, isFeatureOn } from "@/lib/features";
+import { isMassageBooking, lookupGroomPrograms } from "@/lib/grooming-prices";
 import { buildBookingConfirmFlex } from "@/lib/booking-line-card";
 import {
   pushLineMessage,
@@ -212,7 +213,9 @@ async function consentCardFor(
   const card = buildConsentFlex(
     {
       businessName: cfg.business.name,
-      ...consentTextFor(cfg.messages, b.service),
+      ...consentTextFor(cfg.messages, b.service, "th", {
+        massage: group.some((x) => isMassageBooking(x, lookupGroomPrograms(cfg))),
+      }),
       catName: String(b.catName),
       petEmoji: petWords(cfg).emoji,
       ...consentDates(b),

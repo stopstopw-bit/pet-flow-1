@@ -1668,6 +1668,12 @@ function MessagesTab({
             onChange={(v) => setMsgs({ ...msgs, groomConsentTerms: lines(v) })}
             rows={10}
           />
+          <TextAreaField
+            label="ข้อตกลงนวด (ขึ้นต่อท้ายข้อตกลงอาบน้ำ เฉพาะลูกค้าที่จองนวด · คนจองแค่อาบน้ำไม่เห็น)"
+            value={(msgs?.massageConsentTerms || []).join("\n")}
+            onChange={(v) => setMsgs({ ...msgs, massageConsentTerms: lines(v) })}
+            rows={6}
+          />
         </>
       )}
 
@@ -2578,6 +2584,7 @@ function ConsentRulesEditor({
       consentTerms: stay.terms.join("\n"),
       groomConsentTitle: groom.title,
       groomConsentTerms: groom.terms.join("\n"),
+      massageConsentTerms: (c.messages?.massageConsentTerms || []).join("\n"),
     };
   };
   const [f, setF] = useState(() => pick(config));
@@ -2607,10 +2614,16 @@ function ConsentRulesEditor({
         onChange={(v) => setF({ ...f, groomConsentTitle: v })}
       />
       <TextAreaField
-        label="ข้อตกลงอาบน้ำ/นวด (1 บรรทัด = 1 ข้อ · ขึ้นต้นด้วย หัวข้อ — แล้วตามด้วยเนื้อหา หัวข้อจะเป็นตัวหนา)"
+        label="ข้อตกลงอาบน้ำ (1 บรรทัด = 1 ข้อ · ขึ้นต้นด้วย หัวข้อ — แล้วตามด้วยเนื้อหา หัวข้อจะเป็นตัวหนา)"
         value={f.groomConsentTerms}
         onChange={(v) => setF({ ...f, groomConsentTerms: v })}
         rows={8}
+      />
+      <TextAreaField
+        label="ข้อตกลงนวด (ขึ้นต่อท้ายข้อตกลงอาบน้ำ เฉพาะลูกค้าที่จองนวด · คนจองแค่อาบน้ำไม่เห็น)"
+        value={f.massageConsentTerms}
+        onChange={(v) => setF({ ...f, massageConsentTerms: v })}
+        rows={6}
       />
       <button
         type="button"
@@ -2623,6 +2636,7 @@ function ConsentRulesEditor({
               consentTerms: lines(f.consentTerms),
               groomConsentTitle: f.groomConsentTitle.trim(),
               groomConsentTerms: lines(f.groomConsentTerms),
+              massageConsentTerms: lines(f.massageConsentTerms),
             },
           })
         }

@@ -174,11 +174,26 @@ export function consentTextFor(
   m: Partial<MessagesConfig> | undefined,
   service?: string,
   locale: "th" | "en" = "th",
+  opts?: { massage?: boolean },
+): { title: string; terms: string[] } {
+  const base = baseConsentText(m, service, locale);
+  if (service !== "groom" || !opts?.massage) return base;
+  // นัดนวด → ต่อข้อตกลงนวด (ตั้งค่าแยก) ท้ายข้อตกลงอาบน้ำ · คนจองแค่อาบน้ำไม่เห็นส่วนนี้
+  const th = (m?.massageConsentTerms || []).filter((t) => t.trim());
+  const en = (m?.massageConsentTermsEn || []).filter((t) => t.trim());
+  const extra = locale === "en" && en.length ? en : th;
+  return extra.length ? { ...base, terms: [...base.terms, ...extra] } : base;
+}
+
+function baseConsentText(
+  m: Partial<MessagesConfig> | undefined,
+  service?: string,
+  locale: "th" | "en" = "th",
 ): { title: string; terms: string[] } {
   if (locale === "en") {
     // ร้านใส่ภาษาอังกฤษเอง → ใช้ของร้าน · ร้านใช้ข้อตกลงของระบบ → ฉบับอังกฤษของระบบ · ร้านแก้ไทยเองไม่ได้ใส่อังกฤษ → ไทยของร้าน
     const groom = service === "groom";
-    const th = consentTextFor(m, service, "th");
+    const th = baseConsentText(m, service, "th");
     const ownEnTerms = (groom ? m?.groomConsentTermsEn : m?.consentTermsEn)?.filter((t) => t.trim());
     const ownEnTitle = (groom ? m?.groomConsentTitleEn : m?.consentTitleEn)?.trim();
     const isDefaultTerms = sameList(groom ? m?.groomConsentTerms : m?.consentTerms, groom ? DEFAULT_MESSAGES.groomConsentTerms : DEFAULT_MESSAGES.consentTerms);
