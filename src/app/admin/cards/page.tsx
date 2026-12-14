@@ -933,6 +933,11 @@ const CARDS: CardMeta[] = [
         label: "นัดอาบน้ำ: ข้อตกลงอาบน้ำ (1 บรรทัด = 1 ข้อ · \"หัวข้อ — เนื้อหา\" หัวข้อจะเป็นตัวหนา)",
         multiline: true,
       },
+      {
+        stateKey: "massageConsentTerms",
+        label: "นัดนวด: ข้อตกลงนวด (ต่อท้ายข้อตกลงอาบน้ำ เฉพาะคนจองนวด · 1 บรรทัด = 1 ข้อ)",
+        multiline: true,
+      },
       // ลูกค้าที่เลือกภาษาอังกฤษในแอป — เว้นว่าง: ร้านใช้ข้อตกลงของระบบ = ฉบับอังกฤษของระบบ · ร้านแก้เอง = โชว์ภาษาไทยของร้าน
       {
         stateKey: "consentTitleEn",
@@ -1902,6 +1907,7 @@ export default function CardsStudioPage() {
           consentTerms: (cfg.messages?.consentTerms || []).join("\n"),
           groomConsentTitle: cfg.messages?.groomConsentTitle || "",
           groomConsentTerms: (cfg.messages?.groomConsentTerms || []).join("\n"),
+          massageConsentTerms: (cfg.messages?.massageConsentTerms || []).join("\n"),
           consentTitleEn: cfg.messages?.consentTitleEn || "",
           consentTermsEn: (cfg.messages?.consentTermsEn || []).join("\n"),
           groomConsentTitleEn: cfg.messages?.groomConsentTitleEn || "",
@@ -2025,6 +2031,7 @@ export default function CardsStudioPage() {
               consentTerms: lines(texts.consentTerms),
               groomConsentTitle: texts.groomConsentTitle,
               groomConsentTerms: lines(texts.groomConsentTerms),
+              massageConsentTerms: lines(texts.massageConsentTerms),
               consentTitleEn: texts.consentTitleEn,
               consentTermsEn: lines(texts.consentTermsEn),
               groomConsentTitleEn: texts.groomConsentTitleEn,

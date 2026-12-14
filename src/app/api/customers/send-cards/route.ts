@@ -6,7 +6,7 @@ import { SESSION_COOKIE, verifySession } from "@/lib/auth";
 import { withTenant } from "@/lib/tenant-context";
 import { getCustomer } from "@/lib/customers-store";
 import { getSiteConfig } from "@/lib/config-store";
-import { cardOn } from "@/lib/features";
+import { cardOn, isFeatureOn } from "@/lib/features";
 import { getLineCredentials } from "@/lib/line-config";
 import { DEFAULT_MESSAGES, consentTextFor } from "@/lib/messages";
 import {
@@ -193,7 +193,7 @@ async function handlePost(req: NextRequest) {
     } else if (part === "groomConsent") {
       // กฎอาบน้ำ/นวด — การ์ดแยกของตัวเอง (ไม่รวมในการ์ดไล่ทีละหน้า ซึ่งใช้กฎเข้าพัก)
       const url = buildCustomerConsentUrl(liffId, "groom");
-      const { title, terms } = consentTextFor(cfg.messages, "groom");
+      const { title, terms } = consentTextFor(cfg.messages, "groom", "th", { massage: isFeatureOn(cfg, "massage") });
       messages.push(
         buildConsentFlex(
           { businessName: cfg.business.name, title, catName: catNames, petEmoji: petWords(cfg).emoji, terms, url },

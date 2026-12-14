@@ -27,6 +27,7 @@ import { FLEA_PROOF_MAX, consentFleaProofOn, fleaLegalNote, vaccineLegalNote, va
 import { flowProgress } from "@/lib/intake-flow";
 import { idCardPurpose, watermarkIdCard } from "@/lib/id-card-watermark";
 import { isFeatureOn } from "@/lib/features";
+import { isMassageBooking, lookupGroomPrograms } from "@/lib/grooming-prices";
 import { customerFetch } from "@/lib/customer-fetch";
 import { bookingGroupKey, groupCatNames, stayForGroom } from "@/lib/booking-group";
 import { formatDateShort, roomWithWord } from "@/lib/format-thai-date";
@@ -178,6 +179,8 @@ function ConsentContent() {
   const [signError, setSignError] = useState(false);
   /** น้องทุกตัวในนัดเดียวกัน — สมุดวัคซีนแนบแยกทีละตัว (เมื่อก่อนชุดเดียวไปติดตัวแรก) */
   const [groupCats, setGroupCats] = useState<{ id: string; catName: string }[]>([]);
+  /** บริการ/โปรแกรมของทุกนัดในบ้าน — ไว้ดูว่ามีนัดนวดไหม (มี = ต่อข้อตกลงนวดท้ายข้อตกลงอาบน้ำ) */
+  const [groupServices, setGroupServices] = useState<{ service?: string; groomProgram?: string }[]>([]);
   // อาบน้ำหลายตัวคนละรอบเวลา (วันเดียวกัน) — โชว์ทุกรอบ ลูกค้าจะรู้ว่ากดครั้งเดียวครอบคลุมทุกตัว
   const [groomTimes, setGroomTimes] = useState<string[]>([]);
   const [vaccineByCat, setVaccineByCat] = useState<Record<string, string[]>>({});
@@ -204,7 +207,10 @@ function ConsentContent() {
   // ลิงก์ "กฎอาบน้ำ/นวด" จากหน้าข้อมูลลูกค้า (ยังไม่มีนัด) — ใช้ข้อตกลงอาบน้ำ
   const groomLink = customerMode && params.get("kind") === "groom";
   const isGroom = booking?.service === "groom" || groomLink;
-  const { title: consentTitle, terms } = consentTextFor(config.messages, groomLink ? "groom" : booking?.service, locale);
+  const massage = groomLink
+    ? isFeatureOn(config, "massage")
+    : groupServices.some((x) => isMassageBooking(x, lookupGroomPrograms(config)));
+  const { title: consentTitle, terms } = consentTextFor(config.messages, groomLink ? "groom" : booking?.service, locale, { massage });
   const groomText = consentTextFor(config.messages, "groom", locale);
   // ร้านที่ไม่ขอข้อตกลงอาบน้ำ (ตั้งค่า › ขอข้อมูลตามบริการ) ก็ไม่ต้องโชว์ตรงนี้
   const showBathTerms = !isGroom && !!stayBath && groomUsesCard(config, "consent");
@@ -234,6 +240,7 @@ function ConsentContent() {
             (b) => bookingGroupKey(b, { groomByDay: true }) === key && b.status !== "cancelled"
           );
           setCatLabel(groupCatNames(group));
+          setGroupServices(group.map((x) => ({ service: x.service, groomProgram: x.groomProgram })));
           setGroomTimes(Array.from(new Set(group.map((b) => b.time || "").filter(Boolean))).sort());
           if (stay.service === "room") {
             const bath = list.find((x) => group.some((s) => stayForGroom(x, [s]) === s));

@@ -29,7 +29,7 @@ import { splitVaccinePhotos } from "@/lib/vaccine-photos";
 import { AUTO_MESSAGE_TOPICS } from "@/lib/auto-messages";
 import { rescheduleGroup, type DatePatch } from "@/lib/stay-sync";
 import { bookingMatchesCustomer } from "@/lib/booking-customer-match";
-import { groomProgram, isMassageProgram, lookupGroomPrograms } from "@/lib/grooming-prices";
+import { groomProgram, isMassageBooking, isMassageProgram, lookupGroomPrograms } from "@/lib/grooming-prices";
 import { SESSION_COOKIE, verifySession } from "@/lib/auth";
 import { withResolvedTenant, withTenant } from "@/lib/tenant-context";
 import { requireCustomerSession, noCustomerSessionResponse } from "@/lib/customer-session";
@@ -1058,7 +1058,9 @@ function groomInfoCardFor(
             ids: [b.id],
             card: buildConsentFlex({
               businessName: cfg.business.name,
-              ...consentTextFor(cfg.messages, b.service),
+              ...consentTextFor(cfg.messages, b.service, "th", {
+                massage: household.some((x) => isMassageBooking(x, lookupGroomPrograms(cfg))),
+              }),
               catName: String(gb.catName),
               petEmoji: petWords(cfg).emoji,
               ...consentDates(gb),
@@ -1461,7 +1463,9 @@ function groomInfoCardFor(
       }
       const flex = buildConsentFlex({
         businessName: cfg.business.name,
-        ...consentTextFor(cfg.messages, b.service),
+        ...consentTextFor(cfg.messages, b.service, "th", {
+          massage: isMassageBooking(gb, lookupGroomPrograms(cfg)),
+        }),
         catName: String(gb.catName),
         petEmoji: petWords(cfg).emoji,
         ...consentDates(gb),
