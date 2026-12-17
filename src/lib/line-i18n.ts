@@ -9,6 +9,7 @@
  * - ปุ่มแบบ "ส่งข้อความ" (action type message) ไม่แปลข้อความที่ส่งกลับ — ระบบแชทจับคำไทยอยู่ แปลแค่ป้ายปุ่ม
  */
 import { cardTextToEnglish } from "./card-en";
+import { withEnNames } from "./names-en";
 
 export type CardLang = "th" | "en";
 
@@ -100,14 +101,20 @@ function walk(node: unknown, visit: Visit) {
   }
 }
 
-/** แปลการ์ดทั้งชุดเป็นภาษาอังกฤษ (สำเนาใหม่ ไม่แก้ของเดิม) + บอกว่าแปลได้กี่ข้อความจากทั้งหมด */
-export function translateMessagesInfo<T>(messages: T[]): { messages: T[]; total: number; translated: number } {
+/**
+ * แปลการ์ดทั้งชุดเป็นภาษาอังกฤษ (สำเนาใหม่ ไม่แก้ของเดิม) + บอกว่าแปลได้กี่ข้อความจากทั้งหมด
+ * names = ชื่อโปร/คอร์สที่ร้านตั้งชื่ออังกฤษไว้ (catalogEnStored) — ใส่ชื่ออังกฤษก่อนแปลข้อความระบบ
+ */
+export function translateMessagesInfo<T>(
+  messages: T[],
+  names: Record<string, string> = {}
+): { messages: T[]; total: number; translated: number } {
   const copy = JSON.parse(JSON.stringify(messages)) as T[];
   let total = 0;
   let translated = 0;
   walk(copy, (h, k, v) => {
     total++;
-    const r = cardTextToEnglish(v);
+    const r = cardTextToEnglish(withEnNames(v, names));
     if (r.done) translated++;
     h[k] = r.text;
   });
@@ -116,5 +123,16 @@ export function translateMessagesInfo<T>(messages: T[]): { messages: T[]; total:
 
 /** ข้อความชุดนี้สำหรับภาษานี้ */
 export async function localizeMessages<T>(messages: T[], lang: CardLang): Promise<T[]> {
-  return lang === "en" ? translateMessagesInfo(messages).messages : messages;
+  if (lang !== "en") return messages;
+  return translateMessagesInfo(messages, await shopNamesEn()).messages;
+}
+
+/** ชื่ออังกฤษของโปร/คอร์สของร้านนี้ (ไม่มี/อ่านไม่ได้ = ว่าง ส่งแบบเดิม) */
+export async function shopNamesEn(): Promise<Record<string, string>> {
+  try {
+    const { catalogEnStored } = await import("./catalog-en");
+    return await catalogEnStored();
+  } catch {
+    return {};
+  }
 }

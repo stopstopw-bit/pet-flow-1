@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { customerLangFor, englishCardsEnabled, translateMessagesInfo } from "@/lib/line-i18n";
+import { customerLangFor, englishCardsEnabled, shopNamesEn, translateMessagesInfo } from "@/lib/line-i18n";
 
 export const runtime = "nodejs";
 
@@ -19,6 +19,6 @@ export async function POST(req: NextRequest) {
   }
   const messages = Array.isArray(body.messages) ? body.messages.slice(0, 5) : [];
   if (messages.length === 0) return NextResponse.json({ error: "no_messages" }, { status: 400 });
-  const r = translateMessagesInfo(messages);
+  const r = translateMessagesInfo(messages, await shopNamesEn());
   return NextResponse.json({ messages: r.messages, total: r.total, translated: r.translated });
 }

@@ -6,6 +6,7 @@
 import { getSiteConfig, updateSiteConfig } from "./config-store";
 import { listPackageOffers } from "./package-shop-store";
 import { listPromos } from "./promos-store";
+import { addNameVariants } from "./names-en";
 
 const THAI = /[ก-ฺเ-๛]/;
 
@@ -33,6 +34,25 @@ async function catalogTexts(): Promise<{ text: string; kind: string; presetEn?: 
   }
   const seen = new Set<string>();
   return out.filter((x) => (seen.has(x.text) ? false : (seen.add(x.text), true)));
+}
+
+/**
+ * แผนที่ ไทย→อังกฤษ ของชื่อโปร/คอร์สที่ร้านตั้งชื่ออังกฤษไว้ (ใช้ตอนส่งการ์ด LINE อังกฤษ / ทำเอกสาร)
+ * รวมคีย์แบบไม่มีวงเล็บ (ชื่อโปรในบรรทัดบิล) · ไม่มีชื่ออังกฤษ = ไม่อยู่ในแผนที่ (คงไทย)
+ */
+export async function catalogEnStored(): Promise<Record<string, string>> {
+  try {
+    const [cfg, texts] = await Promise.all([getSiteConfig(), catalogTexts()]);
+    const stored = cfg.textEn || {};
+    const map: Record<string, string> = {};
+    for (const t of texts) {
+      const en = stored[t.text]?.en?.trim() || t.presetEn || "";
+      if (en) map[t.text] = en;
+    }
+    return addNameVariants(map);
+  } catch {
+    return {};
+  }
 }
 
 /** หลังบ้าน: รายการทั้งหมดพร้อมชื่ออังกฤษ ให้ร้านกรอก/แก้ */

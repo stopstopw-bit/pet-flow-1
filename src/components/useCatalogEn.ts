@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
+import { addNameVariants, withEnNames } from "@/lib/names-en";
 import { useConfig } from "@/components/ConfigProvider";
 import { useLocale } from "@/components/LocaleProvider";
 
@@ -12,12 +13,21 @@ export function useCatalogEn() {
   const { config } = useConfig();
   const { locale } = useLocale();
   const map = config.textEn;
+  // ไทย→อังกฤษ (เฉพาะที่ร้านกรอกไว้) + คีย์ไม่มีวงเล็บ ไว้หาชื่อที่อยู่กลางข้อความ เช่น ป้ายส่วนลดในบิล
+  const flat = useMemo(() => {
+    const out: Record<string, string> = {};
+    for (const [th, v] of Object.entries(map || {})) if (v?.en?.trim()) out[th] = v.en.trim();
+    return addNameVariants(out);
+  }, [map]);
   return useCallback(
     (s: string | undefined | null, fallback?: string): string => {
       const v = s || "";
       if (locale !== "en" || !v) return v;
-      return map?.[v.trim()]?.en?.trim() || fallback || v;
+      const exact = map?.[v.trim()]?.en?.trim();
+      if (exact) return exact;
+      if (fallback) return fallback;
+      return withEnNames(v, flat);
     },
-    [locale, map]
+    [locale, map, flat]
   );
 }

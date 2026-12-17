@@ -49,12 +49,21 @@ export async function buildDocPayload(invoiceId: string, opts: { forCustomer?: b
   // ยังไม่ได้ตั้งผู้ซื้อ แต่ลูกค้ากรอกข้อมูลออกบิลไว้ → ใช้เลย (บันทึกติดเอกสารตอนออกเลขที่)
   const baseDoc: InvoiceDoc = autoBuyer ? { ...(doc || { invoiceId }), buyer: autoBuyer } : doc || { invoiceId };
   const b = config.business;
+  // ร้านเปิดการ์ดภาษาอังกฤษ + ลูกค้าตั้งเป็น English → ชื่อโปรในช่องส่วนลดใช้ชื่ออังกฤษที่ร้านตั้งไว้ (ไม่มี = ไทยเหมือนเดิม)
+  let promoLabelEn: string | undefined;
+  if (config.automation?.englishCards === true && customer?.language === "en" && invoice.promoLabel) {
+    const { catalogEnStored } = await import("./catalog-en");
+    const { withEnNames } = await import("./names-en");
+    const en = withEnNames(invoice.promoLabel, await catalogEnStored());
+    if (en !== invoice.promoLabel) promoLabelEn = en;
+  }
   // แก้วันที่ / ครบกำหนดบนเอกสารรายใบ — เปิดรายร้าน (ปิด = เอกสารเหมือนเดิมทุกอย่าง)
   const datesOn = config.automation?.docDatesEdit === true;
   const effectiveDoc = datesOn ? { ...baseDoc, dates: await getDocDates(invoiceId) } : baseDoc;
   // ร้านหลายสาขา: ใบกำกับภาษีใช้เลขสาขา (และที่อยู่ เบอร์) ของสาขาที่ออกบิล ถ้าสาขานั้นกรอกไว้ที่ ตั้งค่า › สาขา
   const branch = branchById(config, await invoiceBranchOf(config, invoice));
   return {
+    promoLabelEn,
     // ลิงก์ลูกค้า: ส่งเฉพาะช่องที่โชว์บนเอกสาร ไม่ส่ง LINE id / ข้อมูลภายในอื่น ๆ
     invoice: opts.forCustomer
       ? {
