@@ -9,6 +9,7 @@ import { SectionLabel } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 import { stripDiscountTag } from "@/lib/line-discount";
 import { useTr } from "@/components/LocaleProvider";
+import { useCatalogEn } from "@/components/useCatalogEn";
 import { toJpegDataUrl } from "@/lib/image-convert";
 
 type Invoice = {
@@ -42,6 +43,8 @@ type Payment = {
 
 export default function PayPage() {
   const tr = useTr();
+  // ลูกค้า English: ชื่อโปร/คอร์สในบิลเป็นชื่ออังกฤษที่ร้านตั้ง (ไม่ได้ตั้ง = ไทยเหมือนเดิม)
+  const T = useCatalogEn();
   const params = useParams();
   const id = String(params.id);
   const [invoice, setInvoice] = useState<Invoice | null>(null);
@@ -113,7 +116,7 @@ export default function PayPage() {
             return (
               <li key={i} className="px-4 py-3">
                 <div className="flex justify-between gap-3">
-                  <span className="min-w-0">{off > 0 ? stripDiscountTag(item.label) : item.label}</span>
+                  <span className="min-w-0">{T(off > 0 ? stripDiscountTag(item.label) : item.label)}</span>
                   <span className="shrink-0 text-right font-bold">
                     {off > 0 && (
                       <s className="mr-1 text-xs font-normal text-brown-faint">
@@ -126,7 +129,7 @@ export default function PayPage() {
                 {off > 0 && (
                   <div className="mt-0.5 flex justify-between gap-3 text-xs font-bold text-ok">
                     <span>
-                      {tr("ส่วนลด", "Discount")}{item.discountName ? ` ${item.discountName}` : ""}
+                      {tr("ส่วนลด", "Discount")}{item.discountName ? ` ${T(item.discountName)}` : ""}
                       {item.discountPercent ? ` ${item.discountPercent}%` : ""}
                     </span>
                     <span>-{off.toLocaleString()} ฿</span>
@@ -137,7 +140,7 @@ export default function PayPage() {
           })}
           {invoice.discount > 0 && (
             <li className="flex justify-between gap-3 px-4 py-3 text-ok">
-              <span className="min-w-0">{tr("ส่วนลด", "Discount")}{invoice.promoLabel ? ` (${invoice.promoLabel})` : ""}</span>
+              <span className="min-w-0">{tr("ส่วนลด", "Discount")}{invoice.promoLabel ? ` (${T(invoice.promoLabel)})` : ""}</span>
               <span className="shrink-0 font-bold">-{invoice.discount.toLocaleString()} ฿</span>
             </li>
           )}
