@@ -586,6 +586,14 @@ export function CustomerSendButtons({
       onClick: () => void sendGroomInfoAll("groom"),
     },
     {
+      // ลูกค้าไม่สะดวกกรอกเอง — ไปหน้าข้อมูลลูกค้า กด "กรอกแทน" / "แนบแทน" ได้ทุกเรื่อง
+      k: "staff_fill",
+      label: "พนักงานกรอกข้อมูลแทนลูกค้า",
+      icon: "edit",
+      when: !!bookingId && !!customerId && (stayOn("stayInfo") || on("groomInfo")),
+      onClick: () => window.open(`/admin/customers?id=${encodeURIComponent(customerId || "")}`, "_self"),
+    },
+    {
       k: "send_vaccine_request",
       label: INTAKE_LABEL.vaccine,
       icon: "image",

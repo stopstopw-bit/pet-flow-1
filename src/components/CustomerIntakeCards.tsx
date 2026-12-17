@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Icon } from "@/components/Icon";
 import { toast } from "@/components/Toast";
 import { PreviewSendModal } from "@/components/PreviewSendModal";
+import { StaffFleaFill, StaffIdCardButton } from "@/components/StaffDocFill";
 import { VaccinePhotosAdmin } from "@/components/VaccinePhotosAdmin";
 import { useConfig } from "@/components/ConfigProvider";
 import { cardOn, isFeatureOn } from "@/lib/features";
@@ -47,6 +48,8 @@ export function CustomerIntakeCards({
     null
   );
   const [sending, setSending] = useState(false);
+  // พนักงานอัปเดตยาเห็บหมัดแทนลูกค้า (เปิดกล่องกรอกใต้รายการ)
+  const [fleaFill, setFleaFill] = useState(false);
   const noLine = !customer.lineUserId;
   const cats = customer.cats.filter((c) => catIds.includes(c.id));
 
@@ -159,6 +162,14 @@ export function CustomerIntakeCards({
     }
   };
 
+  /** หน้าให้พนักงานกรอกฟอร์มแทนลูกค้า — น้องที่เลือกไว้ทุกตัว แล้วกลับมาหน้านี้ */
+  const fillHref = (kind: "stay" | "groom") => {
+    const back = typeof window !== "undefined" ? window.location.pathname + window.location.search : "";
+    return `/admin/customers/fill-form?customer=${encodeURIComponent(customer.id)}&cats=${encodeURIComponent(
+      cats.map((c) => c.id).join(",")
+    )}&kind=${kind}${back ? `&back=${encodeURIComponent(back)}` : ""}`;
+  };
+
   const togglePick = (p: Part) =>
     setPicked((prev) => {
       if (prev.includes(p)) return prev.filter((x) => x !== p);
@@ -188,7 +199,8 @@ export function CustomerIntakeCards({
       </p>
       <p className="mb-2 mt-0.5 text-[10px] text-brown-faint">
         แต่ละเรื่องกดส่ง LINE ได้เลย · หรือติ๊กหลายเรื่องแล้วส่งรวมเป็น 1 ข้อความ · เรื่องที่ได้รับแล้วกด
-        &quot;ขออัปเดต&quot; เพื่อขอใหม่ได้ (เช่น สมุดวัคซีนเล่มใหม่ ข้อมูลเดิมยังเก็บไว้)
+        &quot;ขออัปเดต&quot; เพื่อขอใหม่ได้ (เช่น สมุดวัคซีนเล่มใหม่ ข้อมูลเดิมยังเก็บไว้) · ลูกค้าไม่สะดวกกรอกเอง กด
+        &quot;กรอกแทน&quot; แล้วกรอกให้ได้เลย
       </p>
       {noLine && (
         <p className="mb-2 flex items-center gap-2 rounded-petflow-sm bg-wait/10 px-3 py-2 text-[11px] font-bold text-wait">
@@ -240,6 +252,35 @@ export function CustomerIntakeCards({
                   </span>
                 )}
               </span>
+              {r.part === "idcard" && <StaffIdCardButton customer={customer} onDone={onDone} />}
+              {r.part === "fleaUpdate" && (
+                <button
+                  type="button"
+                  disabled={cats.length === 0}
+                  onClick={() => setFleaFill((v) => !v)}
+                  className="flex min-h-[36px] shrink-0 items-center gap-1 rounded-full bg-honey/25 px-3 text-[11px] font-extrabold text-latte-deep disabled:opacity-40"
+                >
+                  <Icon name="edit" size={13} />
+                  กรอกแทน
+                </button>
+              )}
+              {/* ลูกค้าไม่สะดวกกรอกเอง — พนักงานถามแล้วกรอกให้ (คำถามชุดเดียวกับในการ์ด) */}
+              {(r.part === "stayInfo" || r.part === "groomInfo") && (
+                <a
+                  href={fillHref(r.part === "stayInfo" ? "stay" : "groom")}
+                  aria-disabled={cats.length === 0}
+                  onClick={(e) => {
+                    if (cats.length === 0) {
+                      e.preventDefault();
+                      toast("ยังไม่มีน้องในบัญชีลูกค้า — เพิ่มน้องก่อนนะคะ", "error");
+                    }
+                  }}
+                  className="flex min-h-[36px] shrink-0 items-center gap-1 rounded-full bg-honey/25 px-3 text-[11px] font-extrabold text-latte-deep"
+                >
+                  <Icon name="edit" size={13} />
+                  {r.done ? "แก้แทน" : "กรอกแทน"}
+                </a>
+              )}
               <button
                 type="button"
                 disabled={noLine || busy !== ""}
@@ -252,6 +293,10 @@ export function CustomerIntakeCards({
             </li>
           ))}
       </ul>
+
+      {fleaFill && partOn("fleaUpdate") && (
+        <StaffFleaFill customer={customer} cats={cats} onClose={() => setFleaFill(false)} onDone={onDone} />
+      )}
 
       <button
         type="button"
