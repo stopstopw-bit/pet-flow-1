@@ -28,9 +28,10 @@ import {
   buildFleaUpdateUrl,
 } from "@/lib/liff-urls";
 import { fleaCardText } from "@/lib/flea-update";
+import { buildShopLocationFlex } from "@/lib/booking-line-card";
 
 /** การ์ดที่ส่งจากหน้าข้อมูลลูกค้าได้ (ยังไม่ต้องมีนัด) */
-const CUSTOMER_CARD_PARTS = ["groomInfo", "stayInfo", "vaccine", "idcard", "consent", "groomConsent", "massageConsent", "prestay", "fleaUpdate"] as const;
+const CUSTOMER_CARD_PARTS = ["groomInfo", "stayInfo", "vaccine", "idcard", "consent", "groomConsent", "massageConsent", "prestay", "fleaUpdate", "location"] as const;
 type Part = (typeof CUSTOMER_CARD_PARTS)[number];
 
 /**
@@ -227,6 +228,11 @@ async function handlePost(req: NextRequest) {
           cfg.cards?.prestay
         )
       );
+    } else if (part === "location") {
+      // แผนที่ร้านอย่างเดียว
+      const flex = await buildShopLocationFlex();
+      if (!flex) return NextResponse.json({ error: "ยังไม่ได้ใส่ลิงก์ Google Maps ของร้าน — ใส่ที่ ตั้งค่า › ร้าน" }, { status: 400 });
+      messages.push(flex);
     }
   }
 

@@ -15,7 +15,7 @@ import { fleaQuestions, parseFleaInfo } from "@/lib/flea-update";
 import { formatThaiDateShort } from "@/lib/format-thai-date";
 import type { CustomerRecord } from "@/lib/customers-store";
 
-type Part = "groomInfo" | "stayInfo" | "prestay" | "consent" | "groomConsent" | "massageConsent" | "vaccine" | "idcard" | "fleaUpdate";
+type Part = "groomInfo" | "stayInfo" | "prestay" | "consent" | "groomConsent" | "massageConsent" | "vaccine" | "idcard" | "fleaUpdate" | "location";
 
 /**
  * หน้าข้อมูลลูกค้า: ส่งการ์ดถามข้อมูลก่อนรับน้อง โดยยังไม่ต้องลงนัด
@@ -115,6 +115,8 @@ export function CustomerIntakeCards({
       done: cats.length > 0 && flea.every((f) => f.info.updatedAt),
       status: fleaStatus || "ยังไม่เคยแจ้ง",
     },
+    // แผนที่ร้านอย่างเดียว — ร้านต้องใส่ลิงก์ Google Maps ไว้ (ตั้งค่า › ร้าน)
+    { part: "location", label: "📍 แผนที่ร้าน (ส่งแค่โลเคชั่น)", icon: "pin", when: !!config.business?.maps },
   ];
 
   // สลับประเภทนัดแล้ว เรื่องที่ติ๊กไว้แต่ถูกซ่อน ไม่ส่งไปด้วย

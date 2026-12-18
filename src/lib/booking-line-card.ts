@@ -3,7 +3,7 @@ import { bookingBranchId, branchById, isMultiBranch } from "./branches";
 import { bookingConfirmUrl as buildConfirmUrl, bookingTransportUrl, shopAppBase } from "./line-config";
 import { hasTransport, isAtHome, type BookingTransport } from "./transport";
 import { getLineCredentials } from "./line-config";
-import { buildAppointmentConfirmFlex } from "./line";
+import { buildAppointmentConfirmFlex, buildLocationFlex } from "./line";
 import { groomProgramName, isMassageBooking, lookupGroomPrograms } from "./grooming-prices";
 import { BOOKED_CARD_DEFAULTS } from "./line-card-defaults";
 import { roomText } from "./booking-reminders";
@@ -114,5 +114,25 @@ export async function buildBookingConfirmFlex(
       ? bookedStyle(config.cards?.bookingConfirm, config.cards?.bookingBooked)
       : config.cards?.bookingConfirm,
     kind === "booked" ? BOOKED_CARD_DEFAULTS : undefined
+  );
+}
+
+/**
+ * การ์ดแผนที่ร้าน (หรือสาขาของนัดนี้) — null = ร้านยังไม่ได้ใส่ลิงก์ Google Maps (ตั้งค่า › ร้าน)
+ */
+export async function buildShopLocationFlex(booking?: { branchId?: string; room?: string; service?: string }) {
+  const config = await getSiteConfig();
+  const branch =
+    booking && isMultiBranch(config) ? branchById(config, bookingBranchId(config, booking)) : undefined;
+  const mapsUrl = branch?.mapsUrl || config.business.maps;
+  if (!mapsUrl) return null;
+  return buildLocationFlex(
+    {
+      businessName: [config.business.name, branch?.name].filter(Boolean).join(" · "),
+      address: branch?.address || config.business.location?.th || undefined,
+      mapsUrl,
+      phone: config.business.phones?.[0] || undefined,
+    },
+    config.cards?.bookingConfirm
   );
 }

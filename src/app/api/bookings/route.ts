@@ -54,7 +54,7 @@ import {
   politeCat,
   type IntakeEntry,
 } from "@/lib/line";
-import { buildBookingConfirmFlex } from "@/lib/booking-line-card";
+import { buildBookingConfirmFlex, buildShopLocationFlex } from "@/lib/booking-line-card";
 import {
   findCustomerForBooking,
   recalculateCustomerTier,
@@ -628,6 +628,25 @@ async function handlePatch(req: NextRequest, admin: boolean) {
       const message = e instanceof Error ? e.message : String(e);
       return NextResponse.json({ error: message }, { status: 500 });
     }
+  }
+
+  // แผนที่ร้านอย่างเดียว — ลูกค้าถามทางบ่อย ไม่ต้องส่งการ์ดนัดทั้งใบ
+  if (action === "send_location") {
+    let to = String(lineUserId || b.lineUserId || "").trim();
+    if (!to) to = (await findCustomerForBooking(b))?.lineUserId || "";
+    if (!to) {
+      return NextResponse.json(
+        { error: "ยังไม่มี LINE User ID — ให้ลูกค้าเปิดแอปจาก LINE หรือผูกในโปรไฟล์ลูกค้า" },
+        { status: 400 }
+      );
+    }
+    const flex = await buildShopLocationFlex(b);
+    if (!flex) {
+      return NextResponse.json({ error: "ยังไม่ได้ใส่ลิงก์ Google Maps ของร้าน — ใส่ที่ ตั้งค่า › ร้าน" }, { status: 400 });
+    }
+    if (preview) return NextResponse.json({ ok: true, preview: [flex] });
+    await pushLineMessage(to, [flex]);
+    return NextResponse.json({ ok: true });
   }
 
   if (action === "send_reminder") {
