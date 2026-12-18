@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSessionFrom } from "@/lib/auth";
 import {
   runMigrations,
+  runMigrationsIfChanged,
   checkSchema,
   EXEC_SQL_BOOTSTRAP,
   MIGRATIONS,
@@ -38,6 +39,8 @@ export async function POST(req: NextRequest) {
   if (session?.role !== "owner") {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
-  const res = await runMigrations();
+  // ?auto=1 = หลังบ้านเรียกเองตอนเปิด — ข้ามถ้าชุด migration ไม่เปลี่ยน (กันฐานข้อมูลค้าง)
+  const auto = req.nextUrl.searchParams.get("auto") === "1";
+  const res = auto ? await runMigrationsIfChanged() : await runMigrations();
   return NextResponse.json({ ...res, bootstrapSql: res.bootstrapNeeded ? EXEC_SQL_BOOTSTRAP : undefined });
 }
