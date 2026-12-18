@@ -74,6 +74,7 @@ import { stayForGroom } from "@/lib/booking-group";
 import { bangkokToday } from "@/lib/bangkok-date";
 import { cleanTransport, hasTransport, transportEmoji, transportLabel } from "@/lib/transport";
 import { consentDates, consentTextFor, renderTemplate } from "@/lib/messages";
+import { hasEarlierPaidVisit, returningReviewText, returningShowsButton } from "@/lib/review-returning";
 import { listInvoices, getInvoice, updateInvoice, invoiceCatNames, findOpenInvoiceForBooking } from "@/lib/invoices-store";
 import { getPaymentConfig } from "@/lib/payment-config";
 import {
@@ -1188,13 +1189,24 @@ function groomInfoCardFor(
                 /อาบน้ำ|กรูม|premium|malaseb/i.test(it.label)
             );
             const hasRoom = (inv.items || []).some((it) => /คืน|ห้อง/.test(it.label));
-            const msg = reviewMessageFor(hasGroom, hasRoom, cfg.business.name, cfg.cards?.review);
+            const returning = returningReviewText(cfg.cards?.review);
+            const isReturning =
+              !!returning &&
+              hasEarlierPaidVisit(await listInvoices(inv.customerId), inv.customerId, {
+                invoiceId: inv.id,
+                bookingIds: [b.id, ...(inv.bookingId ? [inv.bookingId] : [])],
+                before: inv.createdAt,
+              });
+            const msg = isReturning && returning
+              ? { ...returning, body: renderTemplate(returning.body, { shop: cfg.business.name, cat: politeCat(inv.catName) }) }
+              : reviewMessageFor(hasGroom, hasRoom, cfg.business.name, cfg.cards?.review);
             messages.push(
               buildReviewRequestFlex({
                 title: msg.title,
                 body: msg.body,
                 reviewUrl,
                 reviewLabel: cfg.business.reviewButtonText,
+                hideButton: isReturning && !returningShowsButton(cfg.cards?.review),
               }, cfg.cards?.review)
             );
           } else skipped.push("ยังไม่ได้ใส่ลิงก์รีวิว/Google Maps ในตั้งค่าร้าน — ข้ามการ์ดขอรีวิว");

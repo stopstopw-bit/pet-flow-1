@@ -281,7 +281,10 @@ const CARDS: CardMeta[] = [
       { key: "accentColor", label: "สีดาว", fallback: "#C4956A" },
       { key: "buttonColor", label: "สีปุ่มรีวิว", fallback: "#C4956A" },
     ],
-    fields: [{ key: "stars", label: "แถวดาว 5 ดวงบนหัวการ์ด" }],
+    fields: [
+      { key: "stars", label: "แถวดาว 5 ดวงบนหัวการ์ด" },
+      { key: "returningButton", label: "ปุ่มรีวิวในการ์ดลูกค้าเก่าด้วย", defaultOff: true },
+    ],
     texts: [
       {
         stateKey: "reviewRequest",
@@ -325,6 +328,17 @@ const CARDS: CardMeta[] = [
         key: "bodyGroom",
         label: "เนื้อความ — อาบน้ำอย่างเดียว (แนบท้ายใบเสร็จ)",
         placeholder: "หวังว่าน้องจะกลับบ้านไปตัวหอม นุ่มฟูนะคะ 🐾✨\nถ้าประทับใจ ฝากรีวิวสั้น ๆ ให้ทีมงาน เป็นกำลังใจให้เรามากค่ะ 💕",
+        multiline: true,
+      },
+      {
+        key: "titleReturning",
+        label: "หัวข้อ — ลูกค้าเก่า (เคยมาใช้บริการแล้ว)",
+        placeholder: "🧡 ขอบคุณที่กลับมาใช้บริการนะคะ",
+      },
+      {
+        key: "bodyReturning",
+        label: "เนื้อความ — ลูกค้าเก่า (เว้นว่าง = ลูกค้าเก่าได้ข้อความขอรีวิวเหมือนลูกค้าใหม่) ใช้ได้: {shop} {pet}",
+        placeholder: "ขอบพระคุณมากๆ เลยนะคะที่ไว้วางใจให้น้องมาพักกับเราอีกครั้ง เดินทางปลอดภัย โอกาสหน้ายินดีต้อนรับเสมอค่ะ 🙏",
         multiline: true,
       },
     ],

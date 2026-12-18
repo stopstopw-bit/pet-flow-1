@@ -319,13 +319,15 @@ export function CustomerSendButtons({
   const invoiceSummary = (mode: string, okMsg: string) =>
     requestPreview("/api/invoices", { id: invId, action: "send_summary", mode }, okMsg, "inv:" + mode);
 
-  const sendReview = () =>
+  const sendReview = (variant?: "new" | "returning") =>
     requestPreview(
       "/api/invoices",
-      { id: invId, action: "send_review" },
-      "ส่งการ์ดขอรีวิวแล้ว ⭐",
-      "inv:review"
+      { id: invId, action: "send_review", ...(variant ? { variant } : {}) },
+      variant === "returning" ? "ส่งการ์ดขอบคุณลูกค้าเก่าแล้ว 🙏" : "ส่งการ์ดขอรีวิวแล้ว ⭐",
+      variant ? "inv:review:" + variant : "inv:review"
     );
+  // ร้านตั้งข้อความลูกค้าเก่าไว้ (ปรับแต่งการ์ด LINE › ขอรีวิว) → แยก 2 ปุ่มให้เลือกเอง
+  const hasReturningReview = !!config.cards?.review?.texts?.bodyReturning?.trim();
 
   const sendReceipt = () =>
     requestPreview(
@@ -674,7 +676,21 @@ export function CustomerSendButtons({
       when: !!bookingId && !invId,
       onClick: () => bookingSend("send_deposit_reminder", "ส่งแจ้งยอดคงเหลือแล้ว 💰"),
     },
-    { k: "inv:review", label: "ขอรีวิว", icon: "star", when: !!invId, onClick: sendReview },
+    { k: "inv:review", label: "ขอรีวิว", icon: "star", when: !!invId && !hasReturningReview, onClick: () => sendReview() },
+    {
+      k: "inv:review:new",
+      label: "ขอรีวิว (ลูกค้าใหม่)",
+      icon: "star",
+      when: !!invId && hasReturningReview,
+      onClick: () => sendReview("new"),
+    },
+    {
+      k: "inv:review:returning",
+      label: "ขอบคุณลูกค้าเก่า (ไม่ขอรีวิวซ้ำ)",
+      icon: "star",
+      when: !!invId && hasReturningReview,
+      onClick: () => sendReview("returning"),
+    },
     {
       // บิลที่ไม่ได้ผูกนัด — การ์ดที่อิงนัดส่งไม่ได้ แต่ขอข้อมูลลูกค้า (ประวัติ/สมุดวัคซีน/กฎ) ได้จากหน้าข้อมูลลูกค้า
       k: "customer_intake",

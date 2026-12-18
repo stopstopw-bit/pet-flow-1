@@ -52,6 +52,7 @@ import { findBirthdayMatch } from "@/lib/birthday-greeting";
 import { queueBirthdayGreeting } from "@/lib/birthday-queue";
 import { getAppUrlFromEnv } from "@/lib/telegram-config";
 import { logAutoRound } from "@/lib/auto-round-log";
+import { hasEarlierPaidVisit, returningReviewText, returningShowsButton } from "@/lib/review-returning";
 
 function addDays(dateStr: string, n: number) {
   const dt = new Date(`${dateStr}T12:00:00Z`);
@@ -638,14 +639,25 @@ async function runForTenant() {
     ) {
       const reviewUrl = cfg.business.reviewUrl || cfg.business.maps;
       if (reviewUrl) {
+        // ลูกค้าเก่า (เคยมีบิลจ่ายแล้วก่อนรอบนี้) + ร้านตั้งข้อความลูกค้าเก่าไว้ → ส่งคำขอบคุณแทนคำขอรีวิว
+        const returning = returningReviewText(cfg.cards?.review);
+        const stayInv = allInvoices.find((i) => i.bookingId && ids.includes(i.bookingId));
+        const isReturning =
+          !!returning &&
+          hasEarlierPaidVisit(allInvoices, stayInv?.customerId, {
+            invoiceId: stayInv?.id,
+            bookingIds: ids,
+            before: stayInv?.createdAt || b.createdAt,
+          });
         const flex = buildReviewRequestFlex({
-          title: "⭐ ขอบคุณที่ใช้บริการค่ะ",
-          body: renderTemplate(cfg.messages.reviewRequest, {
+          title: isReturning && returning ? returning.title : "⭐ ขอบคุณที่ใช้บริการค่ะ",
+          body: renderTemplate(isReturning && returning ? returning.body : cfg.messages.reviewRequest, {
             shop: cfg.business.name,
             cat: politeCat(b.catName),
           }),
           reviewUrl,
           reviewLabel: cfg.business.reviewButtonText,
+          hideButton: isReturning && !returningShowsButton(cfg.cards?.review),
         }, cfg.cards?.review);
         try {
           await pushLineMessage(to, [flex]);
