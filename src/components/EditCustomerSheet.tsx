@@ -13,6 +13,9 @@ import {
   type EmergencyForm,
 } from "@/components/EmergencyContactInput";
 import { emergencyOf } from "@/lib/emergency-contact";
+import { useConfig } from "@/components/ConfigProvider";
+import { CustomerFieldsInputs } from "@/components/CustomerFieldsInputs";
+import { customerFieldsOf, type CustomerFieldValues } from "@/lib/customer-fields";
 import {
   formToTaxInvoice,
   taxInvoiceProblem,
@@ -47,6 +50,9 @@ export function EditCustomerSheet({
   const [taxInvoice, setTaxInvoice] = useState<TaxInvoiceForm>(() => taxInvoiceToForm(customer.taxInvoice));
   // เบอร์ฉุกเฉิน — ลูกค้าเก่าที่เคยตอบไว้ในฟอร์มของน้องก็ดึงมาให้แก้ได้
   const [emergency, setEmergency] = useState<EmergencyForm>(() => emptyEmergencyForm(emergencyOf(customer)));
+  // ข้อมูลเพิ่มเติมตามช่องที่ร้านตั้งเอง (เช่น เลขไอดีกล้องวงจรปิด) — หลังบ้านไม่บังคับ
+  const extraFields = customerFieldsOf(useConfig().config);
+  const [extraValues, setExtraValues] = useState<CustomerFieldValues>(() => customer.extraFields || {});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -85,6 +91,10 @@ export function EditCustomerSheet({
       taxInvoice: formToTaxInvoice(taxInvoice),
       // ลบเบอร์จนว่าง = ล้างเบอร์ฉุกเฉิน
       emergencyContact: emergencyFromForm(emergency) ?? null,
+      // ส่งทุกช่องที่ร้านตั้ง (ลบจนว่าง = ล้างค่า)
+      ...(extraFields.length
+        ? { extraFields: Object.fromEntries(extraFields.map((f) => [f.id, extraValues[f.id] || ""])) }
+        : {}),
     };
     const res = await fetch("/api/customers", {
       method: "PATCH",
@@ -151,6 +161,13 @@ export function EditCustomerSheet({
               className={inputCls}
             />
           </label>
+          <CustomerFieldsInputs
+            fields={extraFields}
+            values={extraValues}
+            onChange={setExtraValues}
+            fieldClass={inputCls.replace("mt-1 ", "")}
+            showRequired={false}
+          />
           <div className="grid grid-cols-2 gap-2">
             <label className="block text-xs font-bold text-brown-soft">
               เบอร์โทร

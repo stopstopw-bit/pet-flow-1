@@ -9,6 +9,7 @@ import {
   type RegisterFieldDef,
   type RegisterFormConfig,
 } from "@/lib/register-form";
+import { newCustomerFieldId, type CustomerField } from "@/lib/customer-fields";
 
 const GROUPS: RegisterFieldDef["group"][] = ["owner", "cat", "end"];
 
@@ -108,7 +109,7 @@ export function resetRegisterForm(): RegisterFormConfig {
 }
 
 /** พรีวิวรายการช่องที่ลูกค้าจะเห็น */
-export function RegisterFormPreview({ value }: { value: RegisterFormConfig }) {
+export function RegisterFormPreview({ value, extra = [] }: { value: RegisterFormConfig; extra?: CustomerField[] }) {
   const resolved = resolveRegisterForm(value);
   return (
     <div className="rounded-2xl bg-[#efe6d6] p-3">
@@ -128,9 +129,105 @@ export function RegisterFormPreview({ value }: { value: RegisterFormConfig }) {
                 {resolved[d.key].required ? " *" : <span className="font-normal text-[#b3a68a]"> (ไม่บังคับ)</span>}
               </div>
             ))}
+            {g === "owner" &&
+              extra
+                .filter((f) => f.askCustomer && f.label.trim())
+                .map((f) => (
+                  <div
+                    key={f.id}
+                    className="mt-1 rounded border border-[#e2d4b8] bg-white px-2 py-1.5 text-[10px] font-bold text-[#6b5c40]"
+                  >
+                    {f.label}
+                    {f.required ? " *" : <span className="font-normal text-[#b3a68a]"> (ไม่บังคับ)</span>}
+                  </div>
+                ))}
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+/**
+ * ช่องข้อมูลลูกค้าเพิ่มเติมที่ร้านตั้งเอง (เช่น เลขไอดีกล้องวงจรปิด) — เพิ่ม/ลบ/แก้ชื่อได้
+ * ติ๊ก "ถามลูกค้าตอนสมัคร" = ลูกค้ากรอกเองในหน้าสมัคร/ข้อมูลของฉัน · ไม่ติ๊ก = ร้านกรอกเองในหน้าลูกค้า
+ */
+export function CustomerFieldsEditor({
+  value,
+  onChange,
+}: {
+  value: CustomerField[];
+  onChange: (next: CustomerField[]) => void;
+}) {
+  const patch = (id: string, p: Partial<CustomerField>) =>
+    onChange(value.map((f) => (f.id === id ? { ...f, ...p } : f)));
+  return (
+    <div className="space-y-2">
+      <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-brown-soft">ช่องเพิ่มเติมของร้าน</p>
+      <p className="text-[10px] text-brown-faint">
+        อยากเก็บข้อมูลลูกค้าเรื่องอื่น เช่น เลขไอดีกล้องวงจรปิด — เพิ่มช่องเองได้ ข้อมูลขึ้นในหน้าลูกค้าหลังบ้าน (แก้ได้ที่ ⋯ › แก้ไขข้อมูลลูกค้า)
+      </p>
+      {value.map((f) => (
+        <div key={f.id} className="rounded-petflow-sm border border-petflow-line bg-paper/40 p-3">
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <label className="flex items-center gap-1.5 text-[11px] font-bold text-brown">
+              <input
+                type="checkbox"
+                checked={Boolean(f.askCustomer)}
+                onChange={(e) => patch(f.id, { askCustomer: e.target.checked, ...(e.target.checked ? {} : { required: false }) })}
+                className="h-4 w-4 accent-latte-deep"
+              />
+              ถามลูกค้าตอนสมัคร
+            </label>
+            <label className="flex items-center gap-1.5 text-[11px] font-bold text-brown">
+              <input
+                type="checkbox"
+                checked={Boolean(f.required)}
+                disabled={!f.askCustomer}
+                onChange={(e) => patch(f.id, { required: e.target.checked })}
+                className="h-4 w-4 accent-latte-deep"
+              />
+              บังคับกรอก
+            </label>
+            <button
+              type="button"
+              onClick={() => {
+                if (confirm(`ลบช่อง "${f.label || "ไม่มีชื่อ"}"? (ข้อมูลที่ลูกค้ากรอกไว้จะไม่ขึ้นแล้ว)`)) onChange(value.filter((x) => x.id !== f.id));
+              }}
+              className="ml-auto flex h-8 items-center gap-1 rounded-full px-2 text-[11px] font-bold text-wait"
+            >
+              <Icon name="trash" size={13} />
+              ลบช่อง
+            </button>
+          </div>
+          <input
+            value={f.label}
+            placeholder="ชื่อช่อง เช่น เลขไอดีกล้องวงจรปิด"
+            onChange={(e) => patch(f.id, { label: e.target.value })}
+            className="w-full rounded-petflow-sm border border-petflow-line bg-card px-2.5 py-2 text-xs font-bold text-brown"
+          />
+          <input
+            value={f.labelEn ?? ""}
+            placeholder="EN: ชื่อช่องภาษาอังกฤษ (ไม่ใส่ก็ได้)"
+            onChange={(e) => patch(f.id, { labelEn: e.target.value })}
+            className="mt-1.5 w-full rounded-petflow-sm border border-petflow-line bg-card px-2.5 py-1.5 text-[11px] text-brown-soft"
+          />
+          <input
+            value={f.placeholder ?? ""}
+            placeholder="ข้อความตัวอย่างในช่อง (ไม่ใส่ก็ได้)"
+            onChange={(e) => patch(f.id, { placeholder: e.target.value })}
+            className="mt-1.5 w-full rounded-petflow-sm border border-petflow-line bg-card px-2.5 py-1.5 text-[11px] text-brown-soft"
+          />
+        </div>
+      ))}
+      <button
+        type="button"
+        onClick={() => onChange([...value, { id: newCustomerFieldId(), label: "", askCustomer: true }])}
+        className="flex h-10 items-center gap-1.5 rounded-full bg-paper px-4 text-[11px] font-bold text-latte-deep"
+      >
+        <Icon name="plus" size={14} />
+        เพิ่มช่องข้อมูลลูกค้า
+      </button>
     </div>
   );
 }

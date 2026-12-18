@@ -21,7 +21,8 @@ import { IntakeImageEditor } from "@/components/IntakeImageEditor";
 import { resolveFormPosters, type FormPosterBaseKey, type FormPostersConfig } from "@/lib/form-posters";
 import { MAX_INTAKE_CARD_IMAGES, type IntakeImageKey } from "@/lib/intake-card-images";
 import { FormFieldsEditor, FormFieldsPreview, resetFormConfig } from "@/components/FormFieldsEditor";
-import { RegisterFormEditor, RegisterFormPreview, resetRegisterForm } from "@/components/RegisterFormEditor";
+import { CustomerFieldsEditor, RegisterFormEditor, RegisterFormPreview, resetRegisterForm } from "@/components/RegisterFormEditor";
+import type { CustomerField } from "@/lib/customer-fields";
 import { resolveStayForm, stayFormDefaults } from "@/lib/stay-form";
 import { usesLitter, type PetKind } from "@/lib/pet-kind";
 import type { RegisterFieldConfig, RegisterFormConfig } from "@/lib/register-form";
@@ -447,6 +448,7 @@ const CARDS: CardMeta[] = [
       { key: "carrier", label: "เตือนให้อยู่ในตะกร้า/กระเป๋า" },
       { key: "litter", label: "แจ้งเตรียมทราย (กรณีไม่แถมฟรี)" },
       { key: "care", label: "ชวนแจ้งการดูแลพิเศษ" },
+      { key: "map", label: "ปุ่มดูแผนที่ร้าน" },
     ],
     texts: [
       {
@@ -889,7 +891,7 @@ const CARDS: CardMeta[] = [
   {
     key: "registerFormFields",
     name: "ฟอร์มสมัครสมาชิก",
-    desc: "ช่องในหน้าสมัครสมาชิก — เปิด/ปิด บังคับกรอก และแก้ชื่อช่องได้ (ชื่อ เบอร์โทร ชื่อน้อง ปิดไม่ได้)",
+    desc: "ช่องในหน้าสมัครสมาชิก — เปิด/ปิด บังคับกรอก แก้ชื่อช่อง และเพิ่มช่องของร้านเองได้ (ชื่อ เบอร์โทร ชื่อน้อง ปิดไม่ได้)",
     colors: [],
     fields: [],
     texts: [],
@@ -1356,6 +1358,7 @@ function Preview({
         </div>
         {btn(c("buttonColor", "#bd3a6a"), "📋 เริ่มกรอกข้อมูล")}
         {btn("#8C7B6B", t("copyButton", "📋 คัดลอกเลขบัญชี"))}
+        {show("map") && <p className="pb-3 text-center text-[10px] font-bold text-[#3E6990]">{t("mapButton", "🗺️ ดูแผนที่ / เส้นทาง")}</p>}
       </div>
     );
   }
@@ -1865,6 +1868,8 @@ export default function CardsStudioPage() {
   const [groomForm, setGroomForm] = useState<GroomFormConfig>({});
   const [stayForm, setStayForm] = useState<GroomFormConfig>({});
   const [registerForm, setRegisterForm] = useState<RegisterFormConfig>({});
+  // ช่องข้อมูลลูกค้าเพิ่มเติมของร้าน (เช่น เลขไอดีกล้องวงจรปิด)
+  const [customerFields, setCustomerFields] = useState<CustomerField[]>([]);
   const [formPosters, setFormPosters] = useState<FormPostersConfig>({});
   // ร้านหมาเห็นตัวเลือกหน้าคน/คำถามของหมา เหมือนที่ลูกค้าเห็นจริง
   const [petKind, setPetKind] = useState<string | undefined>();
@@ -1889,6 +1894,7 @@ export default function CardsStudioPage() {
         setGroomForm(cfg.groomForm || {});
         setStayForm(cfg.stayForm || {});
         setRegisterForm(cfg.registerForm || {});
+        setCustomerFields(Array.isArray(cfg.customerFields) ? cfg.customerFields : []);
         setFormPosters(cfg.formPosters || {});
         setPetKind(cfg.business?.petKind);
         setBranding({ ...BRAND_FALLBACK, ...cfg.branding });
@@ -2015,6 +2021,10 @@ export default function CardsStudioPage() {
             groomForm,
             stayForm,
             registerForm,
+            // ช่องที่ยังไม่ตั้งชื่อไม่บันทึก
+            customerFields: customerFields
+              .map((f) => ({ ...f, label: f.label.trim(), labelEn: f.labelEn?.trim() || undefined, placeholder: f.placeholder?.trim() || undefined }))
+              .filter((f) => f.label),
             formPosters,
             // ว่าง = ไม่แตะ (ส่งข้อความว่างให้ลูกค้าไม่ได้)
             ...(texts.followUpMessage?.trim() ? { crm: { followUpMessage: texts.followUpMessage } } : {}),
@@ -2241,6 +2251,15 @@ export default function CardsStudioPage() {
               onPatch={patchRegisterField}
               onReset={() => {
                 setRegisterForm(resetRegisterForm());
+                setDirty(true);
+              }}
+            />
+          )}
+          {activeKey === "registerFormFields" && (
+            <CustomerFieldsEditor
+              value={customerFields}
+              onChange={(next) => {
+                setCustomerFields(next);
                 setDirty(true);
               }}
             />
@@ -2530,7 +2549,7 @@ export default function CardsStudioPage() {
           ) : activeKey === "stayFormFields" ? (
             <FormFieldsPreview title="🏠 ข้อมูลน้องก่อนเข้าพัก" fields={resolveStayForm(stayForm, petKind as PetKind | undefined)} />
           ) : activeKey === "registerFormFields" ? (
-            <RegisterFormPreview value={registerForm} />
+            <RegisterFormPreview value={registerForm} extra={customerFields} />
           ) : (
             <div className="rounded-2xl bg-[#8cabd8] p-4">
               <Preview meta={meta} st={shownSt} texts={texts} />

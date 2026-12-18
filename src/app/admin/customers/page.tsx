@@ -43,6 +43,7 @@ import { BirthdayPicker } from "@/components/BirthdayPicker";
 import { StaffNoteTagPicker } from "@/components/StaffNoteTagPicker";
 import { Icon } from "@/components/Icon";
 import { useConfig, usePetWords } from "@/components/ConfigProvider";
+import { customerFieldsOf } from "@/lib/customer-fields";
 import { SpeciesPicker } from "@/components/SpeciesPicker";
 import { isFeatureOn } from "@/lib/features";
 import { GroomProgramPicker, useGroomPrograms } from "@/components/GroomProgramPicker";
@@ -2210,6 +2211,20 @@ function CustomerSummaryCard({
             </span>
           </li>
         )}
+        {/* ข้อมูลเพิ่มเติมตามช่องที่ร้านตั้งเอง (เช่น เลขไอดีกล้องวงจรปิด) — แก้ได้ที่ ⋯ › แก้ไขข้อมูลลูกค้า */}
+        {customerFieldsOf(siteConfig).map((f) => (
+          <li key={f.id} className="flex items-center gap-2">
+            <Icon name="edit" size={14} className="text-brown-faint" />
+            <span>
+              {f.label}{" "}
+              {customer.extraFields?.[f.id] ? (
+                <b className="select-all text-brown">{customer.extraFields[f.id]}</b>
+              ) : (
+                <span className="text-brown-faint">ยังไม่มี</span>
+              )}
+            </span>
+          </li>
+        ))}
         {customer.phone && (
           <li className="flex items-center gap-2">
             <Icon name="phone" size={14} className="text-brown-faint" />

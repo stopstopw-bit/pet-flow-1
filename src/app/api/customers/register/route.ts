@@ -5,6 +5,7 @@ import {
   findCustomerByReferralCode,
   setReferredBy,
   recalculateCustomerTier,
+  updateCustomer,
 } from "@/lib/customers-store";
 import { parseCatInput } from "@/lib/cat-input";
 import { sendTelegramLater, formatBookingTelegram } from "@/lib/telegram";
@@ -13,6 +14,7 @@ import { withResolvedTenant } from "@/lib/tenant-context";
 import { withServerTiming } from "@/lib/server-timing";
 import { requireCustomerSession } from "@/lib/customer-session";
 import { getSiteConfig } from "@/lib/config-store";
+import { customerAskedFields, customerFieldLines, mergeCustomerFieldValues } from "@/lib/customer-fields";
 import { isFeatureOn } from "@/lib/features";
 import { referralReward } from "@/lib/referral";
 import { issueCoupon, listCustomerCoupons } from "@/lib/coupons-store";
@@ -114,6 +116,15 @@ async function handlePost(req: NextRequest) {
     return NextResponse.json({ error: "ลงทะเบียนไม่สำเร็จ" }, { status: 500 });
   }
 
+  // ข้อมูลเพิ่มเติมที่ร้านตั้งช่องให้ถามตอนสมัคร (เช่น เลขไอดีกล้องวงจรปิด)
+  const askedFields = customerAskedFields(siteCfg);
+  if (askedFields.length && body.extraFields) {
+    const extraFields = mergeCustomerFieldValues(customer.extraFields, body.extraFields, askedFields);
+    if (extraFields !== customer.extraFields) {
+      customer = (await updateCustomer(customer.id, { extraFields: extraFields ?? null })) ?? customer;
+    }
+  }
+
   // ── ประวัติเจ้าของ + น้อง ที่ร้านให้ถามตอนสมัคร — เก็บเป็นข้อมูลก่อนเข้าพักของน้องแต่ละตัว
   // (ฟอร์มก่อนเข้าพัก/ทำประวัติดึงคำตอบนี้มาให้ ลูกค้าไม่ต้องกรอกซ้ำ) จับคู่น้องด้วยชื่อ ตัวล่าสุดก่อน
   const rawCats: Record<string, unknown>[] = Array.isArray(body.cats) ? body.cats : [];
@@ -174,6 +185,7 @@ async function handlePost(req: NextRequest) {
         น้อง: catNames,
         ช่องทาง: referralSource || "-",
         ...(emergencyOf(customer) ? { เบอร์ฉุกเฉิน: emergencyText(emergencyOf(customer)) } : {}),
+        ...customerFieldLines(askedFields, customer.extraFields),
         ...petDetailsTelegram(customer.cats),
         ...historyTelegram,
       })

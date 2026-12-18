@@ -438,6 +438,36 @@ export async function addBookingVaccinePhotos(id: string, photos: string[]) {
   return res.ok ? { ok: true as const, urls, added: added.length, addedUrls: added } : res;
 }
 
+/**
+ * ประทับข้อตกลงที่ลูกค้ากดยอมรับไว้ที่ตัวลูกค้า (ก่อนมีนัด) ลงนัดนี้ — ใช้เวลา/ลายเซ็นเดิม ไม่ใช่เวลาตอนนี้
+ * ไม่เช็ค LINE เพราะระบบเรียกเองหลังจับคู่นัดกับลูกค้าแล้ว (ไม่ใช่ลูกค้ากดเอง)
+ */
+export async function copyConsentToBooking(
+  id: string,
+  data: { at: string; signature?: string; careNote?: string; fleaTick?: boolean }
+) {
+  const row = {
+    consent_accepted_at: data.at,
+    consent_signature: data.signature || null,
+    care_note: data.careNote?.trim() || null,
+    flea_tick_treated: Boolean(data.fleaTick),
+  };
+  const sb = getSupabase();
+  if (sb) {
+    const { error } = await sb.from("bookings").update(row).eq("id", id).eq("tenant_id", requireTenantId());
+    if (error) return { ok: false as const, error: "need_sql", message: error.message };
+  } else {
+    const idx = mem.findIndex((x) => x.id === id);
+    if (idx >= 0) {
+      mem[idx].consentAcceptedAt = data.at;
+      mem[idx].consentSignature = data.signature || undefined;
+      mem[idx].careNote = data.careNote?.trim() || undefined;
+      mem[idx].fleaTickTreated = Boolean(data.fleaTick);
+    }
+  }
+  return { ok: true as const };
+}
+
 /** เขียนรายการรูปสมุดวัคซีนของนัดทับทั้งชุด (ใช้ตอนลบรูปออกทีละรูป) */
 export async function setBookingVaccinePhotos(id: string, urls: string[]) {
   const value = joinVaccinePhotos(urls);
