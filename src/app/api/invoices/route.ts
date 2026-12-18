@@ -539,13 +539,17 @@ async function handlePatch(req: NextRequest) {
     );
     const hasRoom = (inv.items || []).some((it) => /คืน|ห้อง/.test(it.label));
     const returning = returningReviewText(cfg.cards?.review);
+    // ร้านกดเลือกเองได้: variant "new" = ขอรีวิว, "returning" = ขอบคุณลูกค้าเก่า · ไม่ส่งมา = ระบบดูจากบิลเก่า
+    const variant = body.variant === "new" || body.variant === "returning" ? body.variant : "";
     const isReturning =
       !!returning &&
+      variant !== "new" &&
+      (variant === "returning" ||
       hasEarlierPaidVisit(await listInvoices(inv.customerId), inv.customerId, {
         invoiceId: inv.id,
         bookingIds: inv.bookingId ? [inv.bookingId] : [],
         before: inv.createdAt,
-      });
+      }));
     const msg = isReturning && returning
       ? { ...returning, body: renderTemplate(returning.body, { shop: biz.name, cat: politeCat(inv.catName) }) }
       : reviewMessageFor(hasGroom, hasRoom, biz.name, cfg.cards?.review);
