@@ -14,6 +14,7 @@ import { petWords, usesLitter } from "./pet-kind";
 import { stayForGroom } from "./booking-group";
 import { groomProgramName, lookupGroomPrograms } from "./grooming-prices";
 import { litterMinNightsRooms } from "./shop-rules";
+import { bookingBranchId, branchById, isMultiBranch } from "./branches";
 
 /**
  * ตัวสร้างข้อความเตือนลูกค้า — ใช้ร่วมกันทั้ง "cron อัตโนมัติ" และ "ปุ่มกดส่งเอง"
@@ -366,9 +367,15 @@ export function buildPrestayBodyText(
 
 /** ข้อมูลการ์ดแจ้งเข้าพัก (แบบจัดรูปแบบสวยงาม) — ป้อนให้ buildPrestayFlex */
 export function buildPrestayFlexData(
-  b: Pick<StoredBooking, "catName" | "checkin" | "checkout" | "room" | "date" | "roomSegments">,
+  b: Pick<StoredBooking, "catName" | "checkin" | "checkout" | "room" | "date" | "roomSegments"> &
+    Partial<Pick<StoredBooking, "service" | "branchId">>,
   cfg: SiteConfig
 ) {
+  // ร้านหลายสาขา: แผนที่ของสาขาที่ห้องนี้อยู่ (สาขาไม่ได้ใส่ลิงก์ = ใช้ของร้าน)
+  const branch = isMultiBranch(cfg)
+    ? branchById(cfg, bookingBranchId(cfg, { service: b.service || "room", room: b.room, branchId: b.branchId }))
+    : undefined;
+  const mapsUrl = branch?.mapsUrl || cfg.business.maps || undefined;
   const inDate = b.checkin || b.date || "";
   const dateText = inDate
     ? `${formatThaiDateShort(inDate)}${
@@ -395,6 +402,7 @@ export function buildPrestayFlexData(
     }),
     providedNote: msg.prestayProvidedNote?.trim() || undefined,
     litterNote: litterNoteFor(b, cfg) || undefined,
+    mapsUrl,
   };
 }
 

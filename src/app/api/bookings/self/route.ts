@@ -4,7 +4,7 @@ import { featureOff } from "@/lib/features-server";
 import { withResolvedTenant } from "@/lib/tenant-context";
 import { withServerTiming } from "@/lib/server-timing";
 import { addBooking, listBookings, type StoredBooking } from "@/lib/bookings-store";
-import { findCustomerByLine, updateCustomer } from "@/lib/customers-store";
+import { copyCustomerDocsToBookings, findCustomerByLine, updateCustomer } from "@/lib/customers-store";
 import { assignGroomSlots, getGroomAvailability, getRoomAvailability } from "@/lib/availability";
 import { sendTelegramLater, formatBookingTelegram } from "@/lib/telegram";
 import {
@@ -200,6 +200,7 @@ async function handlePost(req: NextRequest) {
         })
       )
     );
+    await copyCustomerDocsToBookings(customer.id).catch(() => 0);
     // ครั้งแรกที่ให้ที่อยู่สำหรับบริการที่บ้าน — จำไว้ในโปรไฟล์ ครั้งหน้าเติมให้เอง (ไม่เขียนทับของเดิม)
     if (homeTransport && !customer.address && !customer.addressMapUrl) {
       await updateCustomer(customer.id, {
@@ -294,6 +295,8 @@ async function handlePost(req: NextRequest) {
       })
     )
   );
+  // สมุดวัคซีน / ข้อตกลงที่ส่งไว้ก่อนจอง → นับให้นัดใหม่ด้วย
+  await copyCustomerDocsToBookings(customer.id).catch(() => 0);
   sendTelegramLater(
     formatBookingTelegram("🏠 ลูกค้าจองห้องพักเอง (รอยืนยัน)", {
       ลูกค้า: customer.name,

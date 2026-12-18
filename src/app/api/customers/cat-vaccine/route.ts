@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { withResolvedTenant } from "@/lib/tenant-context";
 import { featureOff } from "@/lib/features-server";
 import { requireCustomerSession, noCustomerSessionResponse } from "@/lib/customer-session";
-import { addCatVaccinePhotos, findCustomerByLine } from "@/lib/customers-store";
+import { addCatVaccinePhotos, copyCustomerDocsToBookings, findCustomerByLine } from "@/lib/customers-store";
+import { runAfterResponse } from "@/lib/after-response";
 import { sendTelegramLater, formatBookingTelegram } from "@/lib/telegram";
 
 /**
@@ -31,6 +32,8 @@ async function postHandler(req: NextRequest) {
       { status: res.error === "no_photo" ? 400 : 500 }
     );
   }
+  // นัดที่ลงไว้แล้ว (หรือลงก่อนลูกค้าส่ง) ได้สมุดเล่มนี้ด้วย — การ์ดนัดหลังบ้านไม่ขึ้น "ยังไม่มีสมุดวัคซีน"
+  runAfterResponse("copy vaccine to bookings", () => copyCustomerDocsToBookings(me.id));
   sendTelegramLater(
     formatBookingTelegram(body.update === true ? "💉 ลูกค้าส่งสมุดวัคซีนอัปเดตแล้ว" : "💉 ลูกค้าแนบสมุดวัคซีนแล้ว", {
       น้อง: res.cat.name,

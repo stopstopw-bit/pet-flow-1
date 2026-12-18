@@ -6,6 +6,7 @@ import type { IntakeRules } from "./intake-rules";
 import type { RoomType } from "./business";
 import type { GroomFormConfig } from "./groom-form";
 import type { RegisterFormConfig } from "./register-form";
+import type { CustomerField } from "./customer-fields";
 import type { GroomProgram } from "./grooming-prices";
 import type { RoomClosure } from "./room-board";
 import type { RoomSeasonConfig } from "./room-seasons";
@@ -468,6 +469,8 @@ export type SiteConfig = {
   stayForm?: GroomFormConfig;
   /** ช่องในฟอร์มสมัครสมาชิก — เปิด/ปิด บังคับ แก้ชื่อช่องได้ในหลังบ้าน */
   registerForm?: RegisterFormConfig;
+  /** ข้อมูลลูกค้าเพิ่มเติมที่ร้านตั้งช่องเอง (เช่น เลขไอดีกล้องวงจรปิด) — ดู src/lib/customer-fields.ts */
+  customerFields?: CustomerField[];
   /** รูปโปสเตอร์ของฟอร์มลูกค้า (ก่อนอาบน้ำ / ก่อนเข้าพัก / สมัครสมาชิก) — ร้านตั้งเองใน การ์ด & ฟอร์ม · ไม่ตั้ง = ไม่มีรูป */
   formPosters?: FormPostersConfig;
   /** ชื่ออังกฤษของชื่อโปร/คอร์ส/แพ็กเกจที่ร้านพิมพ์เป็นไทย (key = ข้อความไทย) — ร้านตั้งในหน้าโปร/แพ็กเกจ · ไม่ตั้ง = ลูกค้า English เห็นชื่อไทย */

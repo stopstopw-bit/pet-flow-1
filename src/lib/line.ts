@@ -1307,6 +1307,8 @@ export function buildPrestayFlex(data: {
     accountNumber: string;
     accountName: string;
   };
+  /** ลิงก์ Google Maps ของร้าน/สาขา — ปุ่ม "ดูแผนที่ / เส้นทาง" ท้ายการ์ด (ไม่มี = ไม่โชว์) */
+  mapsUrl?: string;
 }, style?: CardStyleConfig) {
   const show = (k: string) => style?.show?.[k] !== false;
   const t = (k: string, fb: string) => style?.texts?.[k]?.trim() || fb;
@@ -1710,6 +1712,15 @@ export function buildPrestayFlex(data: {
         label: t("copyButton", DEPOSIT_REMINDER_DEFAULTS.copyButton).slice(0, 40),
         clipboardText: data.balance.accountNumber,
       },
+    });
+  }
+  // แผนที่ร้าน — การ์ดเตรียมตัวมักเป็นใบเดียวที่ลูกค้าได้ก่อนวันเข้าพัก (เลือกเวลาแล้วไม่ได้การ์ดเตือนนัดอีก)
+  if (data.mapsUrl && show("map")) {
+    footer.push({
+      type: "button",
+      style: "link",
+      height: "sm",
+      action: { type: "uri", label: t("mapButton", "🗺️ ดูแผนที่ / เส้นทาง").slice(0, 40), uri: data.mapsUrl },
     });
   }
   if (footer.length) {

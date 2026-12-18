@@ -35,6 +35,8 @@ import {
   type EmergencyForm,
 } from "@/components/EmergencyContactInput";
 import { ReviewSheet, reviewDate, type ReviewSection } from "@/components/ReviewSheet";
+import { CustomerFieldsInputs, missingCustomerField } from "@/components/CustomerFieldsInputs";
+import { customerAskedFields, fieldLabel, type CustomerFieldValues } from "@/lib/customer-fields";
 import { useTr, useLocale } from "@/components/LocaleProvider";
 
 const REFERRAL_FALLBACK = [
@@ -81,6 +83,8 @@ export default function ProfilePage() {
   const [found, setFound] = useState(false);
   const [name, setName] = useState("");
   const [nickname, setNickname] = useState("");
+  // ช่องข้อมูลเพิ่มเติมที่ร้านตั้งให้ถามลูกค้า (เช่น เลขไอดีกล้องวงจรปิด)
+  const [extraValues, setExtraValues] = useState<CustomerFieldValues>({});
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [birthday, setBirthday] = useState("");
@@ -91,6 +95,7 @@ export default function ProfilePage() {
   // เบอร์ติดต่อฉุกเฉิน — กรอกไว้ตอนสมัคร แก้ได้ที่นี่ (ร้านปิดช่องนี้ = ไม่แสดง)
   const emergencyField = resolveRegisterForm(config.registerForm, locale).emergency;
   const nicknameField = resolveRegisterForm(config.registerForm, locale).ownerNickname;
+  const extraFields = customerAskedFields(config);
   const [emergency, setEmergency] = useState<EmergencyForm>(() => emptyEmergencyForm());
   const [consent, setConsent] = useState(true);
   const [taxInvoice, setTaxInvoice] = useState<TaxInvoiceForm>(() => taxInvoiceToForm(null));
@@ -118,6 +123,7 @@ export default function ProfilePage() {
         const c = d.customer;
         setName(c.name || "");
         setNickname(c.nickname || "");
+        setExtraValues(c.extraFields || {});
         setPhone(c.phone || "");
         setEmail(c.email || "");
         setBirthday(c.birthday || "");
@@ -244,6 +250,7 @@ export default function ProfilePage() {
       rows: [
         { label: tr("ชื่อผู้ปกครอง", "Owner name"), value: name },
         ...(nicknameField.enabled ? [{ label: nicknameField.label, value: nickname }] : []),
+        ...extraFields.map((f) => ({ label: fieldLabel(f, locale), value: extraValues[f.id] || "" })),
         { label: tr("เบอร์โทร", "Phone"), value: phone },
         { label: tr("อีเมล", "Email"), value: email },
         { label: tr("วันเกิด", "Birthday"), value: reviewDate(birthday, locale) },
@@ -302,6 +309,11 @@ export default function ProfilePage() {
       setSaveError(tr("เบอร์ติดต่อฉุกเฉินยังไม่ครบ ลองเช็คอีกทีนะคะ", "The emergency phone number looks incomplete. Please check it."));
       return;
     }
+    const extraMiss = missingCustomerField(extraFields, extraValues);
+    if (extraMiss) {
+      setSaveError(tr(`กรอก${fieldLabel(extraMiss)}ด้วยนะคะ`, `Please fill in: ${fieldLabel(extraMiss, "en")}`));
+      return;
+    }
     const taxProblem = taxInvoiceProblem(formToTaxInvoice(taxInvoice), locale);
     setSaveError(taxProblem);
     if (taxProblem) return;
@@ -321,6 +333,7 @@ export default function ProfilePage() {
           lineUserId: profile.lineUserId,
           name: name.trim(),
           ...(nicknameField.enabled ? { nickname: nickname.trim() } : {}),
+          ...(extraFields.length ? { extraFields: extraValues } : {}),
           phone: phone.trim(),
           email: email.trim(),
           birthday,
@@ -443,6 +456,14 @@ export default function ProfilePage() {
                 <input value={nickname} onChange={(e) => setNickname(e.target.value)} placeholder={tr("เช่น มาย", "e.g. May")} className={`${field} mt-1`} />
               </label>
             )}
+            <CustomerFieldsInputs
+              fields={extraFields}
+              values={extraValues}
+              onChange={setExtraValues}
+              fieldClass={field}
+              locale={locale}
+              optionalText={tr("(ไม่บังคับ)", "(optional)")}
+            />
             <label className="block text-xs font-bold text-brown-soft">
               {tr("เบอร์โทร", "Phone")}
               <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="08x-xxx-xxxx" className={`${field} mt-1`} />

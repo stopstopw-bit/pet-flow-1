@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { withResolvedTenant } from "@/lib/tenant-context";
 import { featureOff } from "@/lib/features-server";
 import { requireCustomerSession, noCustomerSessionResponse } from "@/lib/customer-session";
-import { findCustomerByLine, setCustomerConsent } from "@/lib/customers-store";
+import { copyCustomerDocsToBookings, findCustomerByLine, setCustomerConsent } from "@/lib/customers-store";
+import { runAfterResponse } from "@/lib/after-response";
+import { splitVaccinePhotos } from "@/lib/vaccine-photos";
+import { getSiteConfig } from "@/lib/config-store";
+import { isFeatureOn } from "@/lib/features";
 import { sendTelegramLater, formatBookingTelegram } from "@/lib/telegram";
 import { saveFleaProof } from "@/lib/flea-proof-server";
 
@@ -27,12 +31,22 @@ async function postHandler(req: NextRequest) {
   if (res.ok) {
     // รูปหลักฐานหยดยาเห็บหมัด (ไม่บังคับ) — ยังไม่มีนัด เก็บไว้ที่น้องทุกตัวของลูกค้า
     const fleaUrls = await saveFleaProof(me, body.fleaPhotos);
+    // นัดที่ลงไว้แล้ว (หรือร้านลงทีหลัง) นับว่ายอมรับแล้ว — การ์ดนัดหลังบ้านไม่ขึ้น "ยังไม่กดยอมรับข้อตกลง"
+    runAfterResponse("copy consent to bookings", () => copyCustomerDocsToBookings(me.id));
+    // สมุดวัคซีนรายตัว — ร้านเห็นในแจ้งเตือนนี้เลยว่าลูกค้าแนบมาแล้วหรือยัง
+    const vaccineLine = !isFeatureOn(await getSiteConfig(), "vaccine") ? "" : me.cats
+      .map((c) => {
+        const n = splitVaccinePhotos(c.vaccinePhotos).length;
+        return `${me.cats.length > 1 ? `${c.name}: ` : ""}${n ? `แนบรูปมาแล้ว ${n} รูป 📸` : "❌ ยังไม่แนบ"}`;
+      })
+      .join("\n");
     sendTelegramLater(
       formatBookingTelegram(`✅ ลูกค้ายอมรับ${body.kind === "massage" ? "กฎนวด" : body.kind === "groom" ? "กฎอาบน้ำ" : "ข้อตกลงของร้าน"}แล้ว (ก่อนลงนัด)`, {
         ลูกค้า: me.name,
         น้อง: me.cats.map((c) => c.name).join(", ") || "-",
         ป้องกันเห็บหมัด: fleaTick ? "✅ ลูกค้ายืนยันว่าทำมาแล้ว (หยด/ทาน/ฉีด)" : "❌ ยังไม่ได้ทำ/ไม่ระบุ",
         ...(fleaUrls.length ? { หลักฐานหยดยา: `แนบรูป ${fleaUrls.length} รูป 📸` } : {}),
+        ...(vaccineLine ? { สมุดวัคซีน: vaccineLine } : {}),
         ...(careNote ? { "การดูแลเพิ่มเติม": careNote } : {}),
       }),
       undefined,

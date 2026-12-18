@@ -8,6 +8,8 @@ import {
   normalizeSpecies, normalizeWeightKg,
 } from "@/lib/customers-store";
 import { sendTelegramLater, formatBookingTelegram } from "@/lib/telegram";
+import { customerAskedFields, mergeCustomerFieldValues, type CustomerFieldValues } from "@/lib/customer-fields";
+import { getSiteConfig } from "@/lib/config-store";
 import { parseTaxInvoiceBody, type CustomerTaxInvoice } from "@/lib/tax-invoice";
 import { emergencyOf, parseEmergencyContact, type EmergencyContact } from "@/lib/emergency-contact";
 import { withResolvedTenant } from "@/lib/tenant-context";
@@ -44,6 +46,7 @@ async function handleGet(req: NextRequest) {
       // ลูกค้าเก่าที่เคยตอบไว้ในฟอร์มทำประวัติของน้อง — ดึงมาเติมให้ แก้แล้วบันทึกจะย้ายมาเก็บที่ตัวลูกค้า
       emergencyContact: emergencyOf(c) ?? null,
       nickname: c.nickname || "",
+      extraFields: c.extraFields || {},
       marketingConsent: c.marketingConsent !== false,
       language: c.language || "th",
       cats: c.cats.map((x) => ({
@@ -99,9 +102,15 @@ async function handlePost(req: NextRequest) {
     emergencyContact?: EmergencyContact | null;
     nickname?: string;
     language?: "th" | "en";
+    extraFields?: CustomerFieldValues | null;
   } = {};
   // ชื่อเล่น — ส่งว่าง = ล้าง (เก็บเป็น null) · หน้าเก่าที่ไม่ส่งมา = คงค่าเดิม
   if (typeof body.nickname === "string") patch.nickname = body.nickname.trim().slice(0, 60);
+  // ช่องข้อมูลเพิ่มเติมของร้าน — ลูกค้าแก้ได้เฉพาะช่องที่ร้านให้ถามลูกค้า
+  if (body.extraFields && typeof body.extraFields === "object") {
+    patch.extraFields =
+      mergeCustomerFieldValues(c.extraFields, body.extraFields, customerAskedFields(await getSiteConfig())) ?? null;
+  }
   // หน้าเก่าที่ยังไม่มีช่องนี้จะไม่ส่งมา — คงค่าเดิมไว้ · ส่งมาแต่ลบเบอร์ออก = ล้าง
   if (body.emergencyContact !== undefined) patch.emergencyContact = parseEmergencyContact(body.emergencyContact) ?? null;
   // หน้าเก่าที่ยังไม่มีช่องนี้จะไม่ส่ง taxInvoice มา — คงค่าเดิมไว้

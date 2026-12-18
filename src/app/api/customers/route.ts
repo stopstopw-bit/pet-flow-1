@@ -1,8 +1,10 @@
 import { cleanPetName } from "@/lib/pet-name";
 import { findUnlinkedCatNames, relinkCatName, renameCatAfterUpdate } from "@/lib/cat-rename";
 import { NextRequest, NextResponse } from "next/server";
+import { customerFieldsOf, mergeCustomerFieldValues } from "@/lib/customer-fields";
 import { parseTaxInvoiceBody } from "@/lib/tax-invoice";
 import {
+  copyCustomerDocsToBookings,
   listCustomersWithAppointmentCounts,
   searchCustomers,
   getCustomer,
@@ -225,6 +227,12 @@ async function handlePatch(req: NextRequest) {
     if ("emergencyContact" in patch) {
       patch.emergencyContact = parseEmergencyContact(patch.emergencyContact) ?? null;
     }
+    if ("extraFields" in patch) {
+      // ข้อมูลเพิ่มเติมตามช่องที่ร้านตั้ง — รับเฉพาะช่องที่มีอยู่ ช่องที่ไม่ได้ส่งมาคงค่าเดิม
+      const cur = await getCustomer(id);
+      patch.extraFields =
+        mergeCustomerFieldValues(cur?.extraFields, patch.extraFields, customerFieldsOf(await getSiteConfig())) ?? null;
+    }
     const c = await updateCustomer(id, patch);
     if (!c) return NextResponse.json({ error: "not found" }, { status: 404 });
     return NextResponse.json({ ok: true, customer: c });
@@ -281,6 +289,7 @@ async function handlePatch(req: NextRequest) {
         { status: res.error === "need_sql" ? 500 : 400 }
       );
     }
+    await copyCustomerDocsToBookings(id);
     return NextResponse.json({ ok: true });
   }
   if (action === "remove_cat_vaccine") {

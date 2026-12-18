@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useLiff } from "@/components/LiffProvider";
 import { useConfig } from "@/components/ConfigProvider";
+import { CustomerFieldsInputs, missingCustomerField } from "@/components/CustomerFieldsInputs";
+import { customerAskedFields, fieldLabel, type CustomerFieldValues } from "@/lib/customer-fields";
 import { catCurrentAgeLabel } from "@/lib/cat-age";
 import { BirthdayPicker } from "@/components/BirthdayPicker";
 import { BTN_PRIMARY, PageHeader } from "@/components/PageHeader";
@@ -142,6 +144,9 @@ export default function RegisterPage() {
   const useCompanyContact = isCompany && sameContact;
   // ชื่อเล่นผู้ปกครอง — ช่องแยกจากชื่อ (ร้านปิด/บังคับได้ในการ์ด › ฟอร์มสมัครสมาชิก) · สมัครในนามบริษัทแบบใช้ข้อมูลบริษัทไม่ถาม
   const askNickname = rf.ownerNickname.enabled && !useCompanyContact;
+  // ช่องข้อมูลเพิ่มเติมที่ร้านตั้งให้ถามลูกค้า (เช่น เลขไอดีกล้องวงจรปิด)
+  const extraFields = customerAskedFields(config);
+  const [extraValues, setExtraValues] = useState<CustomerFieldValues>({});
   const [cats, setCats] = useState<CatInput[]>([emptyCat()]);
   /** ประวัติที่ร้านให้ถามตอนสมัคร — ตามชนิดของน้องแต่ละตัว (ร้านแมวไม่มีฟอร์มนี้ = ไม่ถาม) */
   const historyFor = (c: CatInput) => {
@@ -256,6 +261,11 @@ export default function RegisterPage() {
       setError(emergencyMiss);
       return;
     }
+    const extraMiss = missingCustomerField(extraFields, extraValues);
+    if (extraMiss) {
+      setError(tr(`กรอก${fieldLabel(extraMiss)}ด้วยนะคะ`, `Please fill in: ${fieldLabel(extraMiss, "en")}`));
+      return;
+    }
     for (let i = 0; i < cats.length; i++) {
       const problem = catProblem(cats[i], cats.length > 1 ? tr(` ตัวที่ ${i + 1}`, ` (#${i + 1})`) : "");
       if (problem) {
@@ -326,6 +336,7 @@ export default function RegisterPage() {
           : []),
         ...(rf.email.enabled && !historyStyle ? [{ label: rf.email.label, value: email }] : []),
         ...(rf.ownerBirthday.enabled && !isCompany ? [{ label: rf.ownerBirthday.label, value: thaiDate(birthday) }] : []),
+        ...extraFields.map((f) => ({ label: fieldLabel(f, locale), value: extraValues[f.id] || "" })),
         ...(!isCompany && taxInvoice.on
           ? [{ label: tr("ใบกำกับภาษี", "Tax invoice"), value: [taxInvoice.name, taxInvoice.taxId].map((x) => x.trim()).filter(Boolean).join(" · ") }]
           : []),
@@ -431,6 +442,7 @@ export default function RegisterPage() {
           taxInvoice: billing || undefined,
           emergencyContact: rf.emergency.enabled ? emergencyFromForm(emergency) : undefined,
           nickname: (askNickname && nickname.trim()) || undefined,
+          ...(extraFields.length ? { extraFields: extraValues } : {}),
           marketingConsent: consent,
           cats: cats
             .filter((c) => c.name.trim())
@@ -652,6 +664,18 @@ export default function RegisterPage() {
           )}
         </div>
 
+        {extraFields.length > 0 && (
+          <div className="space-y-3">
+            <CustomerFieldsInputs
+              fields={extraFields}
+              values={extraValues}
+              onChange={setExtraValues}
+              fieldClass={fieldClass}
+              locale={locale}
+              optionalText={tr("(ไม่บังคับ)", "(optional)")}
+            />
+          </div>
+        )}
 
         {!isCompany && (
           <div className="border-t border-petflow-line pt-3 empty:hidden">

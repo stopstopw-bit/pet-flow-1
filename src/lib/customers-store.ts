@@ -6,7 +6,7 @@ import {
   DEFAULT_TIER_RULES,
   type CustomerTier,
 } from "./customer-tier";
-import { listBookings, type StoredBooking } from "./bookings-store";
+import { copyConsentToBooking, listBookings, setBookingVaccinePhotos, type StoredBooking } from "./bookings-store";
 import { getAccount, getPointsHistory } from "./points-store";
 import { getSupabase, selectAllRows } from "./supabase/server";
 import { seedEnabled } from "./demo-seed";
@@ -15,6 +15,7 @@ import { getSiteConfig } from "./config-store";
 import { requireTenantId } from "./tenant-context";
 import { ensureMigration } from "./migrations";
 import { parseEmergencyContact, type EmergencyContact } from "./emergency-contact";
+import { parseCustomerFieldValues, type CustomerFieldValues } from "./customer-fields";
 import { formKindOf, normalizeSpecies, speciesOf, type PetSpecies } from "./pet-kind";
 import { taxInvoiceFromRow, type CustomerTaxInvoice } from "./tax-invoice";
 import { MAX_VACCINE_PHOTOS, MAX_VACCINE_STORED, joinVaccinePhotos, splitVaccinePhotos } from "./vaccine-photos";
@@ -117,6 +118,8 @@ export type CustomerRecord = {
   emergencyContact?: EmergencyContact;
   /** ชื่อเล่นผู้ปกครอง (ไม่บังคับ) — แยกจากชื่อ (name) */
   nickname?: string;
+  /** ข้อมูลเพิ่มเติมตามช่องที่ร้านตั้งเอง (เช่น เลขไอดีกล้องวงจรปิด) — key = id ช่อง ดู customer-fields.ts */
+  extraFields?: CustomerFieldValues;
   /** รหัสชวนเพื่อนของลูกค้าคนนี้ (แชร์ให้เพื่อนสมัคร) */
   referralCode?: string;
   /** ถูกชวนมาโดยลูกค้ารหัสนี้ (กันออกคูปองซ้ำ) */
@@ -232,6 +235,7 @@ type CustomerRow = {
   consent_care_note?: string | null;
   emergency_contact?: unknown;
   nickname?: string | null;
+  extra_fields?: unknown;
   referral_code?: string | null;
   referred_by?: string | null;
   is_member: boolean;
@@ -336,6 +340,7 @@ function mapCustomer(row: CustomerRow): CustomerRecord {
     consentCareNote: row.consent_care_note ?? undefined,
     emergencyContact: parseEmergencyContact(row.emergency_contact),
     nickname: row.nickname ?? undefined,
+    extraFields: parseCustomerFieldValues(row.extra_fields),
     referralCode: row.referral_code ?? undefined,
     referredBy: row.referred_by ?? undefined,
     isMember: row.is_member,
@@ -1283,7 +1288,11 @@ export async function updateCustomer(
       | "lastFollowUpAt"
       | "nickname"
     >
-  > & { taxInvoice?: CustomerTaxInvoice | null; emergencyContact?: EmergencyContact | null }
+  > & {
+    taxInvoice?: CustomerTaxInvoice | null;
+    emergencyContact?: EmergencyContact | null;
+    extraFields?: CustomerFieldValues | null;
+  }
 ) {
   const c = await getCustomer(id);
   if (!c) return null;
@@ -1291,6 +1300,7 @@ export async function updateCustomer(
   Object.assign(c, patch);
   if (patch.taxInvoice === null) c.taxInvoice = undefined;
   if (patch.emergencyContact === null) c.emergencyContact = undefined;
+  if (patch.extraFields === null) c.extraFields = undefined;
   if (patch.isMember && !c.memberSince) {
     c.memberSince = new Date().toISOString().slice(0, 10);
   }
@@ -1359,6 +1369,17 @@ export async function updateCustomer(
           .eq("tenant_id", requireTenantId());
       const { error } = await write();
       if (error && (await ensureMigration("customers.nickname"))) await write();
+    }
+    if (patch.extraFields !== undefined) {
+      // คอลัมน์ใหม่ — แยกเขียน ยังไม่ได้รัน migration ก็รันให้เองแล้วเขียนอีกรอบ
+      const write = () =>
+        sb
+          .from("customers")
+          .update({ extra_fields: c.extraFields ?? null })
+          .eq("id", id)
+          .eq("tenant_id", requireTenantId());
+      const { error } = await write();
+      if (error && (await ensureMigration("customers.extra_fields"))) await write();
     }
     if (patch.language !== undefined) {
       await healWrite("customers", ["language"], () => sb.from("customers").update({ language: c.language || null }).eq("id", id));
@@ -1943,6 +1964,11 @@ export async function mergeCustomers(sourceId: string, targetId: string) {
       // เบอร์ฉุกเฉิน — คอลัมน์ใหม่ เขียนแยกเผื่อยังไม่ได้ migrate
       await healWrite("customers", ["emergency_contact"], () => sb.from("customers").update({ emergency_contact: source.emergencyContact }).eq("id", targetId).eq("tenant_id", tenantId));
     }
+    if (source.extraFields) {
+      // ข้อมูลเพิ่มเติมของร้าน — ช่องที่ปลายทางยังว่างเติมจากต้นทาง
+      const merged = { ...source.extraFields, ...(target.extraFields || {}) };
+      await healWrite("customers", ["extra_fields"], () => sb.from("customers").update({ extra_fields: merged }).eq("id", targetId).eq("tenant_id", tenantId));
+    }
     if (!target.nickname && source.nickname) {
       // ชื่อเล่น — คอลัมน์ใหม่ เขียนแยกเผื่อยังไม่ได้ migrate
       await sb
@@ -1973,6 +1999,7 @@ export async function mergeCustomers(sourceId: string, targetId: string) {
       t.taxInvoice = t.taxInvoice || s.taxInvoice;
       t.emergencyContact = t.emergencyContact || s.emergencyContact;
       t.nickname = t.nickname || s.nickname;
+      t.extraFields = { ...(s.extraFields || {}), ...(t.extraFields || {}) };
       t.referralSource = t.referralSource || s.referralSource;
       t.lineDisplayName = t.lineDisplayName || s.lineDisplayName;
       if (!t.lineUserId && s.lineUserId) t.lineUserId = s.lineUserId;
@@ -3122,6 +3149,49 @@ export async function copyBookingDocsToCustomer(
     if (res.ok) {
       c.consentAcceptedAt = b.consentAcceptedAt;
       changed = true;
+    }
+  }
+  return changed;
+}
+
+/** สมุดวัคซีน/ข้อตกลงที่ลูกค้าส่งไว้ที่ตัวน้อง/ตัวลูกค้าภายในกี่วัน ถึงนับให้นัดที่ยังไม่มี */
+const RECENT_DOCS_DAYS = 30;
+
+/** เวลาที่แนบรูปจากชื่อไฟล์ (…/cat-vaccine/<catId>-<ms>-<i> หรือ …/consent-vaccine/<bookingId>-<ms>-<i>) */
+function photoUploadedAt(url: string): number | undefined {
+  const m = url.match(/-(\d{13})-\d+(?:\.\w+)?$/);
+  return m ? Number(m[1]) : undefined;
+}
+
+/**
+ * ลูกค้าส่งสมุดวัคซีน / กดยอมรับข้อตกลง จากลิงก์หน้าลูกค้า (เก็บที่ตัวน้อง/ตัวลูกค้า) ก่อนหรือหลังร้านลงนัด
+ * → ใส่ให้นัดที่ยังมาไม่ถึงและยังไม่มีเรื่องนั้นด้วย การ์ดนัดในหลังบ้านจะได้ไม่ขึ้น "ยังไม่มีสมุดวัคซีน" /
+ * "ยังไม่กดยอมรับข้อตกลง" และระบบไม่ส่งการ์ดขอซ้ำ — นับเฉพาะที่ส่งมาภายใน RECENT_DOCS_DAYS วัน
+ * (สมุดเล่มเก่านานแล้วยังขอใหม่ทุกรอบเหมือนเดิม)
+ */
+export async function copyCustomerDocsToBookings(customerId: string) {
+  const c = await getCustomer(customerId);
+  if (!c) return 0;
+  const since = Date.now() - RECENT_DOCS_DAYS * 86_400_000;
+  const consentFresh = c.consentAcceptedAt && Date.parse(c.consentAcceptedAt) >= since;
+  const upcoming = (await listBookings()).filter(
+    (b) => (b.status === "pending" || b.status === "confirmed") && isUpcomingBooking(b) && bookingMatchesCustomer(b, c)
+  );
+  let changed = 0;
+  for (const b of upcoming) {
+    if (!b.vaccinePhotoUrl) {
+      const cat = c.cats.find((x) => catKey(x.name) === catKey(String(b.catName || "")));
+      const recent = splitVaccinePhotos(cat?.vaccinePhotos).filter((u) => (photoUploadedAt(u) ?? 0) >= since);
+      if (recent.length && (await setBookingVaccinePhotos(b.id, recent.slice(-MAX_VACCINE_PHOTOS))).ok) changed++;
+    }
+    if (!b.consentAcceptedAt && consentFresh) {
+      const res = await copyConsentToBooking(b.id, {
+        at: c.consentAcceptedAt!,
+        signature: c.consentSignature,
+        careNote: c.consentCareNote,
+        fleaTick: c.consentFleaTick,
+      });
+      if (res.ok) changed++;
     }
   }
   return changed;

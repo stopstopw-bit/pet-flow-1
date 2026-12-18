@@ -754,6 +754,11 @@ where staff_note like '%🎁%';`,
     name: "customers.nickname",
     sql: "alter table customers add column if not exists nickname text;",
   },
+  {
+    // ข้อมูลลูกค้าเพิ่มเติมตามช่องที่ร้านตั้งเอง {[id ช่อง]: ข้อความ} เช่น เลขไอดีกล้องวงจรปิด · เพิ่มคอลัมน์อย่างเดียว
+    name: "customers.extra_fields",
+    sql: "alter table customers add column if not exists extra_fields jsonb;",
+  },
   // ── หลายสาขาในร้านเดียว · ว่าง = สาขาแรก (ข้อมูลเก่าไม่ต้องย้าย) ──
   { name: "bookings.branch_id", sql: "alter table bookings add column if not exists branch_id text;" },
   { name: "invoices.branch_id", sql: "alter table invoices add column if not exists branch_id text;" },

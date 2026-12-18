@@ -33,7 +33,7 @@ import { groomProgram, isMassageProgram, lookupGroomPrograms, massageMix } from 
 import { SESSION_COOKIE, verifySession } from "@/lib/auth";
 import { withResolvedTenant, withTenant } from "@/lib/tenant-context";
 import { requireCustomerSession, noCustomerSessionResponse } from "@/lib/customer-session";
-import { findCustomerByLine, lineDeletedAt, listCustomers, resolveCustomerForBooking } from "@/lib/customers-store";
+import { copyCustomerDocsToBookings, findCustomerByLine, lineDeletedAt, listCustomers, resolveCustomerForBooking } from "@/lib/customers-store";
 import { sendTelegramLater, formatBookingTelegram } from "@/lib/telegram";
 import {
   pushLineMessage,
@@ -400,6 +400,11 @@ async function handlePost(req: NextRequest) {
   const base = process.env.NEXT_PUBLIC_APP_URL || "";
   const icsUrl = `${base}/api/calendar/${booking.id}`;
 
+  // ลูกค้าส่งสมุดวัคซีน / กดยอมรับข้อตกลงไว้ก่อนร้านลงนัด → ใส่ให้นัดนี้เลย ไม่ขึ้นว่ายังไม่ส่ง
+  await copyCustomerDocsToBookings(customer.id).catch(() => 0);
+  const withDocs = (await getBooking(booking.id)) || booking;
+  const vaccineCount = splitVaccinePhotos(withDocs.vaccinePhotoUrl).length;
+
   sendTelegramLater(
     formatBookingTelegram("📌 จองใหม่", {
       ลูกค้า: customer.name,
@@ -411,6 +416,8 @@ async function handlePost(req: NextRequest) {
           : { รับส่ง: transportLabel(booking.transport) }
         : {}),
       วันที่: `${body.date || body.checkin}${body.time ? ` ${body.time}` : ""}`,
+      ...(vaccineCount ? { สมุดวัคซีน: `ลูกค้าแนบมาแล้ว ${vaccineCount} รูป 📸` } : {}),
+      ...(withDocs.consentAcceptedAt ? { ข้อตกลง: "✅ ลูกค้ากดยอมรับไว้แล้ว" } : {}),
       ปฏิทิน: cal.googleUrl || icsUrl,
     }),
       { booking: booking }
