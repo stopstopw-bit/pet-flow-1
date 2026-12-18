@@ -92,17 +92,17 @@ async function handlePublicGet(req: NextRequest, admin: boolean) {
   if (autoFor && admin) {
     const subtotal = Number(req.nextUrl.searchParams.get("subtotal")) || 0;
     const opts = { excludeBookingIds: exclude, branchId: await billBranch(req, exclude) };
-    const newCustomer = await isNewCustomerForBill(autoFor, exclude);
+    // หน้าออกบิลรอคำตอบนี้ — หาทั้ง 3 อย่างพร้อมกัน (เดิมรอทีละอย่าง)
+    const [newCustomer, promo, newOnly] = await Promise.all([
+      isNewCustomerForBill(autoFor, exclude),
+      getBestPromoForCustomer(autoFor, subtotal, new Date(), opts),
+      getBestPromoForCustomer(autoFor, subtotal, new Date(), { ...opts, onlyNewCustomer: true }),
+    ]);
     return NextResponse.json({
-      promo: await getBestPromoForCustomer(autoFor, subtotal, new Date(), opts),
+      promo,
       newCustomer,
       // ลูกค้าใหม่ → หน้าออกบิลเลือกโปรลูกค้าใหม่ให้เอง
-      newCustomerPromo: newCustomer
-        ? await getBestPromoForCustomer(autoFor, subtotal, new Date(), {
-            ...opts,
-            onlyNewCustomer: true,
-          })
-        : null,
+      newCustomerPromo: newCustomer ? newOnly : null,
     });
   }
 
