@@ -883,3 +883,55 @@ export async function ensureColumns(table: string, cols: string[]): Promise<bool
   }
   return ok;
 }
+
+/* ------------------------------------------------------------------ */
+/* รันอัตโนมัติตอนเปิดหลังบ้าน — ข้ามถ้าชุด migration ไม่เปลี่ยน            */
+/* ------------------------------------------------------------------ */
+
+/**
+ * ทุกคำสั่ง ALTER/CREATE ทำให้ PostgREST โหลดโครงสร้างฐานข้อมูลใหม่ทั้งก้อน
+ * (รันครบ ~70 คำสั่ง = รีโหลด ~60 ครั้ง ค้างราว 5 วินาที ทุกร้านที่ใช้ฐานเดียวกันช้าตาม)
+ * เดิมรันทุกครั้งที่เจ้าของร้านเปิดหลังบ้านในแท็บใหม่ — ตอนนี้จดลายนิ้วมือของชุด migration
+ * ไว้ใน site_config แล้วรันใหม่เฉพาะตอนที่โค้ดมี migration เปลี่ยนจริง
+ */
+const MIGRATION_MARK_ID = "platform:migrations";
+
+export function migrationsSignature(): string {
+  // FNV-1a 32 บิต — แค่ตรวจว่ารายการเปลี่ยนไหม ไม่ต้องกันการปลอม
+  let h = 0x811c9dc5;
+  const text = MIGRATIONS.map((m) => `${m.name}\n${m.sql}`).join("\n--\n");
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return `${MIGRATIONS.length}-${h.toString(16)}`;
+}
+
+let lastRunSig: string | null = null;
+
+export async function runMigrationsIfChanged(): Promise<MigrateResult & { skipped?: boolean }> {
+  const sig = migrationsSignature();
+  const empty = { ok: true, bootstrapNeeded: false, applied: [], errors: [], skipped: true };
+  if (lastRunSig === sig) return empty;
+  const sb = getDirectoryDb();
+  if (sb) {
+    const { data } = await sb.from("site_config").select("data").eq("id", MIGRATION_MARK_ID).maybeSingle();
+    const saved = (data as { data?: { sig?: string } } | null)?.data?.sig;
+    if (saved === sig) {
+      lastRunSig = sig;
+      return empty;
+    }
+  }
+  const res = await runMigrations();
+  if (sb && res.ok) {
+    lastRunSig = sig;
+    await sb
+      .from("site_config")
+      .upsert({ id: MIGRATION_MARK_ID, data: { sig, at: new Date().toISOString() }, updated_at: new Date().toISOString() })
+      .then(
+        () => {},
+        () => {}
+      );
+  }
+  return res;
+}
