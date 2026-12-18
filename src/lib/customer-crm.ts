@@ -33,7 +33,10 @@ function maxDate(dates: (string | undefined | null)[]) {
 export async function getCustomerLastVisitDate(customerId: string): Promise<string | null> {
   const summary = await customerSummary(customerId);
   if (!summary) return null;
+  return lastVisitFromSummary(summary);
+}
 
+function lastVisitFromSummary(summary: NonNullable<Awaited<ReturnType<typeof customerSummary>>>): string | null {
   const serviceDates = summary.history.services.map((s) => s.date);
   const today = new Date().toISOString().slice(0, 10);
   const bookingDates = summary.history.bookings
@@ -200,10 +203,10 @@ export async function sendInactiveFollowUps(options?: {
 
 /** สรุปกิจกรรมลูกค้า — ใช้ใน admin / telegram */
 export async function customerActivityInfo(customerId: string) {
-  const summary = await customerSummary(customerId);
+  // อ่านพร้อมกัน — เดิมรอทีละอย่าง
+  const [summary, config] = await Promise.all([customerSummary(customerId), getSiteConfig()]);
   if (!summary) return null;
-  const lastVisitDate = await getCustomerLastVisitDate(customerId);
-  const config = await getSiteConfig();
+  const lastVisitDate = lastVisitFromSummary(summary);
   const daysSinceVisit = lastVisitDate ? daysBetween(lastVisitDate) : null;
   const inactive =
     summary.visits > 0 &&

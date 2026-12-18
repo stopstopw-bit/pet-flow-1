@@ -201,9 +201,7 @@ export function softenFollowUpMessage(text: string | undefined): string | undefi
 export async function getSiteConfig(): Promise<SiteConfig> {
   // อ่าน DB ครั้งเดียวต่อ request (เดิม route เดียวอ่านซ้ำ 5-8 รอบ) — ส่งสำเนาให้ผู้เรียกแต่ละคน
   // กันใครแก้ object ที่ได้ไปแล้วไปเปลี่ยนค่าของคนอื่นใน request เดียวกัน
-  const cfg = await memoInRequest(siteConfigMemoKey, async () =>
-    applyBrandCardDefaults(await getRawSiteConfig())
-  );
+  const cfg = await memoInRequest(siteConfigMemoKey, () => cachedSiteConfig());
   const out = structuredClone(cfg);
   // หลายสาขา = ฟังก์ชันจ่ายเพิ่ม · เติมจำนวนสาขาที่แพ็กเกจใช้ได้ ให้ shopBranches() ทั้งฝั่งหน้าเว็บและ server ตัดตามนี้
   return withBranchLimit(out);
@@ -220,6 +218,31 @@ async function withBranchLimit(config: SiteConfig): Promise<SiteConfig> {
 
 function siteConfigMemoKey() {
   return `site_config:${requireTenantId()}`;
+}
+
+/**
+ * จำตั้งค่าร้านข้าม request ไว้สั้น ๆ ในเครื่องเดียวกัน — เดิมทุกคำขออ่าน site_config ใหม่ (~50-60ms ต่อครั้ง)
+ * บันทึกตั้งค่าแล้วล้างทันทีในเครื่องนี้ · เครื่องอื่น (ถ้ามี) เห็นค่าใหม่ภายใน CONFIG_TTL_MS
+ * อ่านเพื่อแก้แล้วบันทึกกลับ (getRawSiteConfig) ไม่ผ่าน cache นี้ — ไม่มีทางเขียนทับด้วยค่าเก่า
+ */
+const CONFIG_TTL_MS = 30_000;
+const configCache = new Map<string, { at: number; cfg: Promise<SiteConfig> }>();
+
+function cachedSiteConfig(): Promise<SiteConfig> {
+  const tenant = requireTenantId();
+  const hit = configCache.get(tenant);
+  if (hit && Date.now() - hit.at < CONFIG_TTL_MS) return hit.cfg.then((c) => structuredClone(c));
+  const cfg = getRawSiteConfig().then(applyBrandCardDefaults);
+  configCache.set(tenant, { at: Date.now(), cfg });
+  cfg.catch(() => {
+    if (configCache.get(tenant)?.cfg === cfg) configCache.delete(tenant);
+  });
+  return cfg.then((c) => structuredClone(c));
+}
+
+function forgetSiteConfig() {
+  configCache.delete(requireTenantId());
+  forgetInRequest(siteConfigMemoKey);
 }
 
 /** config ตามที่บันทึกจริง (ยังไม่เติมสีการ์ดจากสีร้าน) — ใช้ตอนแก้แล้วบันทึกกลับ */
@@ -276,7 +299,7 @@ async function getRawSiteConfig(): Promise<SiteConfig> {
 }
 
 export async function replaceSiteConfig(config: SiteConfig) {
-  forgetInRequest(siteConfigMemoKey);
+  forgetSiteConfig();
   const next: SiteConfig = {
     ...(await offloadDataUrls(stripBrandCardDefaults(config), `config/${requireTenantId()}`)),
     updatedAt: new Date().toISOString(),
@@ -294,12 +317,12 @@ export async function replaceSiteConfig(config: SiteConfig) {
   } else {
     memConfig = next;
   }
-  forgetInRequest(siteConfigMemoKey);
+  forgetSiteConfig();
   return withBranchLimit(applyBrandCardDefaults(next));
 }
 
 export async function updateSiteConfig(patch: Partial<SiteConfig>) {
-  forgetInRequest(siteConfigMemoKey);
+  forgetSiteConfig();
   const current = await getRawSiteConfig();
   const next = stripBrandCardDefaults(
     mergeConfig(current, await offloadDataUrls(patch, `config/${requireTenantId()}`))
@@ -320,7 +343,7 @@ export async function updateSiteConfig(patch: Partial<SiteConfig>) {
     memConfig = next;
   }
 
-  forgetInRequest(siteConfigMemoKey);
+  forgetSiteConfig();
   return withBranchLimit(applyBrandCardDefaults(next));
 }
 

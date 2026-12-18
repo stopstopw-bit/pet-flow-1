@@ -91,8 +91,12 @@ async function handleGet(req: NextRequest) {
 
   if (id) {
     // สมุดวัคซีน/ข้อตกลงที่ลูกค้าส่งผ่านนัด (ข้อมูลก่อนมีการยกอัตโนมัติ) → ยกขึ้นตัวน้อง/ลูกค้าก่อนโชว์
-    await syncCustomerDocsFromBookings(id).catch(() => false);
-    const activity = await customerActivityInfo(id);
+    // อ่านการ์ดลูกค้าไปพร้อมกัน · ส่วนใหญ่ไม่มีอะไรต้องยก — ยกแล้วจริงค่อยอ่านใหม่อีกรอบ
+    const [synced, first] = await Promise.all([
+      syncCustomerDocsFromBookings(id).catch(() => false),
+      customerActivityInfo(id),
+    ]);
+    const activity = synced ? await customerActivityInfo(id) : first;
     if (!activity) return NextResponse.json({ error: "not found" }, { status: 404 });
     const serviceLog = await customerServiceLog(
       id,
