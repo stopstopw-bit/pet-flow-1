@@ -12,6 +12,7 @@ import { SpeciesPicker } from "@/components/SpeciesPicker";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { StaffNoteTagPicker } from "@/components/StaffNoteTagPicker";
 import { BirthdayPicker } from "@/components/BirthdayPicker";
+import { catCurrentAgeLabel } from "@/lib/cat-age";
 import { BTN_PRIMARY, PageHeader } from "@/components/PageHeader";
 import { EmptyState, SectionLabel } from "@/components/ui";
 import { Icon } from "@/components/Icon";
@@ -276,7 +277,9 @@ export default function ProfilePage() {
           {
             label: tr("อายุ", "Age"),
             value: [
-              c.ageValue ? `${c.ageValue} ${c.ageUnit === "month" ? tr("เดือน", "months") : tr("ปี", "years")}` : "",
+              c.birthday
+                ? catCurrentAgeLabel({ birthday: c.birthday })
+                : c.ageValue ? `${c.ageValue} ${c.ageUnit === "month" ? tr("เดือน", "months") : tr("ปี", "years")}` : "",
               c.birthday ? `${tr("เกิด", "born")} ${reviewDate(c.birthday, locale)}` : "",
             ]
               .filter(Boolean)
@@ -618,7 +621,27 @@ export default function ProfilePage() {
                     </button>
                   ))}
                 </div>
-                <div className="flex gap-2">
+                {/* วันเกิดก่อน — กรอกแล้วระบบคิดอายุให้เอง · ไม่ทราบวันเกิดค่อยใส่อายุคร่าวๆ */}
+                <div className="text-[11px] font-bold text-brown-soft">
+                  {tr("วันเกิดน้อง", "Pet's birthday")} <span className="font-normal text-brown-faint">{tr("(ถ้าทราบ)", "(if known)")}</span>
+                  <div className="mt-0.5">
+                    <BirthdayPicker
+                      value={cat.birthday}
+                      onChange={(iso) => updateCat(idx, { birthday: iso, ...(iso ? { ageValue: "" } : {}) })}
+                      yearsBack={25}
+                      allowUnknown
+                    />
+                  </div>
+                  {cat.birthday && (
+                    <p className="mt-1 text-xs font-bold text-ok">
+                      {tr("อายุ", "Age")} {catCurrentAgeLabel({ birthday: cat.birthday })} {tr("(คิดจากวันเกิดให้แล้ว)", "(from birthday)")}
+                    </p>
+                  )}
+                </div>
+                {!cat.birthday && (
+                <div className="text-[11px] font-bold text-brown-soft">
+                  {tr("หรือใส่อายุคร่าวๆ (ถ้าไม่ทราบวันเกิด)", "Or enter an approximate age (if birthday unknown)")}
+                <div className="mt-0.5 flex gap-2">
                   <NumInput
                     type="number"
                     min="0"
@@ -637,6 +660,8 @@ export default function ProfilePage() {
                     <option value="month">{tr("เดือน", "months")}</option>
                   </select>
                 </div>
+                </div>
+                )}
                 <label className="block text-[11px] font-bold text-brown-soft">
                   {tr("น้ำหนัก", "Weight")} <span className="font-normal text-brown-faint">{tr("(กก. · ไม่บังคับ)", "(kg · optional)")}</span>
                   <NumInput
@@ -650,17 +675,6 @@ export default function ProfilePage() {
                     className={`${sub} mt-0.5`}
                   />
                 </label>
-                <div className="text-[11px] font-bold text-brown-soft">
-                  {tr("วันเกิดน้อง", "Pet's birthday")} <span className="font-normal text-brown-faint">{tr("(ถ้าทราบ)", "(if known)")}</span>
-                  <div className="mt-0.5">
-                    <BirthdayPicker
-                      value={cat.birthday}
-                      onChange={(iso) => updateCat(idx, { birthday: iso })}
-                      yearsBack={25}
-                      allowUnknown
-                    />
-                  </div>
-                </div>
                 <StaffNoteTagPicker
                   label={tr("โรคประจำตัว / เรื่องที่ช่างต้องรู้", "Health conditions / notes for the groomer")}
                   medicalValue={cat.medical}

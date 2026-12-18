@@ -374,7 +374,7 @@ export default function RegisterPage() {
                   label: rf.age.label,
                   value: c.ageUnknown
                     ? tr("ไม่ทราบ", "Not sure")
-                    : [c.ageValue ? `${c.ageValue} ${c.ageUnit === "month" ? tr("เดือน", "months") : tr("ปี", "years")}` : "", c.birthday ? `${tr("เกิด", "Born")} ${thaiDate(c.birthday, locale)}` : ""]
+                    : [c.birthday ? catCurrentAgeLabel({ birthday: c.birthday }) : c.ageValue ? `${c.ageValue} ${c.ageUnit === "month" ? tr("เดือน", "months") : tr("ปี", "years")}` : "", c.birthday ? `${tr("เกิด", "Born")} ${thaiDate(c.birthday, locale)}` : ""]
                         .filter(Boolean)
                         .join(" · "),
                 },

@@ -40,6 +40,7 @@ import { RoomPlanSection } from "@/components/RoomPlanSection";
 import { OTHER_BREED } from "@/lib/cat-breeds";
 import { asksSpecies, breedOptionsForSpecies, formKindOf, speciesOf, speciesWords, type PetSpecies } from "@/lib/pet-kind";
 import { BirthdayPicker } from "@/components/BirthdayPicker";
+import { catCurrentAgeLabel } from "@/lib/cat-age";
 import { StaffNoteTagPicker } from "@/components/StaffNoteTagPicker";
 import { Icon } from "@/components/Icon";
 import { useConfig, usePetWords } from "@/components/ConfigProvider";
@@ -3699,9 +3700,31 @@ export default function CustomersPage() {
                     }}
                   />
                 </label>
+                {/* วันเกิดก่อน — กรอกแล้วระบบคิดอายุให้เอง · ไม่ทราบวันเกิดค่อยใส่อายุคร่าวๆ */}
+                <div className="text-[11px] font-bold text-brown-soft">
+                  วันเกิดน้อง <span className="font-normal text-brown-faint">(ถ้าทราบ)</span>
+                  <div className="mt-1">
+                    <BirthdayPicker
+                      value={cat.birthday || ""}
+                      onChange={(iso, info) => {
+                        if (iso && iso !== cat.birthday) saveCat(cat.id, { birthday: iso });
+                        // ติ๊ก "ไม่ทราบวันเกิด" → ล้างวันเกิดเดิมออก
+                        else if (!iso && info?.unknown && cat.birthday) saveCat(cat.id, { birthday: "" });
+                      }}
+                      yearsBack={25}
+                      allowUnknown
+                    />
+                  </div>
+                  {cat.birthday && (
+                    <p className="mt-1 text-xs font-bold text-ok">
+                      อายุ {catCurrentAgeLabel(cat)} (คิดจากวันเกิดให้แล้ว)
+                    </p>
+                  )}
+                </div>
+                {!cat.birthday && (
                 <div className="flex gap-2">
                   <label className="block min-w-0 flex-1 text-[11px] font-bold text-brown-soft">
-                    <span className="mb-1 block">อายุ</span>
+                    <span className="mb-1 block">หรือใส่อายุคร่าวๆ (ถ้าไม่ทราบวันเกิด)</span>
                     <input
                       type="number"
                       min="0"
@@ -3734,27 +3757,16 @@ export default function CustomersPage() {
                     </select>
                   </label>
                 </div>
+                )}
+                {!cat.birthday && cat.ageValue != null && catCurrentAgeLabel(cat) !== "—" && (
+                  <p className="-mt-2 text-xs font-bold text-ok">ตอนนี้อายุประมาณ {catCurrentAgeLabel(cat)}</p>
+                )}
                 <PetWeightField
                   weightKg={cat.weightKg ?? null}
                   onSave={(v) => {
                     if (v !== (cat.weightKg ?? null)) saveCat(cat.id, { weightKg: v });
                   }}
                 />
-                <div className="text-[11px] font-bold text-brown-soft">
-                  วันเกิดน้อง <span className="font-normal text-brown-faint">(ถ้าทราบ)</span>
-                  <div className="mt-1">
-                    <BirthdayPicker
-                      value={cat.birthday || ""}
-                      onChange={(iso, info) => {
-                        if (iso && iso !== cat.birthday) saveCat(cat.id, { birthday: iso });
-                        // ติ๊ก "ไม่ทราบวันเกิด" → ล้างวันเกิดเดิมออก
-                        else if (!iso && info?.unknown && cat.birthday) saveCat(cat.id, { birthday: "" });
-                      }}
-                      yearsBack={25}
-                      allowUnknown
-                    />
-                  </div>
-                </div>
                 <StaffNoteTagPicker
                   label="โรคประจำตัว / เรื่องที่ช่างต้องรู้"
                   medicalValue={cat.medical || ""}

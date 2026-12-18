@@ -5,6 +5,7 @@ import { Icon } from "@/components/Icon";
 import { useConfig } from "@/components/ConfigProvider";
 import { SpeciesPicker } from "@/components/SpeciesPicker";
 import { BirthdayPicker } from "@/components/BirthdayPicker";
+import { catCurrentAgeLabel } from "@/lib/cat-age";
 import { StaffNoteTagPicker } from "@/components/StaffNoteTagPicker";
 import { OTHER_BREED } from "@/lib/cat-breeds";
 import { asksSpecies, breedOptionsForSpecies, petWords, speciesWords, type PetSpecies } from "@/lib/pet-kind";
@@ -453,9 +454,27 @@ export function AddCustomerModal({
                       className={fieldCls}
                     />
                   </label>
+                  {/* วันเกิดก่อน — กรอกแล้วระบบคิดอายุให้เอง · ไม่ทราบวันเกิดค่อยใส่อายุคร่าวๆ */}
+                  <div className={labelCls}>
+                    วันเกิดน้อง (ถ้าทราบ)
+                    <div className="mt-1">
+                      <BirthdayPicker
+                        value={pet.birthday}
+                        onChange={(iso) => updatePet(idx, { birthday: iso, ...(iso ? { ageValue: "" } : {}) })}
+                        yearsBack={25}
+                        allowUnknown
+                      />
+                    </div>
+                    {pet.birthday && (
+                      <p className="mt-1 text-xs font-bold text-ok">
+                        อายุ {catCurrentAgeLabel({ birthday: pet.birthday })} (คิดจากวันเกิดให้แล้ว)
+                      </p>
+                    )}
+                  </div>
+                  {!pet.birthday && (
                   <div className="flex gap-2">
                     <label className={`${labelCls} min-w-0 flex-1`}>
-                      อายุ
+                      หรือใส่อายุคร่าวๆ (ถ้าไม่ทราบวันเกิด)
                       <NumInput
                         type="number"
                         min="0"
@@ -480,6 +499,7 @@ export function AddCustomerModal({
                       </select>
                     </label>
                   </div>
+                  )}
                   <div className={labelCls}>
                     น้ำหนัก (กก.)
                     <div className="flex items-center gap-2">
@@ -506,17 +526,6 @@ export function AddCustomerModal({
                         />
                         ไม่ทราบ
                       </label>
-                    </div>
-                  </div>
-                  <div className={labelCls}>
-                    วันเกิดน้อง (ถ้าทราบ)
-                    <div className="mt-1">
-                      <BirthdayPicker
-                        value={pet.birthday}
-                        onChange={(iso) => updatePet(idx, { birthday: iso })}
-                        yearsBack={25}
-                        allowUnknown
-                      />
                     </div>
                   </div>
                   <StaffNoteTagPicker
