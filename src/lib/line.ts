@@ -3086,6 +3086,8 @@ export function buildReviewRequestFlex(data: {
   body: string;
   reviewUrl: string;
   reviewLabel?: string;
+  /** ไม่ใส่ปุ่มรีวิว (ข้อความขอบคุณลูกค้าเก่าที่รีวิวไปแล้ว) */
+  hideButton?: boolean;
 }, style?: CardStyleConfig) {
   const st = style || {};
   const show = (k: string) => st.show?.[k] !== false;
@@ -3146,7 +3148,7 @@ export function buildReviewRequestFlex(data: {
           wrap: true,
         })),
       },
-      footer: {
+      footer: data.hideButton ? undefined : {
         type: "box",
         layout: "vertical",
         paddingAll: "12px",

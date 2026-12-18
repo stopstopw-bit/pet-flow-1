@@ -48,6 +48,7 @@ import {
   politeCat,
 } from "@/lib/line";
 import { renderTemplate } from "@/lib/messages";
+import { hasEarlierPaidVisit, returningReviewText, returningShowsButton } from "@/lib/review-returning";
 import { consumePackage, refundPackageUse, getPackage } from "@/lib/packages-store";
 import { roomPlanOutstanding } from "@/lib/room-plans-store";
 import { getBooking } from "@/lib/bookings-store";
@@ -537,12 +538,23 @@ async function handlePatch(req: NextRequest) {
         it.kind === "grooming" || /อาบน้ำ|กรูม|premium|malaseb/i.test(it.label)
     );
     const hasRoom = (inv.items || []).some((it) => /คืน|ห้อง/.test(it.label));
-    const msg = reviewMessageFor(hasGroom, hasRoom, biz.name, cfg.cards?.review);
+    const returning = returningReviewText(cfg.cards?.review);
+    const isReturning =
+      !!returning &&
+      hasEarlierPaidVisit(await listInvoices(inv.customerId), inv.customerId, {
+        invoiceId: inv.id,
+        bookingIds: inv.bookingId ? [inv.bookingId] : [],
+        before: inv.createdAt,
+      });
+    const msg = isReturning && returning
+      ? { ...returning, body: renderTemplate(returning.body, { shop: biz.name, cat: politeCat(inv.catName) }) }
+      : reviewMessageFor(hasGroom, hasRoom, biz.name, cfg.cards?.review);
     const reviewFlex = buildReviewRequestFlex({
       title: msg.title,
       body: msg.body,
       reviewUrl,
       reviewLabel: biz.reviewButtonText,
+      hideButton: isReturning && !returningShowsButton(cfg.cards?.review),
     }, cfg.cards?.review);
     if (preview) return NextResponse.json({ ok: true, preview: [reviewFlex] });
     await pushLineMessage(inv.lineUserId, [reviewFlex]);
