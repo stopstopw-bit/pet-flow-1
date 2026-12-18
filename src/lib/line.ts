@@ -3821,3 +3821,47 @@ export function buildNoticeFlex(data: {
     },
   };
 }
+
+/**
+ * การ์ดแผนที่ร้าน — ส่งแค่ที่อยู่ + ปุ่มเปิด Google Maps (ร้านกดส่งเองจาก "ส่ง LINE" ของนัด / หน้าข้อมูลลูกค้า)
+ * ใช้สีปุ่มของการ์ดยืนยันนัดของร้าน
+ */
+export function buildLocationFlex(
+  data: { businessName: string; address?: string; mapsUrl: string; phone?: string },
+  style?: CardStyleConfig
+) {
+  const color = style?.buttonColor || BRAND_ACTION;
+  return {
+    type: "flex",
+    altText: `📍 แผนที่ร้าน ${data.businessName}`.slice(0, 400),
+    contents: {
+      type: "bubble",
+      size: "kilo",
+      body: {
+        type: "box",
+        layout: "vertical",
+        paddingAll: "16px",
+        contents: [
+          { type: "text", text: "📍 แผนที่ร้าน", weight: "bold", size: "lg", color: style?.accentColor || "#5C4033" },
+          { type: "text", text: data.businessName, size: "sm", color: "#4E3E32", weight: "bold", margin: "sm", wrap: true },
+          ...(data.address ? [flexDetailRow("🏠", "ที่อยู่", data.address)] : []),
+          ...(data.phone ? [flexDetailRow("📞", "โทร", data.phone)] : []),
+        ],
+      },
+      footer: {
+        type: "box",
+        layout: "vertical",
+        paddingAll: "12px",
+        contents: [
+          {
+            type: "button",
+            style: "primary",
+            color,
+            height: "sm",
+            action: { type: "uri", label: "🗺️ เปิดแผนที่ / นำทาง", uri: data.mapsUrl },
+          },
+        ],
+      },
+    },
+  };
+}

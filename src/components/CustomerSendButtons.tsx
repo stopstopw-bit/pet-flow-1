@@ -637,6 +637,14 @@ export function CustomerSendButtons({
       onClick: () => bookingSend("send_reminder", "ส่งแจ้งเตือนนัดแล้ว 📨"),
     },
     {
+      // แผนที่ร้านอย่างเดียว (ร้าน/สาขาต้องใส่ลิงก์ Google Maps ไว้)
+      k: "send_location",
+      label: "📍 แผนที่ร้าน (ส่งแค่โลเคชั่น)",
+      icon: "pin",
+      when: !!bookingId && !!(config.business?.maps || (config.branches || []).some((x) => x.mapsUrl)),
+      onClick: () => bookingSend("send_location", "ส่งแผนที่ร้านแล้ว 📍"),
+    },
+    {
       k: "send_checkin_reminder",
       label: "เตือนเช็คอิน + เลือกเวลา",
       icon: "calendar",
