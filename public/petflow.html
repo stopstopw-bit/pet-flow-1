@@ -202,6 +202,21 @@ h2{margin:10px 0 0;font-size:clamp(28px,3.6vw,40px);line-height:1.25;font-weight
 .foot-links a:hover{color:var(--ink);text-decoration:underline}
 .copy{margin-top:36px;padding-top:20px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
 
+
+/* v6.1 เพิ่มรูป */
+.group-shot{margin:-6px -6px 20px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--soft);height:210px}
+.group-shot img{display:block;width:100%;height:100%;object-fit:cover;object-position:top left}
+.group-phones{margin:-6px -6px 20px;height:210px;border-radius:12px;background:linear-gradient(150deg,#eaf7fa,#f3f1fd);display:flex;justify-content:center;gap:12px;padding:16px 14px 0;overflow:hidden}
+.group-phones img{width:30%;max-width:130px;height:auto;align-self:flex-start;border-radius:16px 16px 0 0;border:5px solid #0f1233;border-bottom:0;box-shadow:0 14px 30px -18px rgba(22,25,63,.5)}
+.gallery{display:flex;gap:22px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 4px 22px;margin:0 -4px;scrollbar-width:thin}
+.gallery figure{flex:0 0 auto;width:220px;margin:0;scroll-snap-align:start;text-align:center}
+.gallery .phone{border-radius:28px;padding:6px}
+.gallery .phone img{border-radius:22px}
+.gallery figcaption{margin-top:12px;font-size:15px;font-weight:600}
+.gallery figcaption span{display:block;font-weight:400;font-size:13.5px;color:var(--mute)}
+@media (min-width:1180px){.gallery{justify-content:center;overflow:visible}.gallery figure{width:168px}}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.duo .browser{box-shadow:0 24px 50px -30px rgba(22,25,63,.4)}
 </style>
 <!-- ═══ เมนูบน ═══ -->
 <header class="nav">
@@ -289,7 +304,7 @@ h2{margin:10px 0 0;font-size:clamp(28px,3.6vw,40px);line-height:1.25;font-weight
             <li>เห็นนัด แต้ม และคูปองของตัวเอง</li>
           </ul>
         </div>
-        <div class="spot-media"><div class="phone"><img src="/home/phone-rooms.webp" alt="หน้าห้องพักที่ลูกค้าเห็นใน LINE พร้อมราคา" width="585" height="996" loading="lazy"></div></div>
+        <div class="spot-media"><div class="phone"><img loading="lazy" src="/home/phone-rooms.webp" alt="หน้าห้องพักที่ลูกค้าเห็นใน LINE พร้อมราคา" width="585" height="996" ></div></div>
       </div>
 
       <div class="spot rev">
@@ -303,7 +318,7 @@ h2{margin:10px 0 0;font-size:clamp(28px,3.6vw,40px);line-height:1.25;font-weight
             <li>กดออกบิลหรือส่งข้อความต่อได้เลย</li>
           </ul>
         </div>
-        <div class="spot-media pink"><div class="browser"><div class="bar"><i></i><i></i><i></i></div><img src="/home/today.webp" alt="หน้างานวันนี้ของร้าน แสดงสถานะคิวและลูกค้าวันนี้" width="1100" height="582" loading="lazy"></div></div>
+        <div class="spot-media pink"><div class="browser"><div class="bar"><i></i><i></i><i></i></div><img loading="lazy" src="/home/today.webp" alt="หน้างานวันนี้ของร้าน แสดงสถานะคิวและลูกค้าวันนี้" width="1100" height="582" ></div></div>
       </div>
 
       <div class="spot">
@@ -317,13 +332,53 @@ h2{margin:10px 0 0;font-size:clamp(28px,3.6vw,40px);line-height:1.25;font-weight
             <li>อวยพรวันเกิดน้อง และทักลูกค้าที่หายไปนาน</li>
           </ul>
         </div>
-        <div class="spot-media"><div class="card-shot"><img src="/home/line-card.webp" alt="การ์ดยืนยันนัดที่ลูกค้าได้รับใน LINE" width="560" height="652" loading="lazy"></div></div>
+        <div class="spot-media"><div class="card-shot"><img loading="lazy" src="/home/line-card.webp" alt="การ์ดยืนยันนัดที่ลูกค้าได้รับใน LINE" width="560" height="652" ></div></div>
+      </div>
+
+      <div class="spot rev">
+        <div>
+          <p class="kicker">ดูแลน้องและสรุปร้าน</p>
+          <h3>รู้ทุกตัวเลขของร้าน โดยไม่ต้องนั่งรวมเอง</h3>
+          <p>ทีมงานติ๊กเช็คลิสต์ดูแลน้องที่พักทุกวัน เจ้าของร้านดูสรุปได้ทันที</p>
+          <ul>
+            <li>จำนวนน้องอาบน้ำ เข้าพัก แยกตามห้องและบริการ</li>
+            <li>เช็คลิสต์อาหาร ยา ทราย ของน้องแต่ละตัว</li>
+            <li>รายรับ รายจ่าย และค่าคอมพนักงาน รายเดือน</li>
+          </ul>
+        </div>
+        <div class="spot-media pink">
+          <div class="duo" style="grid-template-columns:1fr">
+            <div class="browser"><div class="bar"><i></i><i></i><i></i></div><img loading="lazy" src="/home/admin-insights.webp" alt="หน้าสรุปข้อมูลร้าน จำนวนน้องอาบน้ำและเข้าพัก" width="1000" height="674" ></div>
+            <div class="browser"><div class="bar"><i></i><i></i><i></i></div><img loading="lazy" src="/home/admin-care.webp" alt="เช็คลิสต์ดูแลน้องที่พักรายวัน" width="1000" height="323" ></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+
+  <!-- ═══ แกลเลอรีหน้าจอลูกค้า ═══ -->
+  <section class="sec">
+    <div class="wrap">
+      <div class="sec-hd">
+        <p class="kicker">แอปลูกค้าใน LINE</p>
+        <h2>ลูกค้าเห็นร้านคุณแบบนี้</h2>
+        <p class="sub">มีโลโก้ สี และเมนูของร้านคุณเอง</p>
+      </div>
+      <div class="gallery">
+        <figure><div class="phone"><img loading="lazy" src="/home/phone-app.webp" alt="หน้าแรกแอปลูกค้า" width="585" height="996" ></div><figcaption>หน้าแรก<span>จอง คูปอง ข้อมูลน้อง</span></figcaption></figure>
+        <figure><div class="phone"><img loading="lazy" src="/home/phone-grooming.webp" alt="เมนูอาบน้ำและราคา" width="585" height="996" ></div><figcaption>เมนู + ราคา<span>ร้านใส่เองได้</span></figcaption></figure>
+        <figure><div class="phone"><img loading="lazy" src="/home/phone-rooms.webp" alt="ห้องพักและราคา" width="585" height="996" ></div><figcaption>ห้องพัก<span>รูป ราคา สิ่งที่ได้</span></figcaption></figure>
+        <figure><div class="phone"><img loading="lazy" src="/home/phone-bookings.webp" alt="คิวของฉัน" width="585" height="996" ></div><figcaption>คิวของฉัน<span>บอกสิ่งที่ต้องทำก่อนมา</span></figcaption></figure>
+        <figure><div class="phone"><img loading="lazy" src="/home/phone-register.webp" alt="สมัครสมาชิก" width="585" height="996" ></div><figcaption>สมัครสมาชิก<span>กรอกครั้งเดียว</span></figcaption></figure>
+        <figure><div class="phone"><img loading="lazy" src="/home/phone-pet-docs.webp" alt="แนบสมุดวัคซีน" width="585" height="996" ></div><figcaption>แนบวัคซีน<span>ส่งรูปถึงร้านทันที</span></figcaption></figure>
       </div>
     </div>
   </section>
 
   <!-- ═══ ฟีเจอร์ทั้งหมด ═══ -->
-  <section class="sec" id="features">
+  <section class="sec alt" id="features">
     <div class="wrap">
       <div class="sec-hd">
         <p class="kicker">ฟีเจอร์</p>
@@ -333,6 +388,7 @@ h2{margin:10px 0 0;font-size:clamp(28px,3.6vw,40px);line-height:1.25;font-weight
       <div class="groups">
         <div class="group">
           <div class="group-hd"><span class="ic">📲</span><div><h3><span class="nw">ลูกค้าทำเองใน</span> <span class="nw">LINE</span></h3><span>ไม่ต้องโหลดแอป</span></div></div>
+          <div class="group-phones"><img loading="lazy" src="/home/phone-grooming.webp" alt="เมนูอาบน้ำและราคาใน LINE" width="585" height="996" ><img loading="lazy" src="/home/phone-bookings.webp" alt="คิวของฉันในแอปลูกค้า" width="585" height="996" ><img loading="lazy" src="/home/phone-pet-docs.webp" alt="หน้าแนบสมุดวัคซีน" width="585" height="996" ></div>
           <ul>
             <li><b>จองคิวอาบน้ำ</b><span>เลือกวัน เวลา เมนูเอง</span></li>
             <li><b>จองห้องพัก</b><span>ดูห้องว่างและราคาก่อนจอง</span></li>
@@ -346,6 +402,7 @@ h2{margin:10px 0 0;font-size:clamp(28px,3.6vw,40px);line-height:1.25;font-weight
         </div>
         <div class="group">
           <div class="group-hd"><span class="ic">🗓️</span><div><h3>หลังบ้านร้าน</h3><span>ใช้ได้ทั้งมือถือ แท็บเล็ต คอม</span></div></div>
+          <div class="group-shot"><img loading="lazy" src="/home/admin-queue.webp" alt="บอร์ดคิวอาบน้ำของร้าน" width="1000" height="547" ></div>
           <ul>
             <li><b>งานวันนี้หน้าเดียว</b><span>ใครมา ใครกลับ ค้างจ่ายเท่าไหร่</span></li>
             <li><b>ตารางนัด + ห้องว่าง</b><span>อาบน้ำ ห้องพัก ในปฏิทินเดียว</span></li>
@@ -359,6 +416,7 @@ h2{margin:10px 0 0;font-size:clamp(28px,3.6vw,40px);line-height:1.25;font-weight
         </div>
         <div class="group">
           <div class="group-hd"><span class="ic">💳</span><div><h3>เงินและบิล</h3><span>เก็บเงินครบ ไม่หลุดสักบาท</span></div></div>
+          <div class="group-shot"><img loading="lazy" src="/home/admin-billing.webp" alt="หน้าคิดเงินและออกบิล" width="1000" height="837" ></div>
           <ul>
             <li><b>ออกบิล 1 คลิก</b><span>ส่งยอดให้ลูกค้าทาง LINE</span></li>
             <li><b>มัดจำผูกบิล</b><span>หักยอดคงเหลือให้อัตโนมัติ</span></li>
@@ -372,6 +430,7 @@ h2{margin:10px 0 0;font-size:clamp(28px,3.6vw,40px);line-height:1.25;font-weight
         </div>
         <div class="group">
           <div class="group-hd"><span class="ic">🤖</span><div><h3>ระบบทำให้เอง</h3><span>ลูกค้าไม่หาย ร้านไม่ต้องจำ</span></div></div>
+          <div class="group-shot"><img loading="lazy" src="/home/admin-promos.webp" alt="หน้าตั้งโปรโมชั่นและส่งทาง LINE" width="1000" height="646" ></div>
           <ul>
             <li><b>ยืนยันนัด</b><span>ส่งการ์ด LINE ให้ลูกค้าเอง</span></li>
             <li><b>เตรียมตัวก่อนเข้าพัก</b><span>บอกลูกค้าว่าต้องเตรียมอะไรมา</span></li>
@@ -388,7 +447,7 @@ h2{margin:10px 0 0;font-size:clamp(28px,3.6vw,40px);line-height:1.25;font-weight
   </section>
 
   <!-- ═══ เปรียบเทียบ ═══ -->
-  <section class="sec alt">
+  <section class="sec">
     <div class="wrap">
       <div class="sec-hd">
         <p class="kicker">ทำไมร้านเปลี่ยนมาใช้</p>
@@ -406,7 +465,7 @@ h2{margin:10px 0 0;font-size:clamp(28px,3.6vw,40px);line-height:1.25;font-weight
   </section>
 
   <!-- ═══ เหมาะกับร้านแบบไหน (ลิงก์หน้า SEO) ═══ -->
-  <section class="sec">
+  <section class="sec alt">
     <div class="wrap">
       <div class="sec-hd">
         <p class="kicker">เหมาะกับร้านแบบไหน</p>
@@ -425,7 +484,7 @@ h2{margin:10px 0 0;font-size:clamp(28px,3.6vw,40px);line-height:1.25;font-weight
   </section>
 
   <!-- ═══ ราคา (ตรงกับ FAQ + JSON-LD + PRICE_PLANS — แก้คู่กัน) ═══ -->
-  <section class="sec alt" id="price">
+  <section class="sec" id="price">
     <div class="wrap">
       <div class="sec-hd">
         <p class="kicker">ราคา</p>
@@ -466,7 +525,7 @@ h2{margin:10px 0 0;font-size:clamp(28px,3.6vw,40px);line-height:1.25;font-weight
   </section>
 
   <!-- ═══ FAQ (ข้อความตรงกับ FAQPage ใน JSON-LD ด้านบน — แก้คู่กัน) ═══ -->
-  <section class="sec" id="faq">
+  <section class="sec alt" id="faq">
     <div class="wrap">
       <div class="sec-hd">
         <p class="kicker">คำถามที่พบบ่อย</p>
@@ -496,7 +555,7 @@ h2{margin:10px 0 0;font-size:clamp(28px,3.6vw,40px);line-height:1.25;font-weight
   <div class="wrap">
     <div class="foot-grid">
       <div class="foot-brand">
-        <img src="/petflow-logo.png" alt="PetFlow" width="1100" height="355" loading="lazy">
+        <img loading="lazy" src="/petflow-logo.png" alt="PetFlow" width="1100" height="355" >
         <p>ระบบจัดการร้านอาบน้ำตัดขนสัตว์และโรงแรมสัตว์เลี้ยง ลูกค้าจองผ่าน LINE</p>
       </div>
       <nav class="foot-links" aria-label="หน้าอื่นของ PetFlow">
