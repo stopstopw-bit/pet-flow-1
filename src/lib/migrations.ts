@@ -793,6 +793,18 @@ where staff_note like '%🎁%';`,
         add column if not exists bill_notice_key text;
     `,
   },
+  {
+    // เอกสารค่าบริการระบบที่ออกให้ร้าน (ใบเสนอราคา / ใบแจ้งหนี้ / ใบเสร็จ) — เก็บข้อมูลผู้ซื้อ ณ วันออกเอกสาร
+    // tenants.billing_buyer = ข้อมูลออกเอกสารที่ร้านกรอก {name, taxId, branch, address, phone}
+    name: "platform_docs.setup",
+    sql: `
+      create table if not exists platform_docs (id text primary key, tenant_id text not null, kind text not null, doc_no text not null, plan text not null, branches int not null default 1, amount numeric not null default 0, period_from date, period_to date, due_date date, due_key text, payment_id text, buyer jsonb, issued_at timestamptz not null default now(), paid_at timestamptz);
+      create unique index if not exists platform_docs_no_key on platform_docs (doc_no);
+      create index if not exists platform_docs_tenant_idx on platform_docs (tenant_id, issued_at desc);
+      alter table platform_docs enable row level security;
+      alter table tenants add column if not exists billing_buyer jsonb;
+    `,
+  },
 ];
 
 export type MigrateResult = {

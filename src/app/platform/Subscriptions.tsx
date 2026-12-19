@@ -13,6 +13,11 @@ type Settings = {
   accountNo: string;
   promptpay: string;
   note: string;
+  issuerName: string;
+  issuerAddress: string;
+  issuerTaxId: string;
+  issuerBranch: string;
+  issuerPhone: string;
 };
 type Payment = {
   id: string;
@@ -43,6 +48,11 @@ const FIELDS: { key: keyof Settings; label: string; num?: boolean }[] = [
   { key: "accountName", label: "ชื่อบัญชี" },
   { key: "promptpay", label: "พร้อมเพย์" },
   { key: "note", label: "หมายเหตุถึงร้าน" },
+  { key: "issuerName", label: "ผู้ออกเอกสาร: ชื่อ (ตามที่จดกับสรรพากร)" },
+  { key: "issuerTaxId", label: "ผู้ออกเอกสาร: เลขประจำตัวผู้เสียภาษี" },
+  { key: "issuerAddress", label: "ผู้ออกเอกสาร: ที่อยู่" },
+  { key: "issuerBranch", label: "ผู้ออกเอกสาร: สาขา (ว่างได้)" },
+  { key: "issuerPhone", label: "ผู้ออกเอกสาร: เบอร์โทร" },
 ];
 
 /**
@@ -116,6 +126,22 @@ export default function Subscriptions({ tenants, onChanged }: { tenants: ShopRef
     const d = await res.json().catch(() => ({}));
     setBusy("");
     setMsg(res.ok ? `ส่งบิลให้ ${nameOf(l.tenantId)} แล้ว` : d.error || "ส่งไม่สำเร็จ");
+  };
+
+  const sendQuote = async (l: LineStatus) => {
+    const plan = prompt(`ใบเสนอราคาให้ ${nameOf(l.tenantId)} — พิมพ์ 1 = รายเดือน, 12 = รายปี`, "12");
+    if (plan === null) return;
+    setBusy(`quote:${l.tenantId}`);
+    const res = await fetch("/api/platform/subscription/quote", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tenantId: l.tenantId, plan: plan.trim() === "1" ? "month" : "year" }),
+    });
+    const d = await res.json().catch(() => ({}));
+    setBusy("");
+    if (!res.ok) return setMsg(d.error || "ไม่สำเร็จ");
+    setMsg(`ออกใบเสนอราคา ${d.docNo} แล้ว${d.sent ? " ส่ง LINE ให้ร้านแล้ว" : " (ร้านยังไม่ผูก LINE เปิดลิงก์ไปส่งเองได้)"}`);
+    window.open(d.url, "_blank");
   };
 
   const pending = payments.filter((p) => p.status === "pending");
@@ -232,16 +258,26 @@ export default function Subscriptions({ tenants, onChanged }: { tenants: ShopRef
                   {nameOf(l.tenantId)} · {l.dueDate ? `ครบกำหนด ${l.dueDate}` : "ยังไม่มีวันครบกำหนด"} ·{" "}
                   {l.linked ? `✅ LINE ${l.lineName}` : "ยังไม่ผูก LINE"}
                 </span>
-                {l.linked && (
+                <span className="flex gap-1">
                   <button
                     type="button"
-                    disabled={busy === `bill:${l.tenantId}`}
-                    onClick={() => sendBill(l)}
-                    className="rounded-petflow-sm bg-[#06C755] px-2 py-0.5 text-[11px] font-bold text-white disabled:opacity-40"
+                    disabled={busy === `quote:${l.tenantId}`}
+                    onClick={() => sendQuote(l)}
+                    className="rounded-petflow-sm border border-white/20 px-2 py-0.5 text-[11px] font-bold disabled:opacity-40"
                   >
-                    📨 ส่งบิลตอนนี้
+                    📝 ใบเสนอราคา
                   </button>
-                )}
+                  {l.linked && (
+                    <button
+                      type="button"
+                      disabled={busy === `bill:${l.tenantId}`}
+                      onClick={() => sendBill(l)}
+                      className="rounded-petflow-sm bg-[#06C755] px-2 py-0.5 text-[11px] font-bold text-white disabled:opacity-40"
+                    >
+                      📨 ส่งบิล + ใบแจ้งหนี้
+                    </button>
+                  )}
+                </span>
               </li>
             ))}
           </ul>
