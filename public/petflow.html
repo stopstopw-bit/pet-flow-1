@@ -483,6 +483,25 @@
   .pf5-plan .pr { margin-top: 6px; font-size: 40px; font-weight: 800; letter-spacing:-0.02em; }
   .pf5-plan .pr small { font-size: 15px; color: var(--text-dim); font-weight:700; }
   .pf5-plan .yr { margin-top: 4px; font-size: 13.5px; color: var(--good); font-weight: 800; }
+
+  .pf5-groups { display:grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin-top: clamp(26px, 4vw, 40px); }
+  @media (max-width: 860px) { .pf5-groups { grid-template-columns: 1fr; } }
+  .pf5-group { background:#fff; border:1px solid var(--line); border-radius: 22px; padding: 20px; box-shadow: 0 16px 34px -26px rgba(35,37,92,0.45); }
+  .pf5-group:nth-child(1) .pf5-group-hd { background: linear-gradient(120deg, var(--aqua-soft), #fff); }
+  .pf5-group:nth-child(2) .pf5-group-hd { background: linear-gradient(120deg, #ffe9f2, #fff); }
+  .pf5-group:nth-child(3) .pf5-group-hd { background: linear-gradient(120deg, #fff5d6, #fff); }
+  .pf5-group:nth-child(4) .pf5-group-hd { background: linear-gradient(120deg, #efe8ff, #fff); }
+  .pf5-group-hd { display:flex; align-items:center; gap: 12px; border-radius: 14px; padding: 12px 14px; }
+  .pf5-group-hd .em { font-size: 30px; }
+  .pf5-group-hd b { display:block; font-size: 18px; font-weight: 800; }
+  .pf5-group-hd span:not(.em) { font-size: 13px; color: var(--text-dim); }
+  .pf5-group ul { list-style:none; margin: 14px 0 0; padding:0; display:grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+  @media (max-width: 420px) { .pf5-group ul { grid-template-columns: 1fr; } }
+  .pf5-group li { display:flex; gap: 10px; align-items:flex-start; }
+  .pf5-group li .em { flex:none; width: 34px; height: 34px; border-radius: 10px; display:grid; place-items:center; font-size: 17px; background: var(--panel-2); border:1px solid var(--line); }
+  .pf5-group li b { display:block; font-size: 14.5px; font-weight: 800; line-height: 1.3; }
+  .pf5-group li span:not(.em) { display:block; font-size: 12.5px; color: var(--text-dim); line-height: 1.35; margin-top: 2px; }
+  .pf5-more-note a { color: var(--pink); font-weight: 800; }
 </style>
 
 <div class="petflow">
@@ -562,24 +581,68 @@
     </div>
   </section>
 
-  <!-- ═══════════ ทำอะไรได้อีก (สั้น ๆ ไม่ลงรายละเอียด) ═══════════ -->
-  <section class="pf-section pf5-center" id="features">
+  <!-- ═══════════ ฟีเจอร์แยกหมวด (ไอคอน + คำสั้น ๆ) ═══════════ -->
+  <section class="pf-section" id="features">
     <div class="pf-wrap">
-      <p class="pf-kicker">ครบในระบบเดียว</p>
-      <h2 class="pf-h2">ทำอะไรได้<span class="glow">อีกบ้าง</span></h2>
-      <div class="pf5-chips">
-        <span class="pf5-chip">🛁 คิวอาบน้ำ</span>
-        <span class="pf5-chip">🏨 ห้องพัก</span>
-        <span class="pf5-chip">🧾 บิล · ใบเสร็จ</span>
-        <span class="pf5-chip">🐾 ประวัติน้อง</span>
-        <span class="pf5-chip">💉 แนบวัคซีน</span>
-        <span class="pf5-chip">✍️ เซ็นข้อตกลง</span>
-        <span class="pf5-chip">💎 แต้ม · คูปอง</span>
-        <span class="pf5-chip">💵 ค่าคอมช่าง</span>
-        <span class="pf5-chip">📊 สรุปยอดร้าน</span>
-        <span class="pf5-chip">🏪 หลายสาขา</span>
+      <div class="pf5-center">
+        <p class="pf-kicker">ครบในระบบเดียว</p>
+        <h2 class="pf-h2">ทำอะไรได้<span class="glow">บ้าง</span></h2>
       </div>
-      <p class="pf5-more-note">และอีกเยอะ — นัดดูเดโมเพื่อดูของจริงทั้งหมด</p>
+      <div class="pf5-groups">
+        <div class="pf5-group">
+          <div class="pf5-group-hd"><span class="em">📲</span><div><b>ลูกค้าทำเองใน LINE</b><span>ไม่ต้องโหลดแอป</span></div></div>
+          <ul>
+            <li><span class="em">🛁</span><div><b>จองคิวอาบน้ำ</b><span>เลือกวัน เวลา เมนูเอง</span></div></li>
+            <li><span class="em">🏨</span><div><b>จองห้องพัก</b><span>ดูห้องว่างและราคาก่อนจอง</span></div></li>
+            <li><span class="em">📝</span><div><b>สมัครครั้งเดียว</b><span>ข้อมูลเจ้าของและน้องเข้าระบบทันที</span></div></li>
+            <li><span class="em">📋</span><div><b>ฟอร์มก่อนมา</b><span>บอกข้อมูลน้องล่วงหน้า ไม่ต้องถามซ้ำ</span></div></li>
+            <li><span class="em">💉</span><div><b>แนบสมุดวัคซีน</b><span>ส่งรูปจากมือถือถึงร้าน</span></div></li>
+            <li><span class="em">✍️</span><div><b>เซ็นข้อตกลง</b><span>เซ็นบนมือถือ ร้านเก็บเป็นหลักฐาน</span></div></li>
+            <li><span class="em">📅</span><div><b>คิวของฉัน</b><span>ดูนัด เลือกเวลามาส่ง-มารับ</span></div></li>
+            <li><span class="em">🇬🇧</span><div><b>ไทย / อังกฤษ</b><span>ลูกค้าต่างชาติใช้ได้</span></div></li>
+          </ul>
+        </div>
+        <div class="pf5-group">
+          <div class="pf5-group-hd"><span class="em">🗓️</span><div><b>หลังบ้านร้าน</b><span>ใช้ได้ทั้งมือถือ แท็บเล็ต คอม</span></div></div>
+          <ul>
+            <li><span class="em">🏠</span><div><b>งานวันนี้หน้าเดียว</b><span>ใครมา ใครกลับ ค้างจ่ายเท่าไหร่</span></div></li>
+            <li><span class="em">🗓️</span><div><b>ตารางนัด + ห้องว่าง</b><span>อาบน้ำ ห้องพัก ในปฏิทินเดียว</span></div></li>
+            <li><span class="em">🧼</span><div><b>บอร์ดคิวอาบน้ำ</b><span>ทั้งทีมเห็นคิวตรงกัน</span></div></li>
+            <li><span class="em">✅</span><div><b>เช็คลิสต์ดูแลน้อง</b><span>อาหาร ยา ทราย ทุกวัน</span></div></li>
+            <li><span class="em">🐾</span><div><b>ประวัติน้อง</b><span>นิสัย การแพ้ วัคซีน รูปถ่าย</span></div></li>
+            <li><span class="em">🙋</span><div><b>พนักงานกรอกแทน</b><span>ลูกค้าไม่สะดวก ร้านกรอกให้ได้</span></div></li>
+            <li><span class="em">👥</span><div><b>สิทธิ์พนักงาน</b><span>เลือกเมนูที่แต่ละคนเห็น</span></div></li>
+            <li><span class="em">🏪</span><div><b>หลายสาขา</b><span>แยกห้อง คิว พนักงาน ตามสาขา</span></div></li>
+          </ul>
+        </div>
+        <div class="pf5-group">
+          <div class="pf5-group-hd"><span class="em">💳</span><div><b>เงินและบิล</b><span>เก็บเงินครบ ไม่หลุดสักบาท</span></div></div>
+          <ul>
+            <li><span class="em">🧾</span><div><b>ออกบิล 1 คลิก</b><span>ส่งยอดให้ลูกค้าทาง LINE</span></div></li>
+            <li><span class="em">🔗</span><div><b>มัดจำผูกบิล</b><span>หักยอดคงเหลือให้อัตโนมัติ</span></div></li>
+            <li><span class="em">📄</span><div><b>ใบเสร็จ / ใบกำกับภาษี</b><span>มีโลโก้ร้านของคุณ</span></div></li>
+            <li><span class="em">🎫</span><div><b>คอร์สเหมา + เครดิต</b><span>ตัดรอบ ตัดยอดให้เอง</span></div></li>
+            <li><span class="em">🛒</span><div><b>ขายหน้าร้าน</b><span>ขายอาหาร ขนม ของใช้</span></div></li>
+            <li><span class="em">📈</span><div><b>รายรับ-รายจ่าย</b><span>บิลที่จ่ายแล้วลงบัญชีให้</span></div></li>
+            <li><span class="em">💵</span><div><b>เงินเดือน + ค่าคอม</b><span>นับจากงานที่ช่างทำจริง</span></div></li>
+            <li><span class="em">📊</span><div><b>สรุปยอดร้าน</b><span>บริการไหนขายดี ห้องไหนเต็ม</span></div></li>
+          </ul>
+        </div>
+        <div class="pf5-group">
+          <div class="pf5-group-hd"><span class="em">🤖</span><div><b>ระบบทำให้เอง</b><span>ลูกค้าไม่หาย ร้านไม่ต้องจำ</span></div></div>
+          <ul>
+            <li><span class="em">✅</span><div><b>ยืนยันนัด</b><span>ส่งการ์ด LINE ให้ลูกค้าเอง</span></div></li>
+            <li><span class="em">🧳</span><div><b>เตรียมตัวก่อนเข้าพัก</b><span>บอกลูกค้าว่าต้องเตรียมอะไรมา</span></div></li>
+            <li><span class="em">🏡</span><div><b>น้องพร้อมกลับบ้าน</b><span>กดครั้งเดียว ลูกค้ารู้ทันที</span></div></li>
+            <li><span class="em">⭐</span><div><b>ขอรีวิว</b><span>ส่งหลังน้องกลับบ้าน</span></div></li>
+            <li><span class="em">💌</span><div><b>คิดถึงน้อง</b><span>ทักลูกค้าที่หายไปนาน</span></div></li>
+            <li><span class="em">🎂</span><div><b>วันเกิดน้อง</b><span>ส่งคูปองอวยพรอัตโนมัติ</span></div></li>
+            <li><span class="em">🎯</span><div><b>โปร แต้ม คูปอง</b><span>ตั้งเอง ส่งหาลูกค้าทาง LINE</span></div></li>
+            <li><span class="em">🔔</span><div><b>แจ้งทีมทันที</b><span>Telegram เด้งเมื่อลูกค้าจองหรือจ่าย</span></div></li>
+          </ul>
+        </div>
+      </div>
+      <p class="pf5-more-note">และอีกเยอะ — <a href="/shop-questions">นัดดูเดโม</a> เพื่อดูของจริงทั้งหมด</p>
     </div>
   </section>
 
