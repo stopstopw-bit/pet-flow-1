@@ -70,6 +70,107 @@ function shrinkImage(file: File): Promise<string> {
   });
 }
 
+type BillLine = { linked: boolean; lineName: string; code: string; ready: boolean; chatUrl: string; addFriendUrl: string };
+
+/**
+ * รับบิลค่าบริการทาง LINE — ผูก LINE เจ้าของร้านครั้งเดียว ระบบส่งบิลก่อนครบกำหนด + แจ้งผลอนุมัติสลิป
+ * กด "ผูก LINE รับบิล" → ได้รหัส → กดเปิด LINE (พิมพ์รหัสไว้ให้แล้ว) แล้วกดส่ง
+ */
+function BillLineCard({ isOwner }: { isOwner: boolean }) {
+  const [line, setLine] = useState<BillLine | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    const res = await fetch("/api/subscription/line").catch(() => null);
+    if (res?.ok) setLine(await res.json());
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  // รอเจ้าของร้านกดส่งรหัสใน LINE แล้วกลับมาหน้านี้ — เช็คสถานะใหม่ทุก 5 วินาทีระหว่างมีรหัสค้าง
+  useEffect(() => {
+    if (!line?.code || line.linked) return;
+    const t = setInterval(load, 5000);
+    return () => clearInterval(t);
+  }, [line?.code, line?.linked, load]);
+
+  const call = async (method: "POST" | "DELETE") => {
+    setBusy(true);
+    try {
+      const res = await fetch("/api/subscription/line", { method });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) return toast(d.error || "ไม่สำเร็จ", "error");
+      setLine(d);
+      if (method === "DELETE") toast("เลิกผูก LINE แล้ว", "success");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!line || !line.ready) return null;
+  return (
+    <section>
+      <SectionLabel>รับบิลทาง LINE</SectionLabel>
+      <div className="space-y-3 rounded-petflow bg-card p-4 text-sm text-brown shadow-petflow-sm">
+        {line.linked ? (
+          <>
+            <p className="font-bold text-emerald-700">✅ ผูก LINE แล้ว{line.lineName ? ` (${line.lineName})` : ""}</p>
+            <p className="text-xs text-brown-soft">
+              ระบบจะส่งบิลค่าบริการไปที่ LINE นี้ก่อนครบกำหนด 7 วัน 3 วัน 1 วัน และวันครบกำหนด พร้อมแจ้งผลตอนอนุมัติสลิป
+            </p>
+            {isOwner && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => confirm("เลิกผูก LINE รับบิล?") && call("DELETE")}
+                className="text-xs font-bold text-brown-soft underline disabled:opacity-40"
+              >
+                เลิกผูก / เปลี่ยน LINE
+              </button>
+            )}
+          </>
+        ) : line.code ? (
+          <>
+            <p className="text-xs text-brown-soft">
+              1. กดปุ่มเพิ่มเพื่อน LINE ของระบบก่อน (ถ้าเพิ่มแล้วข้ามได้) · 2. กดปุ่ม &quot;ส่งรหัสใน LINE&quot; แล้วกดส่งข้อความที่พิมพ์ไว้ให้
+            </p>
+            <p className="text-center text-2xl font-extrabold tracking-[0.3em] text-petflow-chocolate">{line.code}</p>
+            <div className="grid grid-cols-2 gap-2">
+              <a href={line.addFriendUrl} target="_blank" rel="noreferrer" className="rounded-full border-2 border-[#06C755] py-2.5 text-center text-xs font-extrabold text-[#06C755]">
+                ➕ เพิ่มเพื่อน
+              </a>
+              <a href={line.chatUrl} target="_blank" rel="noreferrer" className="rounded-full bg-[#06C755] py-2.5 text-center text-xs font-extrabold text-white">
+                💬 ส่งรหัสใน LINE
+              </a>
+            </div>
+            <p className="text-[11px] text-brown-soft">ใช้คอม: เปิด LINE ในมือถือ แชทกับ LINE ของระบบ แล้วพิมพ์ &quot;ผูกบิล {line.code}&quot; · รหัสใช้ได้ 24 ชม.</p>
+          </>
+        ) : (
+          <>
+            <p className="text-xs text-brown-soft">
+              ผูก LINE ของเจ้าของร้านไว้ ระบบจะส่งบิลค่าบริการพร้อมเลขบัญชีและปุ่มแนบสลิปให้ทุกรอบ ไม่ต้องจำวันครบกำหนดเอง
+            </p>
+            {isOwner ? (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => call("POST")}
+                className="w-full rounded-full bg-[#06C755] py-3 text-sm font-extrabold text-white disabled:opacity-40"
+              >
+                📲 ผูก LINE รับบิล
+              </button>
+            ) : (
+              <p className="text-xs font-bold">ให้เจ้าของร้านเข้ามากดผูก LINE รับบิลที่หน้านี้</p>
+            )}
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
 /** ค่าบริการ PetFlow — ร้านเลือกแพ็กเกจ โอนเงิน อัปสลิป แล้วรอผู้ดูแลระบบอนุมัติ */
 export default function SubscriptionPage() {
   const [data, setData] = useState<Data | null>(null);
@@ -156,6 +257,8 @@ export default function SubscriptionPage() {
         </p>
         {pending && <p className="mt-2 text-xs font-bold">⏳ มีสลิปรอผู้ดูแลระบบอนุมัติอยู่</p>}
       </div>
+
+      <BillLineCard isOwner={isOwner} />
 
       {isOwner && (
         <section>

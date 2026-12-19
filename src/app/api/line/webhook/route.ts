@@ -8,7 +8,8 @@ import { getSiteConfig } from "@/lib/config-store";
 import { aiChatReady, aiChatSettings, chatForTelegram, draftAiChatReply, replyLine, replyLineText } from "@/lib/ai-chat";
 import { handleSlipImage } from "@/lib/slip-auto";
 import { pushLineMessage } from "@/lib/line";
-import { withResolvedTenant } from "@/lib/tenant-context";
+import { isEnvOwnerTenant, withResolvedTenant } from "@/lib/tenant-context";
+import { linkByCode, parseLinkCode } from "@/lib/shop-bill-line";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -164,6 +165,18 @@ async function postHandler(req: NextRequest) {
         if (ev.type === "message") {
           const userId = ev.source?.userId || "";
           if (!userId) return;
+          // LINE ของระบบ: เจ้าของร้านส่ง "ผูกบิล XXXXXX" จากหน้าค่าบริการ → ผูก LINE นี้ไว้รับบิลค่าบริการของร้านนั้น
+          const linkCode =
+            ev.source?.type === "user" && ev.message?.type === "text" ? parseLinkCode(ev.message.text || "") : null;
+          if (linkCode && (await isEnvOwnerTenant())) {
+            const { displayName } = await lineProfile(userId, token);
+            const shop = await linkByCode(linkCode, userId, displayName);
+            const reply = shop
+              ? `✅ ผูก LINE นี้กับร้าน ${shop} แล้ว\nต่อไปบิลค่าบริการระบบและผลการต่ออายุจะส่งมาที่แชทนี้ค่ะ`
+              : "รหัสผูกบิลไม่ถูกต้องหรือหมดอายุแล้ว กดปุ่ม \"ผูก LINE รับบิล\" ในหน้าค่าบริการอีกครั้งนะคะ";
+            if (ev.replyToken) await replyLineText(ev.replyToken, reply, token);
+            return;
+          }
           // ตอบเฉพาะแชท 1:1 ที่เป็นข้อความ (รูป/สติกเกอร์/กลุ่ม → ให้พนักงานดูเหมือนเดิม)
           if (ev.source?.type === "user" && ev.message?.type === "text" && ev.message.text?.trim() && ev.replyToken) {
             const handled = await tryAiReply(userId, ev.message.text, ev.replyToken, token);
