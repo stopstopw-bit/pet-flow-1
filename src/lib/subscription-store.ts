@@ -41,6 +41,12 @@ export type BillingSettings = {
   accountNo: string;
   promptpay: string;
   note: string;
+  /** ผู้ออกเอกสาร (ใบเสนอราคา/ใบแจ้งหนี้/ใบเสร็จค่าบริการ) — ชื่อ/ที่อยู่/เลขผู้เสียภาษีตามที่จดกับสรรพากร */
+  issuerName: string;
+  issuerAddress: string;
+  issuerTaxId: string;
+  issuerBranch: string;
+  issuerPhone: string;
 };
 
 export const DEFAULT_BILLING: BillingSettings = {
@@ -53,6 +59,11 @@ export const DEFAULT_BILLING: BillingSettings = {
   accountNo: "",
   promptpay: "",
   note: "",
+  issuerName: "",
+  issuerAddress: "",
+  issuerTaxId: "",
+  issuerBranch: "",
+  issuerPhone: "",
 };
 
 export type TenantPayment = {
@@ -149,6 +160,11 @@ export async function saveBillingSettings(input: Partial<BillingSettings>): Prom
     accountNo: String(input.accountNo || "").slice(0, 50),
     promptpay: String(input.promptpay || "").slice(0, 50),
     note: String(input.note || "").slice(0, 500),
+    issuerName: String(input.issuerName || "").slice(0, 200),
+    issuerAddress: String(input.issuerAddress || "").slice(0, 500),
+    issuerTaxId: String(input.issuerTaxId || "").replace(/[^\d-]/g, "").slice(0, 20),
+    issuerBranch: String(input.issuerBranch || "").slice(0, 60),
+    issuerPhone: String(input.issuerPhone || "").slice(0, 40),
   };
   const sb = db();
   const { error } = await withSchema(() =>

@@ -77,7 +77,14 @@ export type Data = {
     /** ใบเสนอราคายืนราคากี่วัน (ไม่ตั้ง = 30) */
     quoteValidDays?: number;
   };
-  payment: { bankName: string; accountNumber: string; accountName: string };
+  payment: {
+    bankName: string;
+    accountNumber: string;
+    accountName: string;
+    /** QR พร้อมเพย์ตามยอด (data URL) — มีเฉพาะเอกสารค่าบริการระบบ */
+    qrDataUrl?: string;
+    promptpay?: string;
+  };
   /** ลูกค้าผูก LINE แล้ว (เฉพาะหลังบ้าน) */
   hasLine?: boolean;
   /** ร้านเปิดปุ่มแก้วันที่บนเอกสาร (automation.docDatesEdit) */
@@ -266,7 +273,7 @@ export function InvoiceDocument({
                     return (
                       <tr key={idx} className="border-b border-[#eee] align-top">
                         <td className="py-[6px]">{idx + 1}</td>
-                        <td className="break-words py-[6px] pr-[8px]">{formalItemLabel(it.label)}</td>
+                        <td className="whitespace-pre-line break-words py-[6px] pr-[8px]">{formalItemLabel(it.label)}</td>
                         <td className="py-[6px] text-right">{qty}</td>
                         <td className="py-[6px] text-right">{money(unit)}</td>
                         <td className="py-[6px] text-right">{lineDiscount > 0 ? money(lineDiscount) : ""}</td>
@@ -317,13 +324,25 @@ export function InvoiceDocument({
                 </div>
               )}
 
-              {kind !== "receipt" && data.payment.accountNumber && (
-                <div className="mt-[18px]">
-                  <p className="text-latte-deep">ช่องทางชำระเงิน</p>
-                  <p>
-                    โอนเข้าบัญชี {data.payment.bankName} เลขที่ {data.payment.accountNumber}
-                    {data.payment.accountName && ` ชื่อบัญชี ${data.payment.accountName}`}
-                  </p>
+              {kind !== "receipt" && (data.payment.accountNumber || data.payment.qrDataUrl) && (
+                <div className="mt-[18px] flex items-start justify-between gap-[24px]">
+                  <div>
+                    <p className="text-latte-deep">ช่องทางชำระเงิน</p>
+                    {data.payment.accountNumber && (
+                      <p>
+                        โอนเข้าบัญชี {data.payment.bankName} เลขที่ {data.payment.accountNumber}
+                        {data.payment.accountName && ` ชื่อบัญชี ${data.payment.accountName}`}
+                      </p>
+                    )}
+                    {data.payment.promptpay && <p>พร้อมเพย์ {data.payment.promptpay}</p>}
+                  </div>
+                  {data.payment.qrDataUrl && (
+                    <div className="shrink-0 text-center">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={data.payment.qrDataUrl} alt="QR พร้อมเพย์" className="h-[120px] w-[120px]" />
+                      <p className="text-[10px] text-latte-deep">สแกนจ่ายด้วยพร้อมเพย์</p>
+                    </div>
+                  )}
                 </div>
               )}
 

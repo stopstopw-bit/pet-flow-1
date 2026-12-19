@@ -171,6 +171,145 @@ function BillLineCard({ isOwner }: { isOwner: boolean }) {
   );
 }
 
+type DocBuyer = { name: string; taxId?: string; branch?: string; address?: string; phone?: string };
+type ShopDoc = { id: string; kind: "quote" | "invoice" | "receipt"; docNo: string; amount: number; issuedAt: string; url: string };
+const DOC_LABEL = { quote: "ใบเสนอราคา", invoice: "ใบแจ้งหนี้", receipt: "ใบเสร็จรับเงิน" };
+const BUYER_FIELDS: { key: keyof DocBuyer; label: string; placeholder?: string }[] = [
+  { key: "name", label: "ชื่อบนเอกสาร (บริษัท/ชื่อ-นามสกุล)" },
+  { key: "taxId", label: "เลขประจำตัวผู้เสียภาษี 13 หลัก" },
+  { key: "branch", label: "สาขา", placeholder: "เช่น สำนักงานใหญ่" },
+  { key: "address", label: "ที่อยู่ตามทะเบียน" },
+  { key: "phone", label: "เบอร์โทร" },
+];
+
+/**
+ * เอกสารค่าบริการ (ใบเสนอราคา / ใบแจ้งหนี้ / ใบเสร็จ) — ร้านกรอกข้อมูลออกเอกสารครั้งเดียว
+ * ใช้ทำบัญชี/ยื่นภาษีได้ · เอกสารออกให้เองตอนส่งบิลและตอนอนุมัติสลิป
+ */
+function BillDocsCard({ isOwner }: { isOwner: boolean }) {
+  const [buyer, setBuyer] = useState<DocBuyer | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [docs, setDocs] = useState<ShopDoc[]>([]);
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    const res = await fetch("/api/subscription/docs").catch(() => null);
+    if (!res?.ok) return;
+    const d = await res.json();
+    setBuyer(d.buyer);
+    setSaved(!!d.saved);
+    setDocs(d.docs || []);
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const save = async () => {
+    if (!buyer) return;
+    setBusy(true);
+    try {
+      const res = await fetch("/api/subscription/docs", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(buyer),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) return toast(d.error || "บันทึกไม่สำเร็จ", "error");
+      setBuyer(d.buyer);
+      setSaved(true);
+      setEditing(false);
+      toast("บันทึกข้อมูลออกเอกสารแล้ว", "success");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!buyer) return null;
+  return (
+    <section>
+      <SectionLabel>เอกสารค่าบริการ (ใบเสนอราคา / ใบแจ้งหนี้ / ใบเสร็จ)</SectionLabel>
+      <div className="space-y-3 rounded-petflow bg-card p-4 text-sm text-brown shadow-petflow-sm">
+        {editing ? (
+          <div className="space-y-2">
+            {BUYER_FIELDS.map((f) => (
+              <label key={f.key} className="block text-xs font-bold text-brown-soft">
+                {f.label}
+                {f.key === "address" ? (
+                  <textarea
+                    rows={2}
+                    value={buyer[f.key] || ""}
+                    onChange={(e) => setBuyer({ ...buyer, [f.key]: e.target.value })}
+                    className="mt-1 w-full rounded-petflow-sm border border-petflow-line bg-paper px-3 py-2 text-sm font-normal text-brown"
+                  />
+                ) : (
+                  <input
+                    value={buyer[f.key] || ""}
+                    placeholder={f.placeholder}
+                    inputMode={f.key === "taxId" || f.key === "phone" ? "numeric" : undefined}
+                    onChange={(e) => setBuyer({ ...buyer, [f.key]: e.target.value })}
+                    className="mt-1 w-full rounded-petflow-sm border border-petflow-line bg-paper px-3 py-2 text-sm font-normal text-brown"
+                  />
+                )}
+              </label>
+            ))}
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={save}
+                className="flex-1 rounded-full bg-latte-deep py-2.5 text-sm font-extrabold text-white disabled:opacity-40"
+              >
+                บันทึก
+              </button>
+              <button type="button" onClick={() => setEditing(false)} className="rounded-full border border-petflow-line px-4 text-sm font-bold">
+                ยกเลิก
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div>
+            <p className="text-xs font-bold text-brown-soft">ออกเอกสารในนาม {saved ? "" : "(ยังไม่ได้ยืนยัน)"}</p>
+            <p className="font-bold">
+              {buyer.name || "-"}
+              {buyer.branch ? ` (${buyer.branch})` : ""}
+            </p>
+            {buyer.taxId && <p className="text-xs">เลขประจำตัวผู้เสียภาษี {buyer.taxId}</p>}
+            {buyer.address && <p className="whitespace-pre-line text-xs">{buyer.address}</p>}
+            {isOwner && (
+              <button type="button" onClick={() => setEditing(true)} className="mt-1 text-xs font-bold text-latte-deep underline">
+                {saved ? "แก้ข้อมูลออกเอกสาร" : "ตรวจและยืนยันข้อมูลออกเอกสาร"}
+              </button>
+            )}
+          </div>
+        )}
+        {docs.length > 0 ? (
+          <ul className="divide-y divide-petflow-line border-t border-petflow-line">
+            {docs.map((d) => (
+              <li key={d.id} className="flex items-center justify-between gap-2 py-2">
+                <div className="min-w-0">
+                  <p className="text-sm font-bold">
+                    {DOC_LABEL[d.kind]} {d.docNo}
+                  </p>
+                  <p className="text-[11px] text-brown-soft">
+                    {thaiDate(d.issuedAt)} · {d.amount.toLocaleString()} บาท
+                  </p>
+                </div>
+                <a href={d.url} target="_blank" rel="noreferrer" className="shrink-0 text-xs font-bold text-latte-deep underline">
+                  เปิด / PDF
+                </a>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-xs text-brown-soft">ยังไม่มีเอกสาร ใบแจ้งหนี้ออกให้ตอนส่งบิล ใบเสร็จออกให้ตอนอนุมัติสลิป</p>
+        )}
+      </div>
+    </section>
+  );
+}
+
 /** ค่าบริการ PetFlow — ร้านเลือกแพ็กเกจ โอนเงิน อัปสลิป แล้วรอผู้ดูแลระบบอนุมัติ */
 export default function SubscriptionPage() {
   const [data, setData] = useState<Data | null>(null);
@@ -259,6 +398,8 @@ export default function SubscriptionPage() {
       </div>
 
       <BillLineCard isOwner={isOwner} />
+
+      <BillDocsCard isOwner={isOwner} />
 
       {isOwner && (
         <section>

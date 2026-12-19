@@ -13,6 +13,7 @@ import {
   type Plan,
   type TenantPayment,
 } from "./subscription-store";
+import { createQuote, docItemLabel, invoiceForDue, KIND_LABEL, platformDocUrl, receiptForPayment, type PlatformDoc } from "./platform-docs";
 
 /**
  * ส่งบิลค่าบริการระบบให้ร้านทาง LINE (ไม่ใช่บิลลูกค้าของร้าน)
@@ -201,10 +202,14 @@ export function buildShopBillFlex(d: {
   days: number | null;
   bank: { bankName: string; accountNo: string; accountName: string; promptpay: string; note: string };
   payUrl: string;
+  /** ลิงก์ใบแจ้งหนี้ (เอกสาร A4) */
+  docUrl?: string;
+  docNo?: string;
 }) {
   const due = dueLine(d.days);
   const body: Record<string, unknown>[] = [
     { type: "text", text: d.shopName, weight: "bold", size: "md", color: "#333333", wrap: true },
+    ...(d.docNo ? [row("เลขที่", d.docNo)] : []),
     row("แพ็กเกจ", d.planText),
     row("ครบกำหนด", d.dueDate ? thaiDate(d.dueDate) : "ชำระครั้งแรก"),
     { type: "separator", margin: "md" },
@@ -246,7 +251,13 @@ export function buildShopBillFlex(d: {
       footer: {
         type: "box",
         layout: "vertical",
-        contents: [{ type: "button", style: "primary", color: ACTION, height: "sm", action: { type: "uri", label: "แนบสลิปชำระเงิน", uri: d.payUrl } }],
+        spacing: "sm",
+        contents: [
+          { type: "button", style: "primary", color: ACTION, height: "sm", action: { type: "uri", label: "แนบสลิปชำระเงิน", uri: d.payUrl } },
+          ...(d.docUrl
+            ? [{ type: "button", style: "secondary", height: "sm", action: { type: "uri", label: "📄 ดูใบแจ้งหนี้", uri: d.docUrl } }]
+            : []),
+        ],
       },
     },
   };
@@ -288,9 +299,15 @@ async function billFor(t: TenantBillRow, payments?: TenantPayment[]) {
   const plan: Plan = list.find((p) => p.status === "approved")?.plan || "month";
   const branches = Number(t.branch_limit) >= 2 ? 2 : 1;
   const amount = planPrice(settings, plan, branches);
+  // ใบแจ้งหนี้ A4 ของรอบนี้ (ออกครั้งเดียวต่อรอบ) — ออกไม่ได้ก็ยังส่งการ์ดบิลได้
+  const doc = amount
+    ? await invoiceForDue({ tenantId: t.id, plan, branches, amount, dueDate: t.due_date }).catch(() => null)
+    : null;
   return {
     pending: list.some((p) => p.status === "pending"),
     flex: buildShopBillFlex({
+      docUrl: doc ? platformDocUrl(doc.id) : undefined,
+      docNo: doc?.docNo,
       shopName: t.name,
       planText: `${PLAN_LABEL[plan]}${branches === 2 ? " · 2 สาขา" : ""}`,
       amount,
@@ -341,8 +358,21 @@ export async function runShopBillReminders() {
 
 /** แจ้งผลอนุมัติ/ไม่อนุมัติสลิปทาง LINE (ร้านที่ผูกไว้) — ส่งไม่ได้ไม่เป็นไร */
 export async function notifyPaymentDecision(p: TenantPayment) {
+  // ใบเสร็จออกทุกครั้งที่อนุมัติ (ร้านเปิดดูได้ในหน้าค่าบริการ แม้ยังไม่ได้ผูก LINE)
+  const receipt = p.status === "approved" ? await receiptForPayment(p).catch(() => null) : null;
   const [t] = await tenantRows({ id: p.tenantId }).catch(() => []);
   if (!t?.billing_line_user_id) return;
+  if (receipt) {
+    await pushAsPlatform(t.billing_line_user_id, [
+      docFlex({
+        header: "✅ ได้รับค่าบริการแล้ว ขอบคุณค่ะ",
+        doc: receipt,
+        shopName: t.name,
+        extra: `ใช้งานได้ถึง ${p.dueAfter ? thaiDate(p.dueAfter) : "-"}`,
+      }),
+    ]).catch(() => null);
+    return;
+  }
   const text =
     p.status === "approved"
       ? `✅ ได้รับค่าบริการ ${p.amount.toLocaleString()} บาทแล้ว ขอบคุณค่ะ\nร้าน ${t.name} ใช้งานได้ถึง ${p.dueAfter ? thaiDate(p.dueAfter) : "-"}`
@@ -354,4 +384,70 @@ export async function notifyPaymentDecision(p: TenantPayment) {
 export async function listBillingLineStatus() {
   const rows = await tenantRows().catch(() => [] as TenantBillRow[]);
   return rows.map((t) => ({ tenantId: t.id, linked: !!t.billing_line_user_id, lineName: t.billing_line_name || "", dueDate: t.due_date }));
+}
+
+/** การ์ดส่งเอกสาร (ใบเสนอราคา/ใบเสร็จ) — สรุปยอด + ปุ่มเปิดเอกสาร A4 */
+function docFlex(d: { header: string; doc: PlatformDoc; shopName: string; extra?: string }) {
+  const label = KIND_LABEL[d.doc.kind];
+  return {
+    type: "flex",
+    altText: `${label} ${d.doc.docNo} ${d.doc.amount.toLocaleString()} บาท`.slice(0, 100),
+    contents: {
+      type: "bubble",
+      header: {
+        type: "box",
+        layout: "vertical",
+        backgroundColor: HEADER,
+        paddingAll: "16px",
+        contents: [{ type: "text", text: d.header, color: "#FFFFFF", weight: "bold", size: "md", wrap: true }],
+      },
+      body: {
+        type: "box",
+        layout: "vertical",
+        paddingAll: "16px",
+        contents: [
+          { type: "text", text: d.shopName, weight: "bold", size: "md", color: "#333333", wrap: true },
+          row(label, d.doc.docNo),
+          { type: "text", text: docItemLabel(d.doc), size: "xs", color: "#6B6B6B", wrap: true, margin: "md" },
+          { type: "separator", margin: "md" },
+          {
+            type: "box",
+            layout: "horizontal",
+            margin: "md",
+            contents: [
+              { type: "text", text: "จำนวนเงิน", size: "sm", weight: "bold", color: "#333333", flex: 3, gravity: "center" },
+              { type: "text", text: `${d.doc.amount.toLocaleString()} บาท`, size: "lg", weight: "bold", color: ACTION, flex: 5, align: "end" },
+            ],
+          },
+          ...(d.extra ? [{ type: "text", text: d.extra, size: "xs", color: "#6B6B6B", wrap: true, margin: "sm" }] : []),
+        ],
+      },
+      footer: {
+        type: "box",
+        layout: "vertical",
+        contents: [
+          { type: "button", style: "primary", color: ACTION, height: "sm", action: { type: "uri", label: `📄 เปิด${label}`, uri: platformDocUrl(d.doc.id) } },
+        ],
+      },
+    },
+  };
+}
+
+/** ผู้ดูแลระบบออกใบเสนอราคาให้ร้าน แล้วส่งทาง LINE (ร้านยังไม่ผูก LINE = ออกเอกสารอย่างเดียว คืนลิงก์ไว้ส่งเอง) */
+export async function sendQuote(tenantId: string, plan: Plan, branchesIn?: number) {
+  const [t] = await tenantRows({ id: tenantId });
+  if (!t) throw new Error("ไม่พบร้านนี้");
+  const settings = await getBillingSettings();
+  const branches = (branchesIn ?? Number(t.branch_limit)) >= 2 ? 2 : 1;
+  const amount = planPrice(settings, plan, branches);
+  if (!amount) throw new Error("ยังไม่ได้ตั้งราคาแพ็กเกจนี้");
+  const doc = await createQuote({ tenantId, plan, branches, amount });
+  let sent = false;
+  if (t.billing_line_user_id) {
+    await pushAsPlatform(t.billing_line_user_id, [
+      docFlex({ header: "📝 ใบเสนอราคาค่าบริการระบบ", doc, shopName: t.name, extra: "ยืนราคา 30 วัน" }),
+    ]);
+    sent = true;
+  }
+  return { doc, url: platformDocUrl(doc.id), sent };
 }
