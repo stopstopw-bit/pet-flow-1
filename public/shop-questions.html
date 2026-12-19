@@ -137,13 +137,13 @@ const countOf = (id, max) => { const x = A(id); if (!x) return 0; const n = pars
 
 // ราคาโปรโมชั่นค่าบริการ PetFlow (เจ้าของระบบ 2026-11-11) — แก้ราคาที่นี่ที่เดียว
 const PRICES = [
-  {who:"ร้านสาขาเดียว", month:790, year:7900},
-  {who:"ร้าน 2 สาขา", month:990, year:9900},
+  {who:"ร้านสาขาเดียว", month:790, year:7990},
+  {who:"ร้าน 2 สาขา", month:990, year:9990},
 ];
 const baht = n => n.toLocaleString("th-TH");
 const PRICE_BOX = `<div class="price"><b>ค่าบริการ PetFlow (ราคาโปรโมชั่น)</b><table><tr><th></th><td>รายเดือน</td><td>รายปี</td></tr>`
   + PRICES.map(p => `<tr><th>${p.who}</th><td>${baht(p.month)} บาท</td><td>${baht(p.year)} บาท</td></tr>`).join("")
-  + `</table><small>จ่ายรายปี = แถมฟรี 2 เดือน (จ่าย 10 เดือน ใช้ 12 เดือน)</small></div>`;
+  + `</table><small>จ่ายรายปีถูกกว่าจ่ายรายเดือน</small></div>`;
 
 const SECTIONS = [
  {title:"ข้อมูลร้าน", lead:"ข้อมูลที่ลูกค้าจะเห็นในแอปและใน LINE", qs:[
