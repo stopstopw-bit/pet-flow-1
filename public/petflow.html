@@ -415,6 +415,74 @@
   .pf-foot-links { display:flex; flex-wrap:wrap; justify-content:center; gap: 6px 16px; margin: 26px auto 0; max-width: 820px; font-size: 13px; }
   .pf-foot-links a { color: inherit; opacity: 0.8; text-decoration: none; }
   .pf-foot-links a:hover { text-decoration: underline; opacity: 1; }
+
+  /* ═══ v5 (2026-12-19): อ่านง่าย ตัวหนังสือน้อย มีภาพหน้าจอจริงแค่บางส่วน ═══ */
+  .pf-tagline { max-width: 30ch; }
+  .pf5-hero-ctas { display:flex; flex-wrap:wrap; gap:12px; margin-top: 28px; }
+  @media (max-width: 880px) { .pf5-hero-copy { text-align:center; } .pf5-hero-ctas { justify-content:center; } .pf-tagline { margin-left:auto; margin-right:auto; } }
+  .pf5-hero-ctas .pf-cta { margin-top:0; }
+  .pf5-ghost { display:inline-block; padding: 14px 26px; border-radius:999px; border:1.5px solid rgba(18,181,205,0.45); color: var(--aqua-dim); font-weight:800; font-size:15px; text-decoration:none; background:#fff; }
+  .pf5-ghost:hover { background: var(--aqua-soft); }
+
+  .pf5-device { position:relative; padding:0; width: min(300px, 76vw); margin: 0 auto; }
+  .pf5-device .pf5-frame { background:#fff; border:1px solid var(--line); border-radius: 40px; padding: 10px; box-shadow: 0 40px 80px -34px rgba(18,181,205,0.55), 0 20px 46px -26px rgba(35,37,92,0.3); transform: rotate(-2deg); }
+  .pf5-device img { display:block; width:100%; height:auto; border-radius: 30px; }
+  .pf5-bubble { position:absolute; background:#fff; border:1px solid var(--line); border-radius:16px; padding:10px 14px; font-size:13px; font-weight:800; box-shadow: 0 16px 34px -18px rgba(35,37,92,0.4); white-space:nowrap; animation: pf-float 5s ease-in-out infinite; }
+  .pf5-bubble small { display:block; font-weight:600; font-size:11px; color:var(--text-dim); }
+  .pf5-bubble.b1 { top: 30%; left: -30%; }
+  .pf5-bubble.b2 { bottom: 14%; right: -20%; animation-delay: -2.5s; }
+  @media (max-width: 520px) { .pf5-bubble.b1 { left: -8%; } .pf5-bubble.b2 { right: -6%; } }
+  @keyframes pf-float { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-8px) } }
+
+  .pf5-center { text-align:center; }
+  .pf5-center .pf-lead { margin-left:auto; margin-right:auto; }
+
+  .pf5-steps { display:grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: clamp(26px, 4vw, 40px); counter-reset: st; }
+  @media (max-width: 760px) { .pf5-steps { gap: 8px; } .pf5-step { padding: 34px 8px 14px; border-radius: 16px; } .pf5-step .em { font-size: 30px; } .pf5-step b { font-size: 14.5px; margin-top: 8px; } .pf5-step span { font-size: 11.5px; } .pf5-step::before { width:20px; height:20px; font-size:11px; top:8px; left:8px; } }
+  .pf5-step { position:relative; background:#fff; border:1px solid var(--line); border-radius: 22px; padding: 26px 22px 22px; text-align:center; box-shadow: 0 16px 34px -26px rgba(35,37,92,0.45); }
+  .pf5-step:nth-child(1) { background: linear-gradient(160deg, #fff, var(--aqua-soft)); }
+  .pf5-step:nth-child(2) { background: linear-gradient(160deg, #fff, #ffe9f2); }
+  .pf5-step:nth-child(3) { background: linear-gradient(160deg, #fff, #fff5d6); }
+  .pf5-step .em { font-size: 40px; line-height:1; }
+  .pf5-step b { display:block; margin-top: 12px; font-size: 18px; font-weight:800; }
+  .pf5-step span { display:block; margin-top: 4px; font-size: 14px; color: var(--text-dim); }
+  .pf5-step::before { counter-increment: st; content: counter(st); position:absolute; top:14px; left:16px; width:26px; height:26px; border-radius:50%; background: var(--text); color:#fff; font-size:13px; font-weight:800; display:grid; place-items:center; }
+
+  .pf5-real { display:grid; grid-template-columns: 1.55fr 1fr; gap: 22px; margin-top: clamp(28px, 4vw, 44px); align-items:start; }
+  @media (max-width: 900px) { .pf5-real { grid-template-columns: 1fr; } }
+  .pf5-real-side { display:grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .pf5-shot { margin:0; }
+  .pf5-shot .win { background:#fff; border:1px solid var(--line); border-radius: 18px; overflow:hidden; box-shadow: 0 26px 50px -30px rgba(35,37,92,0.45); }
+  .pf5-shot .win .bar { display:flex; gap:6px; padding: 10px 14px; background: linear-gradient(90deg, #fff6fa, var(--aqua-soft)); border-bottom:1px solid var(--line); }
+  .pf5-shot .win .bar i { width:10px; height:10px; border-radius:50%; background:#ffb3d1; }
+  .pf5-shot .win .bar i:nth-child(2) { background:#ffe08a; } .pf5-shot .win .bar i:nth-child(3) { background:#9be6f1; }
+  .pf5-shot img { display:block; width:100%; height:auto; }
+  .pf5-shot .ph { background:#fff; border:1px solid var(--line); border-radius: 26px; padding: 7px; box-shadow: 0 22px 44px -28px rgba(35,37,92,0.45); }
+  .pf5-shot .ph img { border-radius: 20px; }
+  .pf5-shot figcaption { margin-top: 12px; font-size: 14px; color: var(--text-dim); text-align:center; }
+  .pf5-shot figcaption b { display:block; color: var(--text); font-size: 16px; font-weight: 800; }
+
+  .pf5-vs { display:grid; gap: 10px; max-width: 760px; margin: clamp(24px, 4vw, 36px) auto 0; }
+  .pf5-vs-row { display:grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items:center; }
+  .pf5-vs-row .a, .pf5-vs-row .b { border-radius: 14px; padding: 13px 16px; font-size: 15px; }
+  .pf5-vs-row .a { background:#fff4f4; border:1px solid #ffd9d9; color:#9b3a3a; text-decoration: line-through; text-decoration-color: rgba(155,58,58,0.35); }
+  .pf5-vs-row .b { background:#effcf4; border:1px solid #bdeccd; color:#166534; font-weight:800; }
+  .pf5-vs-row .arr { color: var(--aqua); font-weight:800; font-size: 20px; }
+  @media (max-width: 560px) { .pf5-vs-row { grid-template-columns: 1fr; gap: 4px; } .pf5-vs-row .arr { display:none; } }
+
+  .pf5-chips { display:flex; flex-wrap:wrap; justify-content:center; gap: 10px; margin-top: clamp(22px, 3vw, 32px); }
+  .pf5-chip { display:inline-flex; align-items:center; gap:8px; background:#fff; border:1px solid var(--line); border-radius:999px; padding: 10px 16px; font-size: 14.5px; font-weight: 700; color: var(--text); text-decoration:none; box-shadow: 0 10px 22px -20px rgba(35,37,92,0.5); }
+  a.pf5-chip:hover { border-color: rgba(18,181,205,0.6); background: var(--aqua-soft); }
+  .pf5-more-note { margin-top: 18px; font-size: 14px; color: var(--text-dim); text-align:center; }
+
+  .pf5-price { display:grid; grid-template-columns: repeat(2, minmax(0, 320px)); justify-content:center; gap: 18px; margin-top: clamp(24px, 4vw, 36px); }
+  @media (max-width: 640px) { .pf5-price { grid-template-columns: 1fr; } }
+  .pf5-plan { background:#fff; border:1px solid var(--line); border-radius: 22px; padding: 26px 22px; text-align:center; box-shadow: 0 18px 38px -28px rgba(35,37,92,0.5); }
+  .pf5-plan.hot { border: 2px solid var(--pink); }
+  .pf5-plan .nm { font-size: 15px; font-weight: 800; color: var(--text-dim); }
+  .pf5-plan .pr { margin-top: 6px; font-size: 40px; font-weight: 800; letter-spacing:-0.02em; }
+  .pf5-plan .pr small { font-size: 15px; color: var(--text-dim); font-weight:700; }
+  .pf5-plan .yr { margin-top: 4px; font-size: 13.5px; color: var(--good); font-weight: 800; }
 </style>
 
 <div class="petflow">
@@ -422,254 +490,124 @@
   <!-- ═══════════ HERO ═══════════ -->
   <header class="pf-hero">
     <div class="pf-wrap pf-hero-grid">
-      <div>
+      <div class="pf5-hero-copy">
         <img class="pf-brand" src="/petflow-logo.png" alt="PetFlow — Better care, happy pets" width="1100" height="355" />
-        <span class="pf-eyebrow">Live จากร้านจริง — ใช้งานทุกวัน</span>
+        <span class="pf-eyebrow">ใช้งานจริงในร้านทุกวัน</span>
         <h1 class="pf-logo"><span class="pf-h1-kw">ระบบจัดการร้านอาบน้ำสัตว์ &amp; โรงแรมสัตว์เลี้ยง</span>ร้านสัตว์เลี้ยงที่<span class="flow">ทำงานเองได้</span></h1>
-        <p class="pf-tagline"><b>จองคิว เก็บเงิน ตามลูกค้า สรุปข้อมูล</b> — ครบในระบบเดียว บนแชท LINE ที่ลูกค้าใช้อยู่แล้ว</p>
-        <div class="pf-hero-stats">
-          <div class="pf-stat"><div class="n">80%</div><div class="l">ลดงานแชทตอบมือ</div></div>
-          <div class="pf-stat"><div class="n">0 บาท</div><div class="l">มัดจำตกหล่น — ผูกบิลอัตโนมัติ</div></div>
-          <div class="pf-stat"><div class="n">24 ชม.</div><div class="l">ระบบตอบลูกค้าแทนคุณ</div></div>
+        <p class="pf-tagline">ลูกค้า<b>จองเองใน LINE</b> ร้านไม่ต้องเฝ้าแชท</p>
+        <div class="pf5-hero-ctas">
+          <a class="pf-cta" href="/shop-questions">📅 นัดดูเดโม</a>
+          <a class="pf5-ghost" href="#price">ดูราคา</a>
         </div>
       </div>
 
       <figure style="margin:0">
-        <div class="pf-cap-grid">
-          <div class="pf-cap-tile"><span class="em">📲</span><b>ลูกค้าจองเองใน LINE</b></div>
-          <div class="pf-cap-tile"><span class="em">📅</span><b>ปฏิทินนัด + ห้องพัก</b></div>
-          <div class="pf-cap-tile"><span class="em">💳</span><b>บิล มัดจำ ใบเสร็จ</b></div>
-          <div class="pf-cap-tile"><span class="em">🤖</span><b>แจ้งเตือนลูกค้าอัตโนมัติ</b></div>
-          <div class="pf-cap-tile"><span class="em">💎</span><b>แต้ม คูปอง สมาชิก</b></div>
-          <div class="pf-cap-tile"><span class="em">📊</span><b>สรุปร้านทุกวัน</b></div>
+        <div class="pf5-device">
+          <div class="pf5-frame"><img src="/home/phone-app.webp" alt="หน้าแอปลูกค้าใน LINE: จองคิว ห้องพัก คูปอง" width="585" height="996" fetchpriority="high" /></div>
+          <div class="pf5-bubble b1">📲 จองคิวแล้ว<small>น้องมะลิ · 10:30 น.</small></div>
+          <div class="pf5-bubble b2">✅ ยืนยันนัดอัตโนมัติ<small>ส่งทาง LINE ให้เอง</small></div>
         </div>
-        <figcaption class="pf-phone-caption">ทุกงานของร้าน <b>อยู่ในระบบเดียว</b> — ร้านใช้บนเว็บ ลูกค้าใช้ผ่าน LINE</figcaption>
       </figure>
     </div>
   </header>
 
-  <!-- ═══════════ BEFORE / AFTER ═══════════ -->
-  <section class="pf-section">
+  <!-- ═══════════ 3 ขั้น ═══════════ -->
+  <section class="pf-section pf5-center">
+    <div class="pf-wrap">
+      <p class="pf-kicker">ง่ายแค่ 3 ขั้น</p>
+      <h2 class="pf-h2">งานหน้าร้าน <span class="glow">เบาลงทันที</span></h2>
+      <div class="pf5-steps">
+        <div class="pf5-step"><span class="em">📲</span><b>ลูกค้าจองเอง</b><span>ผ่าน LINE ได้ 24 ชม.</span></div>
+        <div class="pf5-step"><span class="em">🤖</span><b>ระบบตามให้</b><span>ยืนยัน เตือนนัด แจ้งยอด</span></div>
+        <div class="pf5-step"><span class="em">💰</span><b>ร้านเก็บเงินครบ</b><span>บิล มัดจำ สรุปยอดให้เอง</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════ ภาพหน้าจอจริง (ตั้งใจโชว์แค่บางหน้า ไม่เปิดทุกฟังก์ชัน) ═══════════ -->
+  <section class="pf-section" id="screens">
+    <div class="pf-wrap pf5-center">
+      <p class="pf-kicker">หน้าจอจริง</p>
+      <h2 class="pf-h2">หน้าตาใช้ง่าย <span class="glow">ทั้งร้านและลูกค้า</span></h2>
+      <div class="pf5-real">
+        <figure class="pf5-shot">
+          <div class="win"><div class="bar"><i></i><i></i><i></i></div><img src="/home/calendar.webp" alt="ตารางนัดของร้าน เห็นคิวอาบน้ำและห้องพักทั้งเดือน" width="1200" height="890" loading="lazy" /></div>
+          <figcaption><b>ตารางนัดทั้งร้าน</b>อาบน้ำ + ห้องพัก ในปฏิทินเดียว</figcaption>
+        </figure>
+        <div class="pf5-real-side">
+          <figure class="pf5-shot">
+            <div class="ph"><img src="/home/line-card.webp" alt="การ์ดยืนยันนัดที่ลูกค้าได้รับใน LINE" width="560" height="652" loading="lazy" /></div>
+            <figcaption><b>การ์ด LINE</b>ส่งให้ลูกค้าเอง</figcaption>
+          </figure>
+          <figure class="pf5-shot">
+            <div class="ph"><img src="/home/phone-rooms.webp" alt="หน้าห้องพักที่ลูกค้าเห็นใน LINE พร้อมราคา" width="585" height="996" loading="lazy" /></div>
+            <figcaption><b>ห้องพัก + ราคา</b>ลูกค้าดูเองก่อนจอง</figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════ ก่อน / หลัง ═══════════ -->
+  <section class="pf-section pf5-center">
     <div class="pf-wrap">
       <p class="pf-kicker">ทำไมต้องเปลี่ยน</p>
-      <h2 class="pf-h2">วันของคุณตอนนี้ vs วันของคุณกับ <span class="glow">PetFlow</span></h2>
-
-      <div class="pf-ba">
-        <div class="pf-ba-col before">
-          <p class="pf-ba-title">😩 ไม่มีระบบ</p>
-          <ul class="pf-ba-list">
-            <li><span class="ic">💬</span><span>เฝ้าแชททั้งวัน — <b>ลืมตอบ = เสียลูกค้า</b></span></li>
-            <li><span class="ic">📝</span><span>จดคิวใส่กระดาษ/ไลน์ส่วนตัว <b>ตกหล่น จองซ้อน</b></span></li>
-            <li><span class="ic">💸</span><span>มัดจำโอนมาแล้ว... <b>แต่ใครจด? หักบิลหรือยัง?</b></span></li>
-            <li><span class="ic">🧠</span><span>ประวัติน้องอยู่ในหัวพนักงาน — <b>คนออก ความรู้หาย</b></span></li>
-            <li><span class="ic">📄</span><span>ข้อมูลกระจัดกระจาย <b>อยากดูสรุปร้านต้องนั่งรวมเอง</b></span></li>
-            <li><span class="ic">🧮</span><span>สิ้นเดือนนั่งนับว่าช่างทำกี่ตัว <b>ค่าคอมคิดพลาด ทะเลาะกัน</b></span></li>
-          </ul>
-        </div>
-        <div class="pf-ba-col after">
-          <p class="pf-ba-title">⚡ มี PetFlow</p>
-          <ul class="pf-ba-list">
-            <li><span class="ic">🤖</span><span>ระบบส่งการ์ดยืนยัน เตือนนัด เก็บเงิน <b>เองทั้งหมด</b></span></li>
-            <li><span class="ic">📅</span><span>ปฏิทินกลาง 1 นัด = 1 บิล <b>ซ้อนไม่ได้ หลุดไม่ได้</b></span></li>
-            <li><span class="ic">🔗</span><span>มัดจำ<b>ผูกบิลอัตโนมัติ</b> ยอดคงเหลือคำนวณให้เสร็จ</span></li>
-            <li><span class="ic">🗂️</span><span>โปรไฟล์สัตว์เลี้ยงถาวร <b>อยู่ในระบบตลอดไป</b></span></li>
-            <li><span class="ic">📊</span><span>สรุปร้านส่งถึงมือทุกวัน + <b>ข้อมูลไหลลง Google Sheets อัตโนมัติ</b></span></li>
-            <li><span class="ic">💰</span><span>ทุกคิวที่ช่างกดเสร็จ <b>นับเป็นค่าคอมให้เอง</b> สิ้นเดือนกดจ่ายได้เลย</span></li>
-          </ul>
-        </div>
+      <h2 class="pf-h2">เลิกปวดหัวกับ<span class="glow">เรื่องเดิม ๆ</span></h2>
+      <div class="pf5-vs">
+        <div class="pf5-vs-row"><span class="a">เฝ้าแชททั้งวัน</span><span class="arr">→</span><span class="b">ลูกค้าจองเอง</span></div>
+        <div class="pf5-vs-row"><span class="a">จดคิวกระดาษ จองซ้อน</span><span class="arr">→</span><span class="b">ปฏิทินเดียว ไม่ซ้อน</span></div>
+        <div class="pf5-vs-row"><span class="a">มัดจำหาย ลืมหักบิล</span><span class="arr">→</span><span class="b">ผูกบิลให้อัตโนมัติ</span></div>
+        <div class="pf5-vs-row"><span class="a">สิ้นเดือนนั่งนับค่าคอม</span><span class="arr">→</span><span class="b">ระบบคิดให้เสร็จ</span></div>
       </div>
     </div>
   </section>
 
-  <!-- ═══════════ SOLUTIONS (ลิงก์ไปหน้า SEO แต่ละประเภทร้าน) ═══════════ -->
-  <section class="pf-section">
+  <!-- ═══════════ ทำอะไรได้อีก (สั้น ๆ ไม่ลงรายละเอียด) ═══════════ -->
+  <section class="pf-section pf5-center" id="features">
     <div class="pf-wrap">
-      <p class="pf-kicker">PetFlow สำหรับร้านแบบไหน</p>
-      <h2 class="pf-h2">ระบบเดียว ใช้ได้ทั้ง<span class="glow">ร้านอาบน้ำ กรูมมิ่ง และโรงแรมสัตว์เลี้ยง</span></h2>
-      <div class="pf-sol">
-        <a href="/pet-grooming-software"><span class="em">🛁</span><b>โปรแกรมร้านอาบน้ำตัดขนสัตว์ ร้านกรูมมิ่ง</b><span>จองคิว บอร์ดคิวช่าง ฟอร์มก่อนอาบน้ำ ค่าคอมช่าง</span></a>
-        <a href="/pet-hotel-software"><span class="em">🏨</span><b>ระบบจัดการโรงแรมสัตว์เลี้ยง รับฝากหมาแมว</b><span>ห้องพัก เช็คอิน-เอาท์ ข้อตกลงเข้าพัก มัดจำ</span></a>
-        <a href="/pet-hotel-grooming-software"><span class="em">🏡</span><b>ระบบร้านโรงแรมและอาบน้ำสัตว์เลี้ยง ในโปรแกรมเดียว</b><span>ห้องพัก + คิวอาบน้ำ ปฏิทินเดียว บิลเดียว</span></a>
-        <a href="/cat-hotel-software"><span class="em">🐱</span><b>โปรแกรมโรงแรมแมว ระบบรับฝากแมว</b><span>ห้องว่างรายวัน วัคซีนแมว เช็คลิสต์อาหาร ทราย ยา</span></a>
-        <a href="/pet-booking-system"><span class="em">📅</span><b>ระบบจองคิวร้านสัตว์เลี้ยงผ่าน LINE</b><span>ลูกค้าจองเอง 24 ชม. ยืนยันและเตือนนัดอัตโนมัติ</span></a>
-        <a href="/pet-shop-pos"><span class="em">🧾</span><b>โปรแกรมออกบิล ใบเสร็จ ขายหน้าร้านสัตว์เลี้ยง</b><span>ออกบิล ใบเสร็จ คอร์สเหมา บัญชีรายรับรายจ่าย</span></a>
-        <a href="/pet-shop-crm"><span class="em">💎</span><b>ระบบสมาชิก สะสมแต้ม ร้านสัตว์เลี้ยง</b><span>แต้มสะสม คูปองวันเกิด ตามลูกค้าที่หายไป</span></a>
+      <p class="pf-kicker">ครบในระบบเดียว</p>
+      <h2 class="pf-h2">ทำอะไรได้<span class="glow">อีกบ้าง</span></h2>
+      <div class="pf5-chips">
+        <span class="pf5-chip">🛁 คิวอาบน้ำ</span>
+        <span class="pf5-chip">🏨 ห้องพัก</span>
+        <span class="pf5-chip">🧾 บิล · ใบเสร็จ</span>
+        <span class="pf5-chip">🐾 ประวัติน้อง</span>
+        <span class="pf5-chip">💉 แนบวัคซีน</span>
+        <span class="pf5-chip">✍️ เซ็นข้อตกลง</span>
+        <span class="pf5-chip">💎 แต้ม · คูปอง</span>
+        <span class="pf5-chip">💵 ค่าคอมช่าง</span>
+        <span class="pf5-chip">📊 สรุปยอดร้าน</span>
+        <span class="pf5-chip">🏪 หลายสาขา</span>
+      </div>
+      <p class="pf5-more-note">และอีกเยอะ — นัดดูเดโมเพื่อดูของจริงทั้งหมด</p>
+    </div>
+  </section>
+
+  <!-- ═══════════ ร้านแบบไหน (ลิงก์ไปหน้า SEO) ═══════════ -->
+  <section class="pf-section pf5-center">
+    <div class="pf-wrap">
+      <p class="pf-kicker">เหมาะกับร้านแบบไหน</p>
+      <h2 class="pf-h2">ใช้ได้ทั้ง<span class="glow">ร้านอาบน้ำ และโรงแรมสัตว์เลี้ยง</span></h2>
+      <div class="pf5-chips">
+        <a class="pf5-chip" href="/pet-grooming-software">🛁 ร้านอาบน้ำตัดขน กรูมมิ่ง</a>
+        <a class="pf5-chip" href="/pet-hotel-software">🏨 โรงแรมสัตว์เลี้ยง รับฝากหมาแมว</a>
+        <a class="pf5-chip" href="/pet-hotel-grooming-software">🏡 โรงแรม + อาบน้ำ ในร้านเดียว</a>
+        <a class="pf5-chip" href="/cat-hotel-software">🐱 โรงแรมแมว</a>
+        <a class="pf5-chip" href="/pet-booking-system">📅 ระบบจองคิวผ่าน LINE</a>
+        <a class="pf5-chip" href="/pet-shop-pos">🧾 ออกบิล ขายหน้าร้าน</a>
+        <a class="pf5-chip" href="/pet-shop-crm">💎 สมาชิก สะสมแต้ม</a>
       </div>
     </div>
   </section>
 
-  <!-- ═══════════ ฝั่งร้าน: ทำอะไรได้บ้าง (ไม่ใช้ภาพหน้าจอ) ═══════════ -->
-  <section class="pf-section" id="screens">
+  <!-- ═══════════ ราคา (ตรงกับ FAQ + JSON-LD ด้านบน — แก้คู่กัน) ═══════════ -->
+  <section class="pf-section pf5-center" id="price">
     <div class="pf-wrap">
-      <p class="pf-kicker">หลังบ้านร้าน</p>
-      <h2 class="pf-h2">ทุกงานของร้าน <span class="glow">อยู่ในมือถือเครื่องเดียว</span></h2>
-      <p class="pf-lead">งานที่ระบบช่วยร้านได้ทุกวัน ใช้ได้ทั้งมือถือ แท็บเล็ต และคอม</p>
-      <div class="pf-feats">
-        <div class="pf-feat"><span class="em">🏠</span><b>หน้าแรกหลังบ้าน</b><span>เห็นงานทั้งวันในหน้าเดียว</span></div>
-        <div class="pf-feat"><span class="em">🗓️</span><b>ตารางนัด</b><span>อาบน้ำ เข้าพัก เช็คอิน-เอาท์ รวมในปฏิทินเดียว</span></div>
-        <div class="pf-feat"><span class="em">🏨</span><b>เช็คห้องว่าง</b><span>รู้ทันทีว่าห้องไหนว่างช่วงไหน</span></div>
-        <div class="pf-feat"><span class="em">🧾</span><b>คิดเงิน · ออกบิล</b><span>ออกบิลและส่งแจ้งยอดทาง LINE</span></div>
-        <div class="pf-feat"><span class="em">🐾</span><b>ลูกค้า + น้อง</b><span>ข้อมูลลูกค้าและสัตว์เลี้ยงอยู่ที่เดียว ค้นหาได้ง่าย</span></div>
-        <div class="pf-feat"><span class="em">💰</span><b>รายรับ-รายจ่าย</b><span>บิลที่จ่ายแล้วลงบัญชีให้เอง</span></div>
-        <div class="pf-feat"><span class="em">🎯</span><b>โปรโมชั่น</b><span>ตั้งโปรเองและส่งหาลูกค้าทาง LINE</span></div>
-        <div class="pf-feat"><span class="em">🛁</span><b>คิวอาบน้ำวันนี้</b><span>ทั้งทีมเห็นคิวตรงกันทุกเครื่อง</span></div>
-        <div class="pf-feat"><span class="em">✅</span><b>ดูแลน้องที่พัก</b><span>เช็คลิสต์ดูแลรายวันสำหรับทีมงาน</span></div>
-        <div class="pf-feat"><span class="em">💵</span><b>เงินเดือน & ค่าคอม</b><span>คิดค่าคอมจากงานจริง ไม่ต้องนั่งนับ</span></div>
-        <div class="pf-feat"><span class="em">🏅</span><b>ผลงานพนักงาน</b><span>ดูผลงานแต่ละคนได้ทุกเดือน</span></div>
-        <div class="pf-feat"><span class="em">📊</span><b>สรุปข้อมูลร้าน</b><span>รู้ว่าบริการไหนขายดี ห้องไหนเต็ม</span></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ═══════════ ฝั่งลูกค้า: แอปใน LINE + ฟอร์มก่อนวันนัด ═══════════ -->
-  <section class="pf-section" id="intake">
-    <div class="pf-wrap">
-      <p class="pf-kicker">ฝั่งลูกค้า</p>
-      <h2 class="pf-h2">ลูกค้าจอง กรอกข้อมูล แนบวัคซีน <span class="glow">เองใน LINE</span></h2>
-      <div class="pf-feats">
-        <div class="pf-feat"><span class="em">🏠</span><b>หน้าแรกของลูกค้า</b><span>จองคิว ดูนัด ดูคูปอง ในเมนู LINE ของร้าน</span></div>
-        <div class="pf-feat"><span class="em">📝</span><b>สมัครครั้งเดียว</b><span>ข้อมูลเจ้าของและน้องเข้าระบบร้านทันที</span></div>
-        <div class="pf-feat"><span class="em">🛁</span><b>เมนูอาบน้ำ + ราคา</b><span>ร้านใส่เมนูและราคาเอง ลูกค้าจองต่อได้เลย</span></div>
-        <div class="pf-feat"><span class="em">🏨</span><b>ห้องพักน้อง</b><span>ลูกค้าดูห้องและราคาก่อนจอง</span></div>
-        <div class="pf-feat"><span class="em">📅</span><b>คิวของฉัน</b><span>ลูกค้าเห็นนัดทั้งหมดของตัวเอง</span></div>
-        <div class="pf-feat"><span class="em">⭐</span><b>แต้มสะสม</b><span>ลูกค้าเห็นแต้มและแลกของรางวัลเอง</span></div>
-        <div class="pf-feat"><span class="em">🎟️</span><b>คูปอง</b><span>คูปองชวนเพื่อน คูปองวันเกิด เก็บไว้ที่เดียว</span></div>
-        <div class="pf-feat"><span class="em">📋</span><b>ฟอร์มก่อนอาบน้ำ</b><span>ลูกค้าบอกข้อมูลน้องล่วงหน้า ร้านไม่ต้องถามซ้ำ</span></div>
-        <div class="pf-feat"><span class="em">💉</span><b>แนบสมุดวัคซีน</b><span>ส่งรูปวัคซีนจากมือถือถึงร้าน</span></div>
-        <div class="pf-feat"><span class="em">🧳</span><b>ข้อมูลก่อนเข้าพัก</b><span>อาหาร ยา สิ่งที่ต้องระวัง กรอกก่อนวันเข้าพัก</span></div>
-        <div class="pf-feat"><span class="em">✍️</span><b>ยินยอมข้อตกลงร้าน</b><span>เซ็นจากมือถือ ร้านเก็บเป็นหลักฐาน</span></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ═══════════ การ์ด LINE ที่ลูกค้าได้รับ ═══════════ -->
-  <section class="pf-section">
-    <div class="pf-wrap">
-      <p class="pf-kicker">ข้อความ LINE อัตโนมัติ</p>
-      <h2 class="pf-h2">ตั้งแต่จองจนน้องกลับบ้าน <span class="glow">ระบบส่งให้เอง</span></h2>
-      <p class="pf-lead">ข้อความ LINE ทุกจังหวะ ใส่ชื่อร้านและชื่อน้องให้ แก้ข้อความเองได้</p>
-      <div class="pf-msgchips">
-        <span class="pf-msgchip"><b>ยืนยันนัด</b><i>ส่งอัตโนมัติ</i></span>
-        <span class="pf-msgchip"><b>เตรียมตัวก่อนเข้าพัก</b><i>ส่งอัตโนมัติ</i></span>
-        <span class="pf-msgchip"><b>เลือกเวลามาส่งน้อง</b><i>ส่งอัตโนมัติ</i></span>
-        <span class="pf-msgchip hand"><b>แจ้งมัดจำ</b><i>ร้านกดส่ง 1 คลิก</i></span>
-        <span class="pf-msgchip hand"><b>แจ้งยอดชำระ</b><i>ร้านกดส่ง 1 คลิก</i></span>
-        <span class="pf-msgchip"><b>น้องพร้อมกลับบ้าน</b><i>ส่งอัตโนมัติ</i></span>
-        <span class="pf-msgchip hand"><b>ใบเสร็จรับเงิน</b><i>ร้านกดส่ง 1 คลิก</i></span>
-        <span class="pf-msgchip hand"><b>ได้แต้มสะสม</b><i>ร้านกดส่ง 1 คลิก</i></span>
-        <span class="pf-msgchip"><b>ขอรีวิว</b><i>ส่งอัตโนมัติ</i></span>
-        <span class="pf-msgchip hand"><b>คิดถึงน้อง</b><i>ร้านกดส่ง 1 คลิก</i></span>
-        <span class="pf-msgchip"><b>สุขสันต์วันเกิดน้อง</b><i>ส่งอัตโนมัติ</i></span>
-      </div>
-    </div>
-  </section>
-
-  <!-- ═══════════ FEATURE PILLARS ═══════════ -->
-  <section class="pf-section" id="features">
-    <div class="pf-wrap">
-      <p class="pf-kicker">ระบบทำอะไรได้บ้าง</p>
-      <h2 class="pf-h2">ครบทุกงานของร้าน<span class="glow">ในระบบเดียว</span></h2>
-
-      <div class="pf-pillars">
-
-        <div class="pf-pillar">
-          <div class="ic">📅</div>
-          <h3>จองคิว &amp; ปฏิทิน</h3>
-          <p class="sub">คิวไม่ซ้อน บิลไม่ซ้ำ ทีมเห็นตรงกัน</p>
-          <p class="tags">อาบน้ำ · ห้องพัก · นวด · บริการนอกสถานที่</p>
-        </div>
-
-        <div class="pf-pillar">
-          <div class="ic">💳</div>
-          <h3>บิล มัดจำ การเงิน</h3>
-          <p class="sub">เก็บเงินครบ ไม่มีหลุดสักบาท</p>
-          <p class="tags">บิล · มัดจำ · ใบเสร็จ · รายรับ-รายจ่าย</p>
-        </div>
-
-        <div class="pf-pillar">
-          <div class="ic">🐾</div>
-          <h3>โปรไฟล์สัตว์เลี้ยง</h3>
-          <p class="sub">ความรู้ของร้านอยู่ในระบบ ไม่ใช่ในหัวคน</p>
-          <p class="tags">ประวัติน้อง · วัคซีน · รูปถ่าย · หมา แมว และอื่น ๆ</p>
-        </div>
-
-        <div class="pf-pillar">
-          <div class="ic">🤖</div>
-          <h3>ข้อความอัตโนมัติ</h3>
-          <p class="sub">ระบบคุยกับลูกค้าแทนคุณ 24 ชม.</p>
-          <p class="tags">การ์ด LINE · เตือนนัด · แจ้งทีมงาน</p>
-        </div>
-
-        <div class="pf-pillar">
-          <div class="ic">🎯</div>
-          <h3>ตามลูกค้า &amp; การตลาด</h3>
-          <p class="sub">ลูกค้าเก่าไม่หาย ลูกค้าใหม่เพิ่ม</p>
-          <p class="tags">ทักลูกค้าที่หายไป · วันเกิดน้อง · ชวนเพื่อน</p>
-        </div>
-
-        <div class="pf-pillar">
-          <div class="ic">📁</div>
-          <h3>เอกสาร &amp; หลักฐาน</h3>
-          <p class="sub">มีปัญหาเมื่อไหร่ เปิดดูได้ทันที</p>
-          <p class="tags">ข้อตกลงเข้าพัก · ฟอร์มลูกค้า · ไฟล์เก็บปลอดภัย</p>
-        </div>
-
-        <div class="pf-pillar">
-          <div class="ic">💎</div>
-          <h3>สมาชิก แต้ม โปรโมชั่น</h3>
-          <p class="sub">ขาจรกลายเป็นขาประจำ</p>
-          <p class="tags">แต้ม · คูปอง · คอร์ส · เครดิตสมาชิก</p>
-        </div>
-
-        <div class="pf-pillar">
-          <div class="ic">📊</div>
-          <h3>รายงาน &amp; ข้อมูล</h3>
-          <p class="sub">รู้ตัวเลขร้านโดยไม่ต้องนั่งรวมเอง</p>
-          <p class="tags">สรุปประจำวัน · ยอดขาย · Google Sheets</p>
-        </div>
-
-        <div class="pf-pillar">
-          <div class="ic">🛁</div>
-          <h3>คิวงาน &amp; ดูแลรายวัน <span class="pf-new-badge" style="font-size:8px;padding:2px 7px">NEW</span></h3>
-          <p class="sub">หน้าร้านทำงานตรงกันทั้งทีม</p>
-          <p class="tags">คิวอาบน้ำ · เช็คลิสต์ดูแลน้องที่พัก</p>
-        </div>
-
-        <div class="pf-pillar">
-          <div class="ic">👥</div>
-          <h3>ทีมงาน &amp; เงินเดือน <span class="pf-new-badge" style="font-size:8px;padding:2px 7px">NEW</span></h3>
-          <p class="sub">ค่าคอมแม่น ไม่ต้องนั่งนับ</p>
-          <p class="tags">เงินเดือน · ค่าคอม · สิทธิ์พนักงาน</p>
-        </div>
-
-        <div class="pf-pillar">
-          <div class="ic">🚗</div>
-          <h3>รับ-ส่งน้อง &amp; จองหลายตัว</h3>
-          <p class="sub">ลูกค้าบอกทุกอย่างได้ในการจองครั้งเดียว</p>
-          <p class="tags">รับ-ส่งน้อง · จองหลายตัวในครั้งเดียว</p>
-        </div>
-
-        <div class="pf-pillar">
-          <div class="ic">🏪</div>
-          <h3>ร้านของคุณเอง 100%</h3>
-          <p class="sub">โลโก้ สี ลิงก์ ข้อมูล แยกเป็นของร้าน</p>
-          <p class="tags">โลโก้ · สีร้าน · ไทย/อังกฤษ · หลายสาขา</p>
-        </div>
-
-      </div>
-    </div>
-  </section>
-
-  <!-- ═══════════ EVIDENCE ═══════════ -->
-  <section class="pf-section">
-    <div class="pf-wrap">
-      <p class="pf-kicker">ความน่าเชื่อถือ</p>
-      <h2 class="pf-h2">ไม่ใช่ระบบบนกระดาษ — <span class="glow">ใช้จริงมาแล้ว</span></h2>
-      <div class="pf-evidence">
-        <div class="pf-ev"><span class="em">🏪</span><b>รันร้านจริงทุกวัน</b><span>พัฒนาและทดสอบที่ร้านโรงแรมแมวจริงในบางนา</span></div>
-        <div class="pf-ev"><span class="em">💬</span><b>ทำงานบน LINE</b><span>ช่องทางที่ลูกค้าคนไทยใช้อยู่แล้ว ไม่ต้องโหลดแอปใหม่</span></div>
-        <div class="pf-ev"><span class="em">📲</span><b>ทีมงานรู้ทุกความเคลื่อนไหว</b><span>Telegram แจ้งทันทีทุกครั้งที่ลูกค้าตอบ จอง หรือจ่าย</span></div>
-        <div class="pf-ev"><span class="em">🔧</span><b>ปรับแต่งได้เอง</b><span>ราคา ห้อง ข้อความ โปรโมชั่น แก้จากหลังบ้าน ไม่ต้องแก้โค้ด</span></div>
+      <p class="pf-kicker">ราคา</p>
+      <h2 class="pf-h2">ราคาโปร <span class="glow">ไม่ต้องติดตั้งเครื่อง</span></h2>
+      <div class="pf5-price">
+        <div class="pf5-plan"><div class="nm">ร้าน 1 สาขา</div><div class="pr">790 <small>บาท/เดือน</small></div><div class="yr">หรือ 7,900 บาท/ปี (ฟรี 2 เดือน)</div></div>
+        <div class="pf5-plan hot"><div class="nm">ร้าน 2 สาขา</div><div class="pr">990 <small>บาท/เดือน</small></div><div class="yr">หรือ 9,900 บาท/ปี (ฟรี 2 เดือน)</div></div>
       </div>
     </div>
   </section>
@@ -692,8 +630,8 @@
   <footer class="pf-close">
     <div class="pf-wrap">
       <img src="/petflow-logo.png" alt="PetFlow" width="1100" height="355" style="width:min(320px,72vw); height:auto; margin:0 auto 18px; display:block" />
-      <h2>ให้ร้านทำงานแทนคุณ<br />ตั้งแต่วันแรกที่ติดตั้ง</h2>
-      <p>นัดเดโมสด 30 นาที — เห็นระบบทำงานกับข้อมูลตัวอย่างจริง แล้วค่อยตัดสินใจ</p>
+      <h2>ให้ร้านทำงานแทนคุณ</h2>
+      <p>นัดเดโม 30 นาที ดูของจริงก่อนตัดสินใจ</p>
       <a class="pf-cta" href="/shop-questions">📅 สนใจใช้ PetFlow — นัดดูเดโม</a>
       <p class="pf-foot"><b>PetFlow</b> — Pet Business Operating System</p>
       <nav class="pf-foot-links" aria-label="หน้าอื่นของ PetFlow">
