@@ -27,6 +27,7 @@ type Payment = {
   createdAt: string;
 };
 type ShopRef = { id: string; name: string };
+type LineStatus = { tenantId: string; linked: boolean; lineName: string; dueDate: string | null };
 
 const PLAN_LABEL = { month: "รายเดือน", year: "รายปี" };
 const tierText = (p: { branches?: number }) => ((p.branches || 1) >= 2 ? ` ${p.branches} สาขา` : "");
@@ -51,6 +52,7 @@ const FIELDS: { key: keyof Settings; label: string; num?: boolean }[] = [
 export default function Subscriptions({ tenants, onChanged }: { tenants: ShopRef[]; onChanged: () => void }) {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [payments, setPayments] = useState<Payment[]>([]);
+  const [lines, setLines] = useState<LineStatus[]>([]);
   const [err, setErr] = useState("");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState("");
@@ -65,6 +67,7 @@ export default function Subscriptions({ tenants, onChanged }: { tenants: ShopRef
     if (res?.ok) {
       setSettings(d.settings);
       setPayments(d.payments || []);
+      setLines(d.lines || []);
     } else setErr(d?.error || "โหลดไม่สำเร็จ");
   }, []);
 
@@ -100,6 +103,19 @@ export default function Subscriptions({ tenants, onChanged }: { tenants: ShopRef
     setMsg(res.ok ? (approve ? `ต่ออายุแล้ว ใช้ได้ถึง ${d.payment?.dueAfter}` : "ไม่อนุมัติแล้ว") : d.error || "ไม่สำเร็จ");
     load();
     onChanged();
+  };
+
+  const sendBill = async (l: LineStatus) => {
+    if (!confirm(`ส่งบิลค่าบริการให้ ${nameOf(l.tenantId)} ทาง LINE ตอนนี้?`)) return;
+    setBusy(`bill:${l.tenantId}`);
+    const res = await fetch("/api/platform/subscription/send-bill", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tenantId: l.tenantId }),
+    });
+    const d = await res.json().catch(() => ({}));
+    setBusy("");
+    setMsg(res.ok ? `ส่งบิลให้ ${nameOf(l.tenantId)} แล้ว` : d.error || "ส่งไม่สำเร็จ");
   };
 
   const pending = payments.filter((p) => p.status === "pending");
@@ -204,6 +220,33 @@ export default function Subscriptions({ tenants, onChanged }: { tenants: ShopRef
           </div>
         ))}
       </div>
+      {lines.length > 0 && (
+        <details className="mt-3">
+          <summary className="cursor-pointer text-[11px] text-white/50">
+            📲 ส่งบิลทาง LINE · ผูกแล้ว {lines.filter((l) => l.linked).length}/{lines.length} ร้าน (ระบบส่งเองก่อนครบกำหนด 7/3/1 วัน และวันครบกำหนด 09:00)
+          </summary>
+          <ul className="mt-2 space-y-1 text-[11px] text-white/70">
+            {lines.map((l) => (
+              <li key={l.tenantId} className="flex flex-wrap items-center justify-between gap-2 rounded-petflow-sm border border-white/10 px-2 py-1.5">
+                <span>
+                  {nameOf(l.tenantId)} · {l.dueDate ? `ครบกำหนด ${l.dueDate}` : "ยังไม่มีวันครบกำหนด"} ·{" "}
+                  {l.linked ? `✅ LINE ${l.lineName}` : "ยังไม่ผูก LINE"}
+                </span>
+                {l.linked && (
+                  <button
+                    type="button"
+                    disabled={busy === `bill:${l.tenantId}`}
+                    onClick={() => sendBill(l)}
+                    className="rounded-petflow-sm bg-[#06C755] px-2 py-0.5 text-[11px] font-bold text-white disabled:opacity-40"
+                  >
+                    📨 ส่งบิลตอนนี้
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       {done.length > 0 && (
         <details className="mt-3">
           <summary className="cursor-pointer text-[11px] text-white/50">ประวัติล่าสุด</summary>

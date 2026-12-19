@@ -7,6 +7,7 @@ import {
   listPayments,
   saveBillingSettings,
 } from "@/lib/subscription-store";
+import { listBillingLineStatus, notifyPaymentDecision } from "@/lib/shop-bill-line";
 
 export const dynamic = "force-dynamic";
 
@@ -16,8 +17,12 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   try {
-    const [settings, payments] = await Promise.all([getBillingSettings(), listPayments({ limit: 100 })]);
-    return NextResponse.json({ settings, payments });
+    const [settings, payments, lines] = await Promise.all([
+      getBillingSettings(),
+      listPayments({ limit: 100 }),
+      listBillingLineStatus(),
+    ]);
+    return NextResponse.json({ settings, payments, lines });
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "โหลดไม่สำเร็จ" }, { status: 500 });
   }
@@ -56,6 +61,8 @@ export async function PATCH(req: NextRequest) {
       beforeState: { dueDate: p.dueBefore },
       afterState: { dueDate: p.dueAfter, plan: p.plan, amount: p.amount },
     });
+    // ร้านที่ผูก LINE รับบิลไว้ ได้แจ้งผลทันที
+    await notifyPaymentDecision(p);
     return NextResponse.json({ ok: true, payment: p });
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "ไม่สำเร็จ" }, { status: 400 });

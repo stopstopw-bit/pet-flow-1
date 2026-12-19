@@ -781,6 +781,18 @@ where staff_note like '%🎁%';`,
       alter table tenant_payments add column if not exists branches int;
     `,
   },
+  {
+    // ส่งบิลค่าบริการระบบทาง LINE — เจ้าของร้านผูก LINE ของตัวเองกับ LINE ของระบบ (ส่งรหัสผูกบิลมาในแชท)
+    // billing_link_code = "รหัส:เวลาหมดอายุ(ms)" · bill_notice_key = "<วันครบกำหนด>:<รอบเตือน>" ที่ส่งไปล่าสุด กันส่งซ้ำ
+    name: "tenants.billing_line",
+    sql: `
+      alter table tenants
+        add column if not exists billing_line_user_id text,
+        add column if not exists billing_line_name text,
+        add column if not exists billing_link_code text,
+        add column if not exists bill_notice_key text;
+    `,
+  },
 ];
 
 export type MigrateResult = {

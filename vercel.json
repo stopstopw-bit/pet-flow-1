@@ -33,6 +33,10 @@
       "schedule": "0 13 * * *"
     },
     {
+      "path": "/api/cron/shop-bills",
+      "schedule": "0 2 * * *"
+    },
+    {
       "path": "/api/cron/backup",
       "schedule": "0 18 * * *"
     },
