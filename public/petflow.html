@@ -19,668 +19,460 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://petflow.online/#organization", "name": "PetFlow", "url": "https://petflow.online/", "logo": "https://petflow.online/petflow-logo.png"}, {"@type": "WebSite", "@id": "https://petflow.online/#website", "url": "https://petflow.online/", "name": "PetFlow", "inLanguage": "th", "publisher": {"@id": "https://petflow.online/#organization"}}, {"@type": "SoftwareApplication", "@id": "https://petflow.online/#software", "name": "PetFlow", "applicationCategory": "BusinessApplication", "operatingSystem": "Web, iOS, Android", "inLanguage": "th", "url": "https://petflow.online/", "image": "https://petflow.online/og-petflow.jpg", "publisher": {"@id": "https://petflow.online/#organization"}, "description": "ระบบจัดการร้านสัตว์เลี้ยงครบวงจร สำหรับร้านอาบน้ำ-ตัดขน โรงแรมสัตว์เลี้ยง และรับฝากหมาแมว ทำงานบน LINE", "featureList": ["ลูกค้าจองคิวผ่าน LINE", "ปฏิทินนัดและห้องพัก", "บอร์ดคิวอาบน้ำ", "ออกบิล ใบเสร็จ มัดจำ", "แต้มสะสม คูปอง โปรโมชัน", "เงินเดือนและค่าคอมพนักงาน", "สรุปข้อมูลร้าน"], "offers": {"@type": "AggregateOffer", "priceCurrency": "THB", "lowPrice": 790, "highPrice": 990, "offerCount": 2, "offers": [{"@type": "Offer", "name": "ร้านสาขาเดียว", "price": 790, "priceCurrency": "THB", "url": "https://petflow.online/shop-questions"}, {"@type": "Offer", "name": "ร้าน 2 สาขา", "price": 990, "priceCurrency": "THB", "url": "https://petflow.online/shop-questions"}]}}, {"@type": "FAQPage", "@id": "https://petflow.online/#faq", "mainEntity": [{"@type": "Question", "name": "PetFlow คืออะไร", "acceptedAnswer": {"@type": "Answer", "text": "PetFlow คือระบบจัดการร้านสัตว์เลี้ยงบนเว็บ สำหรับร้านอาบน้ำ-ตัดขน โรงแรมสัตว์เลี้ยง และรับฝากหมาแมว ลูกค้าจองและรับการแจ้งเตือนผ่าน LINE ส่วนร้านจัดการนัด บิล ลูกค้า และพนักงานจากหลังบ้าน"}}, {"@type": "Question", "name": "ลูกค้าต้องโหลดแอปไหม", "acceptedAnswer": {"@type": "Answer", "text": "ไม่ต้อง ลูกค้าเปิดหน้าจอง ดูนัด เก็บแต้ม จากเมนูในแชท LINE OA ของร้านได้เลย"}}, {"@type": "Question", "name": "ใช้กับร้านหมาหรือร้านแมวได้", "acceptedAnswer": {"@type": "Answer", "text": "ได้ทั้งสองแบบ ร้านตั้งค่าได้ว่ารับหมา แมว หรือทั้งสองอย่าง และแก้เมนู ราคา ห้องพัก ข้อความ ได้เองจากหลังบ้าน"}}, {"@type": "Question", "name": "PetFlow ราคาเท่าไหร่", "acceptedAnswer": {"@type": "Answer", "text": "ราคาโปรตอนนี้ ร้านสาขาเดียว 790 บาท/เดือน หรือ 7,990 บาท/ปี ร้าน 2 สาขา 990 บาท/เดือน หรือ 9,990 บาท/ปี ไม่ต้องซื้อเครื่องหรือติดตั้งโปรแกรม"}}]}]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
-<body style="margin:0">
+<body>
 <style>
-  /*
-    PetFlow — sales showcase v4
-    Bright candy world: cyan + pink + sunshine yellow, matching the logo.
-    Motion still sells the product: looping demo scenes + product screens.
-  */
-  :root {
-    --bg: #ffffff;
-    --bg-2: #f4fbff;
-    --panel: #ffffff;
-    --panel-2: #f5f8ff;
-    --line: #e3ebf7;
-    --aqua: #12b5cd;          /* logo cyan */
-    --aqua-soft: #e2f8fc;
-    --aqua-dim: #0e9aae;
-    --violet: #8b5cf6;        /* logo purple */
-    --pink: #ff5fa2;          /* logo pink */
-    --yellow: #ffc93c;        /* logo yellow */
-    --orange: #ff8a3d;        /* logo orange */
-    --text: #23255c;          /* logo navy */
-    --text-dim: #6b73a3;
-    --good: #16a34a;
-    --warn: #e07c00;
-    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Leelawadee UI", Roboto, sans-serif;
-  }
-  .petflow { background: var(--bg); color: var(--text); font-family: var(--font); line-height: 1.55; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
-  .petflow * { box-sizing: border-box; }
-  .petflow ::selection { background: var(--yellow); color: #23255c; }
-  .petflow button:focus-visible, .petflow a:focus-visible, .petflow summary:focus-visible { outline: 2px solid var(--aqua); outline-offset: 3px; }
-  .pf-wrap { max-width: 1100px; margin: 0 auto; padding: 0 clamp(18px, 4.5vw, 48px); }
+/* PetFlow หน้าขาย v6 (2026-12-19) — โทนมืออาชีพ: กรมท่า + ฟ้าโลโก้, เมนูบน, ภาพระบบจริงบางส่วน */
+:root{--ink:#16193f;--ink-2:#454a75;--mute:#6b7096;--line:#e6e8f2;--bg:#ffffff;--soft:#f6f8fc;--brand:#0e9aae;--brand-d:#0b7e8f;--brand-soft:#e3f6f9;--pink:#ec4f94;--good:#16a34a;--r:16px;--font:"IBM Plex Sans Thai",-apple-system,BlinkMacSystemFont,"Segoe UI","Leelawadee UI",sans-serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+html,body{overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+img{max-width:100%}
+.nw{white-space:nowrap}
+.wrap{max-width:1160px;margin:0 auto;padding:0 clamp(18px,4vw,40px)}
+:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
 
-  /* ═══ HERO ═══ */
-  .pf-hero { position: relative; padding: clamp(40px, 7vw, 84px) 0 clamp(48px, 7vw, 88px); overflow: hidden;
-    background:
-      radial-gradient(700px 420px at 14% -10%, rgba(255,95,162,0.16), transparent 62%),
-      radial-gradient(760px 460px at 88% 2%, rgba(18,181,205,0.18), transparent 62%),
-      radial-gradient(560px 380px at 55% 105%, rgba(255,201,60,0.16), transparent 68%),
-      var(--bg);
-  }
-  .pf-hero::after { content:""; position:absolute; inset:0; pointer-events:none;
-    background-image: linear-gradient(rgba(35,37,92,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(35,37,92,0.05) 1px, transparent 1px);
-    background-size: 48px 48px;
-    mask-image: radial-gradient(900px 600px at 50% 0%, black, transparent 80%);
-  }
-  .pf-hero-grid { position: relative; z-index:1; display:grid; grid-template-columns: 1.15fr 0.85fr; gap: clamp(28px, 5vw, 64px); align-items:center; }
-  @media (max-width: 880px) { .pf-hero-grid { grid-template-columns: 1fr; } }
+/* nav */
+.nav{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.88);backdrop-filter:saturate(1.6) blur(12px);-webkit-backdrop-filter:saturate(1.6) blur(12px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:28px;height:66px}
+.nav-logo img{display:block;height:34px;width:auto}
+.nav-links{display:flex;gap:26px;margin-left:auto}
+.nav-links a{text-decoration:none;font-size:15px;font-weight:500;color:var(--ink-2)}
+.nav-links a:hover{color:var(--ink)}
+@media (max-width:820px){.nav-links{display:none}.nav .btn{margin-left:auto}}
 
-  .pf-brand { display:block; width: min(400px, 82vw); height:auto; margin: 0 0 10px -14px; }
-  @media (max-width: 880px) { .pf-brand { margin-left:auto; margin-right:auto; } }
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 24px;border-radius:12px;font-weight:600;font-size:16px;text-decoration:none;border:1px solid transparent;transition:background .15s,border-color .15s,transform .15s;white-space:nowrap}
+.btn-sm{height:40px;padding:0 18px;font-size:14.5px;border-radius:10px}
+.btn-primary{background:var(--ink);color:#fff}
+.btn-primary:hover{background:#262a63;transform:translateY(-1px)}
+.btn-ghost{background:#fff;color:var(--ink);border-color:var(--line)}
+.btn-ghost:hover{border-color:#c9cde0}
+.btn-brand{background:var(--brand);color:#fff}
+.btn-brand:hover{background:var(--brand-d)}
 
-  .pf-eyebrow { display:inline-flex; align-items:center; gap:9px; font-size:11.5px; font-weight:800; letter-spacing:0.14em; text-transform:uppercase; color:#0b7d8f; padding:7px 15px; border:1px solid rgba(18,181,205,0.35); border-radius:999px; background:var(--aqua-soft); }
-  .pf-eyebrow::before { content:""; width:6px; height:6px; border-radius:50%; background:var(--aqua); box-shadow:0 0 10px rgba(18,181,205,0.8); animation: pf-pulse 2.2s ease infinite; }
-  @keyframes pf-pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+/* hero */
+.hero{position:relative;overflow:hidden;padding:clamp(48px,7vw,88px) 0 clamp(56px,7vw,96px);background:radial-gradient(900px 520px at 85% -10%,rgba(14,154,174,.13),transparent 60%),radial-gradient(700px 420px at 0% 10%,rgba(236,79,148,.07),transparent 60%),#fff}
+.hero-grid{display:grid;grid-template-columns:1fr 1.12fr;gap:clamp(32px,5vw,64px);align-items:center}
+@media (max-width:960px){.hero-grid{grid-template-columns:1fr}}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--brand-d);background:var(--brand-soft);border-radius:999px;padding:6px 14px;margin:0}
+.eyebrow::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--brand)}
+h1{margin:18px 0 0;font-size:clamp(34px,5vw,56px);line-height:1.18;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+h1 em{font-style:normal;color:var(--brand)}
+.lead{margin:18px 0 0;font-size:clamp(17px,1.8vw,19px);color:var(--ink-2);max-width:34em}
+.hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+.checks{display:flex;flex-wrap:wrap;gap:8px 20px;margin:26px 0 0;padding:0;list-style:none;font-size:14.5px;color:var(--ink-2)}
+.checks li{display:flex;align-items:center;gap:7px}
+.checks li::before{content:"";width:18px;height:18px;border-radius:50%;background:var(--brand-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3 3 7-7' fill='none' stroke='%230b7e8f' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat}
 
-  .pf-logo { margin: 18px 0 0; font-size: clamp(30px, 4.6vw, 46px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; text-wrap: balance; }
-  .pf-logo .flow { background: linear-gradient(92deg, var(--pink), var(--orange) 45%, var(--violet)); -webkit-background-clip:text; background-clip:text; color: transparent; }
-  .pf-tagline { margin: 16px 0 0; font-size: clamp(17px, 2.3vw, 22px); color: var(--text-dim); max-width: 32ch; text-wrap: balance; }
-  .pf-tagline b { color: var(--text); font-weight: 800; }
+/* product frames */
+.stage{position:relative;padding:0 0 40px 0}
+.browser{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 40px 80px -40px rgba(22,25,63,.35),0 12px 30px -18px rgba(22,25,63,.18)}
+.browser .bar{display:flex;align-items:center;gap:6px;height:34px;padding:0 14px;background:var(--soft);border-bottom:1px solid var(--line)}
+.browser .bar i{width:10px;height:10px;border-radius:50%;background:#dde0ec}
+.browser .bar span{margin-left:12px;flex:1;max-width:280px;height:20px;border-radius:6px;background:#fff;border:1px solid var(--line);font-size:11px;color:var(--mute);display:flex;align-items:center;padding:0 10px}
+.browser img{display:block;width:100%;height:auto}
+.phone{background:#0f1233;border-radius:34px;padding:8px;box-shadow:0 30px 60px -24px rgba(22,25,63,.5)}
+.phone img{display:block;width:100%;height:auto;border-radius:27px}
+.stage .phone{position:absolute;right:-14px;bottom:0;width:30%;min-width:150px}
+@media (max-width:560px){.stage .phone{right:-6px;width:36%;min-width:0}}
 
-  .pf-hero-stats { display:flex; gap: clamp(18px, 3vw, 36px); margin-top: 34px; flex-wrap: wrap; }
-  .pf-stat .n { font-size: clamp(26px, 3.4vw, 36px); font-weight: 800; font-variant-numeric: tabular-nums; background: linear-gradient(120deg, var(--aqua), var(--violet)); -webkit-background-clip:text; background-clip:text; color:transparent; }
-  .pf-stat .l { font-size: 11.5px; color: var(--text-dim); letter-spacing: 0.04em; margin-top: 2px; }
+/* stats */
+.stats{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--soft)}
+.stats .wrap{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding-top:28px;padding-bottom:28px}
+@media (max-width:760px){.stats .wrap{grid-template-columns:repeat(2,1fr)}}
+.stat b{display:block;font-size:clamp(26px,3vw,34px);font-weight:700;color:var(--ink);line-height:1.2}
+.stat span{font-size:14px;color:var(--mute)}
 
-  /* ═══ PHONE (looping demo) ═══ */
-  .pf-phone { width: min(300px, 82vw); margin: 0 auto; background: #ffffff; border: 1px solid var(--line); border-radius: 34px; padding: 12px; box-shadow: 0 30px 70px -28px rgba(18,181,205,0.45), 0 18px 44px -22px rgba(35,37,92,0.22); position: relative; }
-  .pf-phone::before { content:""; position:absolute; top:12px; left:50%; transform:translateX(-50%); width:88px; height:20px; background:#ffffff; border-radius:0 0 14px 14px; z-index:3; }
-  .pf-phone-screen { background: linear-gradient(180deg, #eefaff, #fdf3f8); border-radius: 24px; min-height: 480px; padding: 34px 12px 16px; overflow: hidden; position: relative; }
-  .pf-scene-bar { position:absolute; top:10px; left:50%; transform:translateX(-50%); width:56%; height:3px; background:rgba(35,37,92,0.12); border-radius:99px; overflow:hidden; z-index:2; }
-  .pf-scene-bar i { display:block; height:100%; width:100%; background:var(--aqua); transform-origin:left; animation: pf-progress 16s linear infinite; }
-  @keyframes pf-progress { from{transform:scaleX(0)} to{transform:scaleX(1)} }
+/* sections */
+.sec{padding:clamp(64px,8vw,104px) 0}
+.sec.alt{background:var(--soft)}
+.sec-hd{max-width:720px;margin:0 auto clamp(36px,5vw,56px);text-align:center}
+.kicker{margin:0;font-size:13.5px;font-weight:600;letter-spacing:.06em;color:var(--brand-d)}
+h2{margin:10px 0 0;font-size:clamp(28px,3.6vw,40px);line-height:1.25;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+.sec-hd p.sub{margin:14px 0 0;color:var(--ink-2);font-size:17px}
 
-  .pf-chat { display:flex; flex-direction:column; gap:9px; }
-  .pf-msg { max-width: 86%; border-radius: 14px; padding: 9px 12px; font-size: 12px; opacity: 0; }
-  .pf-msg.cust { align-self: flex-end; background: #22c55e; color: #ffffff; border-bottom-right-radius: 4px; font-weight: 600; }
-  .pf-msg.shop { align-self: flex-start; background: #ffffff; color: var(--text); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
-  .pf-card { align-self: flex-start; width: 92%; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); opacity: 0; box-shadow: 0 8px 20px -14px rgba(35,37,92,0.35); }
-  .pf-card .hd { background: linear-gradient(90deg, var(--aqua), #4ad2e6); padding: 8px 12px; font-size: 11.5px; font-weight: 800; color: #ffffff; }
-  .pf-card .bd { background: #ffffff; padding: 10px 12px; font-size: 11px; color: var(--text-dim); display:grid; gap: 4px; }
-  .pf-card .bd b { color: var(--text); font-weight: 800; }
-  .pf-card .bt { background: #ffffff; padding: 0 12px 12px; }
-  .pf-card .bt span { display:block; text-align:center; background: linear-gradient(92deg, var(--pink), var(--orange)); color:#fff; font-weight:800; font-size:11.5px; border-radius:9px; padding:8px; }
-  .pf-toast { position:absolute; left:50%; transform:translateX(-50%); bottom:14px; width: 88%; background:#ffffff; border:1px solid rgba(18,181,205,0.45); border-radius:12px; padding:9px 12px; font-size:10.5px; color:var(--text); opacity:0; box-shadow: 0 12px 28px -12px rgba(18,181,205,0.5); }
-  .pf-toast b { color: var(--aqua-dim); }
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;counter-reset:s}
+@media (max-width:820px){.steps{grid-template-columns:1fr}}
+.step{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:28px}
+.step::before{counter-increment:s;content:"0" counter(s);display:block;font-size:14px;font-weight:700;color:var(--brand-d);margin-bottom:14px}
+.step h3{margin:0;font-size:20px;font-weight:700}
+.step p{margin:8px 0 0;color:var(--ink-2);font-size:15.5px}
 
-  @keyframes pf-s1 { 0%,3%{opacity:0; transform:translateY(10px)} 7%,94%{opacity:1; transform:none} 99%,100%{opacity:0} }
-  @keyframes pf-s2 { 0%,13%{opacity:0; transform:translateY(10px)} 17%,94%{opacity:1; transform:none} 99%,100%{opacity:0} }
-  @keyframes pf-s3 { 0%,27%{opacity:0; transform:translateY(10px)} 31%,94%{opacity:1; transform:none} 99%,100%{opacity:0} }
-  @keyframes pf-s4 { 0%,44%{opacity:0; transform:translateY(10px)} 48%,94%{opacity:1; transform:none} 99%,100%{opacity:0} }
-  @keyframes pf-s5 { 0%,60%{opacity:0; transform:translateY(10px)} 64%,94%{opacity:1; transform:none} 99%,100%{opacity:0} }
-  @keyframes pf-s6 { 0%,76%{opacity:0; transform:translateY(14px)} 81%,93%{opacity:1; transform:none} 98%,100%{opacity:0} }
-  .pf-t1 { animation: pf-s1 16s ease infinite; }
-  .pf-t2 { animation: pf-s2 16s ease infinite; }
-  .pf-t3 { animation: pf-s3 16s ease infinite; }
-  .pf-t4 { animation: pf-s4 16s ease infinite; }
-  .pf-t5 { animation: pf-s5 16s ease infinite; }
-  .pf-t6 { animation: pf-s6 16s ease infinite; }
-  .pf-phone-caption { text-align:center; margin-top:14px; font-size:11.5px; color:var(--text-dim); }
-  .pf-phone-caption b { color: var(--aqua-dim); }
+/* spotlight rows */
+.spot{display:grid;grid-template-columns:1fr 1fr;gap:clamp(32px,6vw,80px);align-items:center}
+.spot+.spot{margin-top:clamp(64px,8vw,104px)}
+.spot.rev .spot-media{order:-1}
+@media (max-width:900px){.spot{grid-template-columns:1fr}.spot.rev .spot-media{order:0}}
+.spot h3{margin:10px 0 0;font-size:clamp(24px,2.8vw,32px);line-height:1.3;font-weight:700;text-wrap:balance}
+.spot p{margin:14px 0 0;color:var(--ink-2);font-size:16.5px}
+.spot ul{margin:22px 0 0;padding:0;list-style:none;display:grid;gap:12px}
+.spot li{display:flex;gap:12px;font-size:16px}
+.spot li::before{content:"";flex:none;margin-top:3px;width:20px;height:20px;border-radius:6px;background:var(--brand-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3 3 7-7' fill='none' stroke='%230b7e8f' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/13px no-repeat}
+.spot-media{position:relative;border-radius:22px;padding:clamp(20px,3vw,36px);background:linear-gradient(150deg,#eaf7fa,#f3f1fd)}
+.spot-media.pink{background:linear-gradient(150deg,#fdeef5,#f3f1fd)}
+.spot-media .phone{width:min(270px,70%);margin:0 auto}
+.spot-media .card-shot{width:min(360px,84%);margin:0 auto;border-radius:18px;overflow:hidden;box-shadow:0 30px 60px -28px rgba(22,25,63,.45);background:#fff}
+.spot-media .card-shot img{display:block;width:100%;height:auto}
 
-  /* ═══ SECTIONS ═══ */
-  .pf-section { padding: clamp(40px, 6vw, 72px) 0; position: relative; }
-  .pf-section:nth-of-type(even) { background: linear-gradient(180deg, var(--bg-2), #fffdf6); }
-  .pf-section + .pf-section { border-top: 1px solid var(--line); }
-  .pf-kicker { font-size: 11px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--pink); }
-  .pf-h2 { margin: 10px 0 0; font-size: clamp(26px, 4.4vw, 42px); font-weight: 800; letter-spacing: -0.02em; text-wrap: balance; }
-  .pf-h2 .glow { background: linear-gradient(92deg, var(--aqua), var(--violet)); -webkit-background-clip:text; background-clip:text; color:transparent; }
-  .pf-lead { margin: 12px 0 0; color: var(--text-dim); font-size: 15px; max-width: 52ch; }
+/* feature groups */
+.groups{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
+@media (max-width:900px){.groups{grid-template-columns:1fr}}
+.group{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:26px}
+.group-hd{display:flex;align-items:center;gap:14px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.group-hd .ic{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:var(--brand-soft)}
+.group:nth-child(2) .ic{background:#fdeef5}.group:nth-child(3) .ic{background:#fff6dc}.group:nth-child(4) .ic{background:#efeafe}
+.group-hd h3{margin:0;font-size:19px;font-weight:700}
+.group-hd span{font-size:14px;color:var(--mute)}
+.group ul{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:14px 20px}
+@media (max-width:440px){.group ul{grid-template-columns:1fr}}
+.group li b{display:block;font-size:15px;font-weight:600;line-height:1.4}
+.group li span{display:block;font-size:13.5px;color:var(--mute);line-height:1.45;margin-top:2px}
 
-  /* before / after */
-  .pf-ba { display:grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: clamp(28px, 4vw, 44px); }
-  @media (max-width: 760px) { .pf-ba { grid-template-columns: 1fr; } }
-  .pf-ba-col { border-radius: 18px; padding: 24px; border: 1px solid var(--line); box-shadow: 0 14px 34px -26px rgba(35,37,92,0.5); }
-  .pf-ba-col.before { background: linear-gradient(180deg, #fff1f5, #ffffff 60%); border-color: #ffd3e1; }
-  .pf-ba-col.after { background: linear-gradient(180deg, #e6fbff, #ffffff 60%); border-color: rgba(18,181,205,0.4); }
-  .pf-ba-title { display:flex; align-items:center; gap:10px; font-size: 16px; font-weight: 800; margin: 0 0 16px; }
-  .pf-ba-col.before .pf-ba-title { color: #e5407c; }
-  .pf-ba-col.after .pf-ba-title { color: var(--aqua-dim); }
-  .pf-ba-list { list-style:none; margin:0; padding:0; display:grid; gap:12px; }
-  .pf-ba-list li { display:flex; gap:10px; font-size:13.5px; color:var(--text-dim); }
-  .pf-ba-list li b { color: var(--text); }
-  .pf-ba-list .ic { flex:none; width:22px; height:22px; border-radius:7px; display:flex; align-items:center; justify-content:center; font-size:12px; }
-  .before .ic { background: #ffe0ea; }
-  .after .ic { background: var(--aqua-soft); }
+/* compare */
+.compare{max-width:880px;margin:0 auto;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:#fff}
+.compare .row{display:grid;grid-template-columns:1fr 1fr}
+.compare .row>div{padding:16px 22px;font-size:15.5px;border-top:1px solid var(--line)}
+.compare .row>div+div{border-left:1px solid var(--line)}
+.compare .hd>div{border-top:0;font-weight:700;font-size:15px;background:var(--soft)}
+.compare .hd>div+div{color:var(--brand-d)}
+.compare .row>div:first-child{color:var(--mute)}
+.compare .row>div:last-child{font-weight:600}
+@media (max-width:560px){.compare .row>div{padding:13px 14px;font-size:14.5px}}
 
-  /* ═══ NEW FEATURES (ร้านที่มีทีมงาน) ═══ */
-  .pf-new-badge { display:inline-flex; align-items:center; gap:6px; font-size:10px; font-weight:800; letter-spacing:0.12em; color:#fff; background: linear-gradient(92deg, var(--pink), var(--orange)); padding:4px 11px; border-radius:99px; vertical-align: middle; }
-  .pf-shot .pf-new-badge { font-size:8.5px; padding:2px 8px; margin-left:6px; letter-spacing:0.08em; }
-  .pf-lanes { display:grid; grid-template-columns: repeat(3, 1fr); gap:6px; }
-  .pf-lane { background: var(--panel-2); border:1px solid var(--line); border-radius:9px; padding:6px; display:flex; flex-direction:column; gap:5px; min-height: 120px; }
-  .pf-lane .lh { font-size:9px; font-weight:800; color: var(--text-dim); display:flex; justify-content:space-between; }
-  .pf-lane .tk { background:#fff; border:1px solid var(--line); border-radius:7px; padding:5px 6px; font-size:9.5px; line-height:1.35; }
-  .pf-lane .tk b { display:block; font-size:10px; }
-  .pf-lane .tk .g { color: var(--aqua-dim); font-weight:700; }
-  .pf-checks { display:grid; grid-template-columns: 1fr 1fr; gap:5px; }
-  .pf-checks span { display:flex; align-items:center; gap:6px; background: var(--panel-2); border:1px solid var(--line); border-radius:8px; padding:6px 8px; font-size:10px; color: var(--text-dim); }
-  .pf-checks span::before { content:""; flex:none; width:12px; height:12px; border-radius:4px; border:1.5px solid #c9d3e6; background:#fff; }
-  .pf-checks span.on { color: var(--text); background:#e9faf0; border-color:#c6efd5; }
-  .pf-checks span.on::before { background: var(--good) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/9px no-repeat; border-color: var(--good); }
-  .pf-prog { height:6px; border-radius:99px; background: var(--line); overflow:hidden; }
-  .pf-prog i { display:block; height:100%; border-radius:99px; background: linear-gradient(90deg, var(--aqua), var(--good)); }
-  .pf-tip { background: linear-gradient(135deg, #23255c, #3a3d8f); color:#fff; border-radius:10px; padding:9px 10px; font-size:10px; display:grid; gap:5px; }
-  .pf-tip .th { font-weight:800; font-size:10.5px; color: var(--yellow); }
-  .pf-tip div { display:flex; gap:6px; }
-  .pf-tip div em { flex:none; font-style:normal; width:15px; height:15px; border-radius:50%; background: rgba(255,255,255,0.18); display:grid; place-items:center; font-size:8.5px; font-weight:800; }
-  .pf-bars { display:flex; align-items:flex-end; gap:5px; height:54px; padding-top:4px; }
-  .pf-bars i { flex:1; border-radius:4px 4px 0 0; background: var(--aqua-soft); border:1px solid rgba(18,181,205,0.35); }
-  .pf-bars i.hi { background: linear-gradient(180deg, var(--pink), #ff8fbf); border-color: transparent; }
+/* for whom */
+.who{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+@media (max-width:380px){.who{grid-template-columns:1fr}}
+.who a{display:flex;align-items:center;gap:14px;padding:18px 20px;border:1px solid var(--line);border-radius:14px;background:#fff;text-decoration:none;transition:border-color .15s,box-shadow .15s}
+.who a:hover{border-color:#b8e3ea;box-shadow:0 14px 30px -22px rgba(14,154,174,.6)}
+.who .ic{font-size:24px}
+.who b{display:block;font-size:15.5px;font-weight:600;line-height:1.4}
+.who span{font-size:13.5px;color:var(--mute)}
+.who a::after{content:"→";margin-left:auto;color:var(--brand-d);font-weight:700}
 
-  /* ═══ SCREEN GALLERY (product shots) ═══ */
-  .pf-shots { display:grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: clamp(28px, 4vw, 44px); }
-  @media (max-width: 940px) { .pf-shots { grid-template-columns: repeat(2, 1fr); } }
-  @media (max-width: 640px) { .pf-shots { grid-template-columns: 1fr; } }
-  .pf-shot { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; overflow:hidden; transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s; box-shadow: 0 14px 30px -24px rgba(35,37,92,0.45); }
-  .pf-shot:hover { transform: translateY(-3px); border-color: rgba(18,181,205,0.5); box-shadow: 0 20px 40px -24px rgba(18,181,205,0.55); }
-  .pf-shot-head { display:flex; align-items:center; justify-content:space-between; padding: 12px 14px; border-bottom: 1px solid var(--line); background: linear-gradient(90deg, var(--aqua-soft), #fff6fa); }
-  .pf-shot-head .t { font-size: 12.5px; font-weight: 800; }
-  .pf-shot-head .k { font-size: 9px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--violet); }
-  .pf-shot-body { padding: 14px; font-size: 11px; min-height: 215px; display:flex; flex-direction:column; gap:8px; }
-  .pf-shot-caption { padding: 0 14px 14px; font-size: 11px; color: var(--text-dim); }
-  .pf-shot-caption b { color: var(--aqua-dim); }
+/* pricing */
+.plans{display:grid;grid-template-columns:repeat(2,minmax(0,400px));justify-content:center;gap:22px}
+@media (max-width:760px){.plans{grid-template-columns:1fr}}
+.plan{position:relative;background:#fff;border:1px solid var(--line);border-radius:20px;padding:32px 28px;display:flex;flex-direction:column}
+.plan.hot{border:2px solid var(--ink);box-shadow:0 30px 60px -36px rgba(22,25,63,.45)}
+.plan .tag{position:absolute;top:-13px;left:28px;background:var(--ink);color:#fff;font-size:12.5px;font-weight:600;border-radius:999px;padding:4px 12px}
+.plan h3{margin:0;font-size:18px;font-weight:700}
+.plan .for{margin:4px 0 0;font-size:14.5px;color:var(--mute)}
+.plan .price{margin:20px 0 0;font-size:46px;font-weight:700;line-height:1}
+.plan .price small{font-size:16px;font-weight:500;color:var(--mute)}
+.plan .yr{margin:10px 0 0;font-size:14.5px;color:var(--good);font-weight:600}
+.plan ul{list-style:none;margin:22px 0 26px;padding:22px 0 0;border-top:1px solid var(--line);display:grid;gap:11px;font-size:15px}
+.plan li{display:flex;gap:10px}
+.plan li::before{content:"✓";color:var(--brand-d);font-weight:700}
+.plan .btn{margin-top:auto}
+.price-note{text-align:center;margin:26px 0 0;color:var(--mute);font-size:14.5px}
 
-  .pf-row2 { display:flex; justify-content:space-between; align-items:center; gap:8px; background:var(--panel-2); border:1px solid var(--line); border-radius:9px; padding:8px 10px; }
-  .pf-row2 .who b { display:block; font-size:11.5px; }
-  .pf-row2 .who span { color:var(--text-dim); font-size:10px; }
-  .pf-chipx { font-size:9.5px; font-weight:800; padding:3px 9px; border-radius:99px; white-space:nowrap; }
-  .pf-chipx.ok { background:#dcfce7; color:#15803d; }
-  .pf-chipx.wait { background:#fff0d1; color:#b45309; }
-  .pf-chipx.aqua { background:var(--aqua-soft); color:#0b7d8f; }
-  .pf-chipx.vio { background:#ede9ff; color:#6d3fd6; }
-  .pf-kv { display:flex; justify-content:space-between; font-size:10.5px; color:var(--text-dim); padding: 2px 0; }
-  .pf-kv .v { color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; }
-  .pf-kv.hl .v { color: var(--aqua-dim); }
-  .pf-divider { height:1px; background: var(--line); margin: 4px 0; }
-  .pf-total { display:flex; justify-content:space-between; align-items:baseline; margin-top:auto; padding-top:8px; border-top:1px dashed var(--line); }
-  .pf-total .l { font-size:10.5px; color:var(--text-dim); }
-  .pf-total .v { font-size:19px; font-weight:800; color:var(--aqua-dim); font-variant-numeric:tabular-nums; }
+/* faq */
+.faq{max-width:820px;margin:0 auto;display:grid;gap:12px}
+.faq details{background:#fff;border:1px solid var(--line);border-radius:14px;padding:0 22px}
+.faq summary{cursor:pointer;list-style:none;padding:18px 0;font-weight:600;font-size:16.5px;display:flex;justify-content:space-between;gap:16px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font-size:22px;line-height:1;color:var(--brand-d)}
+.faq details[open] summary::after{content:"−"}
+.faq details p{margin:0;padding:0 0 18px;color:var(--ink-2);font-size:15.5px}
 
-  /* mini LINE card inside shots */
-  .pf-linecard { border-radius: 12px; overflow:hidden; border:1px solid var(--line); }
-  .pf-linecard .h { background: linear-gradient(90deg, #22c55e, #4ade80); color:#ffffff; font-weight:800; font-size:11px; padding:8px 11px; }
-  .pf-linecard .b { background:#f6fff9; padding:9px 11px; color:var(--text-dim); font-size:10.5px; display:grid; gap:3px; }
-  .pf-linecard .b b { color: var(--text); }
-  .pf-linecard .btn { background:#f6fff9; padding:0 11px 10px; }
-  .pf-linecard .btn span { display:block; text-align:center; background:#22c55e; color:#ffffff; font-weight:800; font-size:10.5px; border-radius:8px; padding:7px; }
+/* cta band */
+.cta-band{background:var(--ink);color:#fff;border-radius:24px;padding:clamp(40px,6vw,64px);text-align:center;position:relative;overflow:hidden}
+.cta-band::before{content:"";position:absolute;inset:0;background:radial-gradient(600px 300px at 90% 0%,rgba(14,154,174,.35),transparent 60%),radial-gradient(500px 260px at 0% 100%,rgba(236,79,148,.25),transparent 60%)}
+.cta-band>*{position:relative}
+.cta-band h2{color:#fff}
+.cta-band p{margin:12px auto 0;max-width:36em;color:#c9cbe6;font-size:17px}
+.cta-band .btn{margin-top:28px;background:#fff;color:var(--ink)}
+.cta-band .btn:hover{background:#eef0fb}
 
-  /* mini sheet */
-  .pf-sheet { border:1px solid var(--line); border-radius:10px; overflow:hidden; font-size:9.5px; }
-  .pf-sheet .sr { display:grid; grid-template-columns: 1.3fr 1fr 0.8fr 0.8fr; }
-  .pf-sheet .sr > span { padding: 6px 8px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--text-dim); }
-  .pf-sheet .sr > span:last-child { border-right:none; }
-  .pf-sheet .sr.hdr > span { background: var(--aqua-soft); color: #0b7d8f; font-weight:800; }
-  .pf-sheet .sr .num { text-align:right; font-variant-numeric: tabular-nums; }
+/* footer */
+.foot{border-top:1px solid var(--line);padding:48px 0 36px;margin-top:clamp(64px,8vw,96px)}
+.foot-grid{display:grid;grid-template-columns:1.2fr 2fr;gap:40px}
+@media (max-width:760px){.foot-grid{grid-template-columns:1fr}}
+.foot-brand img{height:38px;width:auto}
+.foot-brand p{margin:12px 0 0;color:var(--mute);font-size:14.5px;max-width:28em}
+.foot-links{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 24px;align-content:start}
+.foot-links a{text-decoration:none;color:var(--ink-2);font-size:14.5px}
+.foot-links a:hover{color:var(--ink);text-decoration:underline}
+.copy{margin-top:36px;padding-top:20px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
 
-  /* signature */
-  .pf-sign { background:#fffbef; border:1px solid #ffe8b8; border-radius:10px; padding:8px 10px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
-  .pf-sign svg { flex:none; }
-  .pf-sign .m { color:#8a7340; font-size:9.5px; line-height:1.4; }
-  .pf-sign .m b { color:#5c4a1c; font-size:10.5px; display:block; }
-
-  /* telegram digest */
-  .pf-tgbox { background:#f2f8ff; border:1px solid #d8e8fb; border-left:3px solid #3b9dff; border-radius:10px; padding:9px 11px; font-size:10.5px; }
-  .pf-tgbox b { color:#1f6fc4; display:block; font-size:11px; margin-bottom:3px; }
-  .pf-tgbox .ln { display:flex; justify-content:space-between; color:var(--text-dim); padding:1.5px 0; }
-  .pf-tgbox .ln .v { color:var(--text); font-weight:700; font-variant-numeric:tabular-nums; }
-
-  /* ═══ CUSTOMER-SIDE mini phones ═══ */
-  .pf-cust { display:grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: clamp(28px, 4vw, 44px); }
-  @media (max-width: 900px) { .pf-cust { grid-template-columns: 1fr; } }
-  .pf-cust-item { text-align:center; }
-  .pf-step { display:inline-flex; align-items:center; gap:7px; margin-bottom: 12px; font-size: 12px; font-weight: 800; color: var(--aqua-dim); }
-  .pf-step .n { width: 22px; height: 22px; border-radius: 50%; background: var(--aqua-soft); border: 1px solid rgba(18,181,205,0.5); display:inline-flex; align-items:center; justify-content:center; font-size: 11px; }
-  .pf-mini-phone { width: min(240px, 78vw); margin: 0 auto; background:#ffffff; border:1px solid var(--line); border-radius:26px; padding:9px; box-shadow: 0 18px 40px -24px rgba(35,37,92,0.4); }
-  .pf-mini-screen { background:#fffdf6; border-radius:18px; min-height: 300px; padding: 14px 12px; text-align:left; color:#5c5030; font-size: 11px; display:flex; flex-direction:column; gap:8px; }
-  .pf-mini-screen .ttl { font-size: 12.5px; font-weight: 800; color: #3f3510; }
-  .pf-lchip { display:inline-block; background:#fff3d9; border:1px solid #ffdca6; color:#8a6d2c; border-radius:999px; padding:4px 10px; font-size:10px; font-weight:700; margin: 0 4px 4px 0; }
-  .pf-lchip.on { background:var(--yellow); border-color:#f0b41f; color:#4a3a06; }
-  .pf-lbtn { margin-top:auto; background:linear-gradient(92deg, var(--pink), var(--orange)); color:#ffffff; text-align:center; border-radius:10px; padding:9px; font-size:11px; font-weight:800; }
-  .pf-terms { background:#fff8e6; border-radius:9px; padding:8px 10px; color:#7a6836; font-size:9.5px; line-height:1.5; }
-  .pf-signbox { background:#ffffff; border:1.5px dashed #f0b41f; border-radius:10px; height:64px; display:flex; align-items:center; justify-content:center; }
-  .pf-timegrid { display:flex; flex-wrap:wrap; gap:6px; }
-  .pf-cust-cap { margin-top: 12px; font-size: 11.5px; color: var(--text-dim); max-width: 30ch; margin-left:auto; margin-right:auto; }
-  .pf-cust-cap b { color: var(--text); }
-  .pf-notify-strip { margin-top: clamp(24px, 3.5vw, 36px); background: linear-gradient(90deg, #eaf4ff, var(--aqua-soft)); border: 1px solid #cfe4fb; border-radius: 16px; padding: 18px; }
-  .pf-notify-strip .head { font-size: 13.5px; font-weight: 800; color: #1f6fc4; margin: 0 0 12px; display:flex; align-items:center; gap:8px; }
-  .pf-notify-grid { display:grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-  @media (max-width: 800px) { .pf-notify-grid { grid-template-columns: 1fr; } }
-  .pf-notify-grid .pf-tgbox { background:#ffffff; }
-
-  /* showreel scenes */
-  .pf-reel { display:grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: clamp(28px, 4vw, 44px); }
-  @media (max-width: 900px) { .pf-reel { grid-template-columns: 1fr; } }
-  .pf-scene { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; box-shadow: 0 14px 30px -24px rgba(35,37,92,0.45); }
-  .pf-scene-head { display:flex; align-items:center; justify-content:space-between; padding: 14px 16px; border-bottom: 1px solid var(--line); background: linear-gradient(90deg, #fff6fa, var(--aqua-soft)); }
-  .pf-scene-head .t { font-size: 13.5px; font-weight: 800; }
-  .pf-live { display:inline-flex; align-items:center; gap:6px; font-size:9.5px; font-weight:800; letter-spacing:0.1em; color:var(--pink); }
-  .pf-live::before { content:""; width:6px; height:6px; border-radius:50%; background:var(--pink); animation: pf-pulse 1.6s ease infinite; }
-  .pf-scene-body { padding: 16px; min-height: 240px; position: relative; display:flex; flex-direction:column; gap:9px; }
-  .pf-mini-row { display:flex; justify-content:space-between; align-items:center; gap:8px; background:var(--panel-2); border:1px solid var(--line); border-radius:10px; padding:9px 11px; font-size:11.5px; opacity:0; }
-  .pf-mini-row .who b { display:block; font-size:12px; }
-  .pf-mini-row .who span { color:var(--text-dim); font-size:10.5px; }
-  .pf-bar-line { display:flex; justify-content:space-between; font-size:11px; color:var(--text-dim); opacity:0; }
-  .pf-bar-line .v { font-weight:800; color:var(--text); font-variant-numeric:tabular-nums; }
-  .pf-money { margin-top:auto; border-top:1px dashed var(--line); padding-top:10px; display:flex; justify-content:space-between; align-items:baseline; opacity:0; }
-  .pf-money .l { font-size:11px; color:var(--text-dim); }
-  .pf-money .v { font-size:22px; font-weight:800; color:var(--aqua-dim); font-variant-numeric:tabular-nums; }
-  .pf-tg { display:flex; gap:9px; background:#f2f8ff; border:1px solid #d8e8fb; border-left:3px solid #3b9dff; border-radius:10px; padding:9px 11px; font-size:11px; opacity:0; }
-  .pf-tg .em { flex:none; }
-  .pf-tg b { color:#1f6fc4; display:block; font-size:11px; }
-  .pf-tg span { color:var(--text-dim); font-size:10.5px; }
-
-  /* feature pillars */
-  .pf-pillars { display:grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: clamp(28px, 4vw, 44px); }
-  @media (max-width: 1000px) { .pf-pillars { grid-template-columns: repeat(2, 1fr); } }
-  @media (max-width: 600px) { .pf-pillars { grid-template-columns: 1fr; } }
-  .pf-pillar { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 4px; transition: border-color 0.25s, transform 0.25s, box-shadow 0.25s; box-shadow: 0 12px 26px -22px rgba(35,37,92,0.45); }
-  .pf-pillar:hover { border-color: rgba(18,181,205,0.55); transform: translateY(-2px); box-shadow: 0 18px 34px -22px rgba(18,181,205,0.5); }
-  .pf-pillar details { border-radius: 13px; overflow: hidden; }
-  .pf-pillar summary { list-style: none; cursor: pointer; padding: 16px 16px 14px; }
-  .pf-pillar summary::-webkit-details-marker { display: none; }
-  .pf-pillar .ic { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 19px; background: linear-gradient(135deg, var(--aqua-soft), #ffe9f2); border: 1px solid var(--line); margin-bottom: 11px; }
-  .pf-pillar h3 { margin: 0; font-size: 14.5px; font-weight: 800; }
-  .pf-pillar .sub { margin: 4px 0 0; font-size: 11.5px; color: var(--text-dim); }
-  .pf-pillar .more { margin-top: 9px; font-size: 10.5px; font-weight: 800; color: var(--pink); letter-spacing: 0.04em; }
-  .pf-pillar details[open] .more .plus::before { content: "− ปิดรายละเอียด"; }
-  .pf-pillar .more .plus::before { content: "+ ดูรายละเอียด"; }
-  .pf-pillar ul { margin: 0; padding: 0 16px 16px; list-style: none; display: grid; gap: 7px; }
-  .pf-pillar ul li { font-size: 12px; color: var(--text-dim); display: flex; gap: 7px; }
-  .pf-pillar ul li::before { content: "▸"; color: var(--aqua); flex: none; }
-  .pf-pillar ul li b { color: var(--text); }
-
-  /* evidence strip */
-  .pf-evidence { display:grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: clamp(28px, 4vw, 40px); }
-  @media (max-width: 880px) { .pf-evidence { grid-template-columns: repeat(2, 1fr); } }
-  .pf-ev { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; text-align: center; box-shadow: 0 12px 26px -22px rgba(35,37,92,0.45); }
-  .pf-ev .em { font-size: 26px; }
-  .pf-ev b { display:block; margin-top: 10px; font-size: 13px; }
-  .pf-ev span { display:block; margin-top: 4px; font-size: 11px; color: var(--text-dim); }
-
-  /* closing */
-  .pf-close { text-align:center; padding: clamp(60px, 10vw, 110px) 0;
-    background:
-      radial-gradient(600px 380px at 20% 0%, rgba(255,201,60,0.22), transparent 65%),
-      radial-gradient(620px 400px at 80% 100%, rgba(18,181,205,0.2), transparent 65%),
-      radial-gradient(520px 340px at 50% 60%, rgba(255,95,162,0.14), transparent 70%),
-      #ffffff;
-  }
-  .pf-close h2 { font-size: clamp(26px, 4.6vw, 44px); font-weight: 800; margin: 0; letter-spacing: -0.02em; text-wrap: balance; }
-  .pf-close p { color: var(--text-dim); margin: 14px auto 0; max-width: 44ch; font-size: 15px; }
-  .pf-cta { display:inline-block; margin-top: 30px; background: linear-gradient(92deg, var(--pink), var(--orange) 55%, var(--yellow)); color: #ffffff; font-weight: 800; font-size: 15px; padding: 14px 34px; border-radius: 999px; text-decoration: none; box-shadow: 0 14px 32px -10px rgba(255,95,162,0.6); }
-  .pf-foot { margin-top: 40px; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-dim); }
-  .pf-foot b { color: var(--aqua-dim); }
-
-
-  /* ═══ CAPABILITY CARDS (ไม่ใช้ภาพหน้าจอระบบ — กันคู่แข่งลอกแบบ, ผู้ใช้สั่ง 2026-12-02) ═══ */
-  .pf-cap-grid { display:grid; grid-template-columns: repeat(2, 1fr); gap: 12px; max-width: 480px; margin-left: auto; }
-  @media (max-width: 880px) { .pf-cap-grid { margin: 0 auto; } }
-  .pf-cap-tile { background: var(--panel); border:1px solid var(--line); border-radius:18px; padding: 18px 16px; display:flex; flex-direction:column; gap:8px; box-shadow: 0 18px 36px -26px rgba(18,181,205,0.55); }
-  .pf-cap-tile:nth-child(3n+1) { background: linear-gradient(135deg, #fff, var(--aqua-soft)); }
-  .pf-cap-tile:nth-child(3n+2) { background: linear-gradient(135deg, #fff, #ffe9f2); }
-  .pf-cap-tile:nth-child(3n) { background: linear-gradient(135deg, #fff, #fff5d6); }
-  .pf-cap-tile .em { font-size: 28px; }
-  .pf-cap-tile b { font-size: 14px; font-weight: 800; }
-  .pf-feats { display:grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: clamp(24px, 3.5vw, 36px); }
-  @media (max-width: 1000px) { .pf-feats { grid-template-columns: repeat(3, 1fr); } }
-  @media (max-width: 720px) { .pf-feats { grid-template-columns: repeat(2, 1fr); } }
-  .pf-feat { background: var(--panel); border:1px solid var(--line); border-radius:16px; padding:16px; display:flex; flex-direction:column; gap:6px; box-shadow: 0 12px 26px -22px rgba(35,37,92,0.45); }
-  .pf-feat .em { font-size: 24px; }
-  .pf-feat b { font-size: 13.5px; font-weight: 800; }
-  .pf-feat span:not(.em) { font-size: 11.5px; color: var(--text-dim); }
-  .pf-msgchips { display:flex; flex-wrap:wrap; gap:10px; margin-top: clamp(22px, 3vw, 32px); }
-  .pf-msgchip { display:inline-flex; align-items:center; gap:8px; background:#f6fff9; border:1px solid #bdeccd; border-radius:999px; padding:8px 14px; font-size:13px; }
-  .pf-msgchip b { font-weight:800; }
-  .pf-msgchip i { font-style:normal; font-size:10.5px; font-weight:800; color:#15803d; background:#dcfce7; border-radius:99px; padding:2px 8px; }
-  .pf-msgchip.hand i { color:#b45309; background:#fff0d1; }
-  .pf-pillar { padding: 16px; }
-  .pf-pillar .tags { margin: 10px 0 0; font-size: 11px; font-weight: 700; color: var(--aqua-dim); }
-
-  @media (prefers-reduced-motion: reduce) {
-    .petflow *, .petflow *::before, .petflow *::after { animation-duration: 0.01s !important; animation-iteration-count: 1 !important; }
-    .pf-msg, .pf-card, .pf-toast, .pf-mini-row, .pf-bar-line, .pf-money, .pf-tg { opacity: 1 !important; }
-  }
-
-  /* ═══ REAL SCREENSHOTS (ภาพหน้าจอจริงจากระบบ ข้อมูลตัวอย่าง) ═══ */
-  .pf-real-note { display:inline-flex; align-items:center; gap:7px; margin-top:14px; font-size:11.5px; font-weight:700; color:var(--aqua-dim); background:var(--aqua-soft); border:1px solid rgba(18,181,205,0.25); padding:6px 12px; border-radius:999px; }
-  .pf-device { position:relative; padding: 0 0 36px; }
-  .pf-browser { background:#fff; border:1px solid var(--line); border-radius:14px; overflow:hidden; box-shadow: 0 30px 70px -30px rgba(18,181,205,0.5), 0 18px 44px -24px rgba(35,37,92,0.25); }
-  .pf-browser .bar { display:flex; gap:6px; align-items:center; padding:9px 12px; background:#f6f8fc; border-bottom:1px solid var(--line); }
-  .pf-browser .bar i { width:9px; height:9px; border-radius:50%; background:#ff6b6b; }
-  .pf-browser .bar i:nth-child(2){ background:#ffc93c } .pf-browser .bar i:nth-child(3){ background:#3ccf7a }
-  .pf-browser .bar span { margin-left:10px; font-size:10.5px; color:var(--text-dim); background:#fff; border:1px solid var(--line); border-radius:6px; padding:2px 10px; }
-  .pf-browser img { display:block; width:100%; height:auto; }
-  .pf-device .pf-overphone { position:absolute; right:-10px; bottom:0; width:34%; min-width:120px; border:6px solid #fff; border-radius:22px; overflow:hidden; box-shadow: 0 22px 48px -18px rgba(35,37,92,0.45); background:#fff; }
-  .pf-device .pf-overphone img { display:block; width:100%; height:auto; }
-  @media (min-width: 881px) { .pf-hero-grid { grid-template-columns: 0.9fr 1.1fr; } }
-  @media (max-width: 880px) { .pf-device .pf-overphone { right:4px; } }
-
-  .pf-reals { display:grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: clamp(28px, 4vw, 44px); }
-  @media (min-width: 941px) { .pf-reals > :last-child:nth-child(3n+1) { grid-column: 2; } }
-  @media (max-width: 940px) { .pf-reals { grid-template-columns: repeat(2, 1fr); } }
-  @media (max-width: 560px) { .pf-reals { grid-template-columns: 1fr; } }
-  .pf-real { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; overflow:hidden; box-shadow: 0 14px 30px -24px rgba(35,37,92,0.45); display:flex; flex-direction:column; }
-  .pf-real .pf-shot-head .t { display:flex; align-items:center; }
-  .pf-real figure { margin: 14px 14px 12px; border-radius: 16px; overflow:hidden; border:1px solid var(--line); background:#fdf3f8; aspect-ratio: 390 / 600; }
-  .pf-real figure img { display:block; width:100%; height:100%; object-fit:cover; object-position: top; }
-  .pf-real .pf-shot-caption { margin:0; font-size:12px; }
-
-  .pf-strip { display:flex; gap:16px; overflow-x:auto; scroll-snap-type:x mandatory; padding: 6px 2px 18px; margin-top: clamp(24px, 4vw, 40px); -webkit-overflow-scrolling: touch; }
-  .pf-strip::-webkit-scrollbar { height:8px } .pf-strip::-webkit-scrollbar-thumb { background: var(--line); border-radius:8px }
-  .pf-strip-item { flex: 0 0 min(230px, 70vw); scroll-snap-align:start; }
-  .pf-strip-item .ph { border:6px solid #fff; border-radius:26px; overflow:hidden; box-shadow: 0 18px 38px -22px rgba(35,37,92,0.5); outline:1px solid var(--line); aspect-ratio: 390/760; background:#fdf3f8; }
-  .pf-strip-item .ph img { display:block; width:100%; height:100%; object-fit:cover; object-position:top; }
-  .pf-strip-item .cap { margin-top:10px; font-size:12px; color:var(--text-dim); }
-  .pf-strip-item .cap b { display:block; color:var(--text); font-size:13px; }
-  .pf-strip-hint { font-size:11.5px; color:var(--text-dim); margin-top:4px; }
-
-  .pf-linecards { columns: 3 280px; column-gap: 18px; margin-top: clamp(28px, 4vw, 44px); }
-  .pf-lc { break-inside: avoid; margin: 0 0 18px; background:#fff; border:1px solid var(--line); border-radius:18px; padding:12px; box-shadow: 0 14px 30px -24px rgba(35,37,92,0.45); }
-  .pf-lc .when { display:flex; align-items:center; gap:8px; font-size:12px; font-weight:800; color:var(--text); margin: 2px 2px 10px; }
-  .pf-lc .when .n { flex:none; width:22px; height:22px; border-radius:50%; background: linear-gradient(135deg, var(--aqua), var(--violet)); color:#fff; font-size:11px; display:grid; place-items:center; }
-  .pf-lc .when .auto { margin-left:auto; font-size:9.5px; font-weight:800; letter-spacing:0.06em; color:var(--good); background:#e8f8ee; padding:2px 8px; border-radius:99px; white-space:nowrap; }
-  .pf-lc .when .auto.hand { color:var(--violet); background:#f1ecff; }
-  .pf-lc img { display:block; width:100%; height:auto; border-radius:12px; }
-  .pf-lc p { margin: 10px 2px 2px; font-size:12px; color:var(--text-dim); }
-  .pf-intake { display:grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: clamp(24px, 4vw, 40px); }
-  @media (max-width: 900px) { .pf-intake { grid-template-columns: repeat(2, 1fr); } }
-  .pf-intake .pf-strip-item { flex:none; }
-  .pf-intake-points { display:grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-top: 22px; }
-  .pf-intake-points div { background: var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px 16px; font-size:13px; color: var(--text-dim); }
-  .pf-intake-points b { display:block; color: var(--text); font-size:14px; margin-bottom:2px; }
-  /* ═══ แถบเลื่อนดูภาพ: ปุ่มลูกศรบนคอม + การ์ด LINE ═══ */
-  .pf-strip-wrap { position:relative; }
-  .pf-strip-btn { position:absolute; top: calc(50% - 40px); z-index:2; width:44px; height:44px; border-radius:50%; border:1px solid var(--line); background:#fff; color:var(--text); font-size:20px; font-weight:800; cursor:pointer; box-shadow: 0 10px 24px -12px rgba(35,37,92,0.5); display:none; }
-  .pf-strip-btn.prev { left:-18px; } .pf-strip-btn.next { right:-18px; }
-  @media (hover:hover) and (min-width: 700px) { .pf-strip-btn { display:grid; place-items:center; } }
-  .pf-card-item { flex-basis: min(250px, 72vw); }
-  .pf-card-item .cardph { height: 360px; display:flex; align-items:flex-start; justify-content:center; background: linear-gradient(180deg, #eef3fb, #f7f2fb); border-radius:20px; padding:14px; overflow:hidden; border:1px solid var(--line); }
-  .pf-card-item .cardph img { width:100%; height:auto; border-radius:12px; box-shadow: 0 12px 26px -18px rgba(35,37,92,0.5); }
-  .pf-card-item .auto { display:inline-block; margin-top:4px; font-size:10px; font-weight:800; color:var(--good); background:#e8f8ee; padding:2px 8px; border-radius:99px; }
-  .pf-card-item .auto.hand { color:var(--violet); background:#f1ecff; }
-  /* ═══ SEO: คำค้นหลักใน H1 + การ์ดลิงก์ไปหน้าเฉพาะประเภทร้าน ═══ */
-  .pf-h1-kw { display:block; font-size: clamp(14px, 1.7vw, 17px); font-weight: 800; letter-spacing: 0; color: var(--text-dim); margin-bottom: 6px; -webkit-text-fill-color: currentColor; }
-  .pf-sol { display:grid; grid-template-columns: repeat(auto-fit, minmax(176px, 1fr)); gap: 14px; margin-top: clamp(24px, 4vw, 36px); }
-  .pf-sol a { display:flex; flex-direction:column; gap:6px; text-decoration:none; color: var(--text); background: var(--panel); border:1px solid var(--line); border-radius:18px; padding:18px; box-shadow: 0 12px 26px -22px rgba(35,37,92,0.45); transition: transform .15s, border-color .15s; }
-  .pf-sol a:hover { transform: translateY(-2px); border-color: var(--aqua); }
-  .pf-sol .em { font-size: 28px; }
-  .pf-faq { margin-top: clamp(20px, 3vw, 30px); display:grid; gap:10px; max-width: 820px; }
-  .pf-faq details { background: var(--panel); border:1px solid var(--line); border-radius:16px; padding:14px 18px; }
-  .pf-faq summary { cursor:pointer; font-weight:800; font-size:15.5px; }
-  .pf-faq p { margin:10px 0 0; font-size:14px; line-height:1.65; color: var(--text-dim); }
-  .pf-sol b { font-size: 15.5px; line-height: 1.35; }
-  .pf-sol span:last-child { font-size: 12.5px; color: var(--text-dim); }
-  .pf-foot-links { display:flex; flex-wrap:wrap; justify-content:center; gap: 6px 16px; margin: 26px auto 0; max-width: 820px; font-size: 13px; }
-  .pf-foot-links a { color: inherit; opacity: 0.8; text-decoration: none; }
-  .pf-foot-links a:hover { text-decoration: underline; opacity: 1; }
-
-  /* ═══ v5 (2026-12-19): อ่านง่าย ตัวหนังสือน้อย มีภาพหน้าจอจริงแค่บางส่วน ═══ */
-  .pf-tagline { max-width: 30ch; }
-  .pf5-hero-ctas { display:flex; flex-wrap:wrap; gap:12px; margin-top: 28px; }
-  @media (max-width: 880px) { .pf5-hero-copy { text-align:center; } .pf5-hero-ctas { justify-content:center; } .pf-tagline { margin-left:auto; margin-right:auto; } }
-  .pf5-hero-ctas .pf-cta { margin-top:0; }
-  .pf5-ghost { display:inline-block; padding: 14px 26px; border-radius:999px; border:1.5px solid rgba(18,181,205,0.45); color: var(--aqua-dim); font-weight:800; font-size:15px; text-decoration:none; background:#fff; }
-  .pf5-ghost:hover { background: var(--aqua-soft); }
-
-  .pf5-device { position:relative; padding:0; width: min(300px, 76vw); margin: 0 auto; }
-  .pf5-device .pf5-frame { background:#fff; border:1px solid var(--line); border-radius: 40px; padding: 10px; box-shadow: 0 40px 80px -34px rgba(18,181,205,0.55), 0 20px 46px -26px rgba(35,37,92,0.3); transform: rotate(-2deg); }
-  .pf5-device img { display:block; width:100%; height:auto; border-radius: 30px; }
-  .pf5-bubble { position:absolute; background:#fff; border:1px solid var(--line); border-radius:16px; padding:10px 14px; font-size:13px; font-weight:800; box-shadow: 0 16px 34px -18px rgba(35,37,92,0.4); white-space:nowrap; animation: pf-float 5s ease-in-out infinite; }
-  .pf5-bubble small { display:block; font-weight:600; font-size:11px; color:var(--text-dim); }
-  .pf5-bubble.b1 { top: 30%; left: -30%; }
-  .pf5-bubble.b2 { bottom: 14%; right: -20%; animation-delay: -2.5s; }
-  @media (max-width: 520px) { .pf5-bubble.b1 { left: -8%; } .pf5-bubble.b2 { right: -6%; } }
-  @keyframes pf-float { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-8px) } }
-
-  .pf5-center { text-align:center; }
-  .pf5-center .pf-lead { margin-left:auto; margin-right:auto; }
-
-  .pf5-steps { display:grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: clamp(26px, 4vw, 40px); counter-reset: st; }
-  @media (max-width: 760px) { .pf5-steps { gap: 8px; } .pf5-step { padding: 34px 8px 14px; border-radius: 16px; } .pf5-step .em { font-size: 30px; } .pf5-step b { font-size: 14.5px; margin-top: 8px; } .pf5-step span { font-size: 11.5px; } .pf5-step::before { width:20px; height:20px; font-size:11px; top:8px; left:8px; } }
-  .pf5-step { position:relative; background:#fff; border:1px solid var(--line); border-radius: 22px; padding: 26px 22px 22px; text-align:center; box-shadow: 0 16px 34px -26px rgba(35,37,92,0.45); }
-  .pf5-step:nth-child(1) { background: linear-gradient(160deg, #fff, var(--aqua-soft)); }
-  .pf5-step:nth-child(2) { background: linear-gradient(160deg, #fff, #ffe9f2); }
-  .pf5-step:nth-child(3) { background: linear-gradient(160deg, #fff, #fff5d6); }
-  .pf5-step .em { font-size: 40px; line-height:1; }
-  .pf5-step b { display:block; margin-top: 12px; font-size: 18px; font-weight:800; }
-  .pf5-step span { display:block; margin-top: 4px; font-size: 14px; color: var(--text-dim); }
-  .pf5-step::before { counter-increment: st; content: counter(st); position:absolute; top:14px; left:16px; width:26px; height:26px; border-radius:50%; background: var(--text); color:#fff; font-size:13px; font-weight:800; display:grid; place-items:center; }
-
-  .pf5-real { display:grid; grid-template-columns: 1.55fr 1fr; gap: 22px; margin-top: clamp(28px, 4vw, 44px); align-items:start; }
-  @media (max-width: 900px) { .pf5-real { grid-template-columns: 1fr; } }
-  .pf5-real-side { display:grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-  .pf5-shot { margin:0; }
-  .pf5-shot .win { background:#fff; border:1px solid var(--line); border-radius: 18px; overflow:hidden; box-shadow: 0 26px 50px -30px rgba(35,37,92,0.45); }
-  .pf5-shot .win .bar { display:flex; gap:6px; padding: 10px 14px; background: linear-gradient(90deg, #fff6fa, var(--aqua-soft)); border-bottom:1px solid var(--line); }
-  .pf5-shot .win .bar i { width:10px; height:10px; border-radius:50%; background:#ffb3d1; }
-  .pf5-shot .win .bar i:nth-child(2) { background:#ffe08a; } .pf5-shot .win .bar i:nth-child(3) { background:#9be6f1; }
-  .pf5-shot img { display:block; width:100%; height:auto; }
-  .pf5-shot .ph { background:#fff; border:1px solid var(--line); border-radius: 26px; padding: 7px; box-shadow: 0 22px 44px -28px rgba(35,37,92,0.45); }
-  .pf5-shot .ph img { border-radius: 20px; }
-  .pf5-shot figcaption { margin-top: 12px; font-size: 14px; color: var(--text-dim); text-align:center; }
-  .pf5-shot figcaption b { display:block; color: var(--text); font-size: 16px; font-weight: 800; }
-
-  .pf5-vs { display:grid; gap: 10px; max-width: 760px; margin: clamp(24px, 4vw, 36px) auto 0; }
-  .pf5-vs-row { display:grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items:center; }
-  .pf5-vs-row .a, .pf5-vs-row .b { border-radius: 14px; padding: 13px 16px; font-size: 15px; }
-  .pf5-vs-row .a { background:#fff4f4; border:1px solid #ffd9d9; color:#9b3a3a; text-decoration: line-through; text-decoration-color: rgba(155,58,58,0.35); }
-  .pf5-vs-row .b { background:#effcf4; border:1px solid #bdeccd; color:#166534; font-weight:800; }
-  .pf5-vs-row .arr { color: var(--aqua); font-weight:800; font-size: 20px; }
-  @media (max-width: 560px) { .pf5-vs-row { grid-template-columns: 1fr; gap: 4px; } .pf5-vs-row .arr { display:none; } }
-
-  .pf5-chips { display:flex; flex-wrap:wrap; justify-content:center; gap: 10px; margin-top: clamp(22px, 3vw, 32px); }
-  .pf5-chip { display:inline-flex; align-items:center; gap:8px; background:#fff; border:1px solid var(--line); border-radius:999px; padding: 10px 16px; font-size: 14.5px; font-weight: 700; color: var(--text); text-decoration:none; box-shadow: 0 10px 22px -20px rgba(35,37,92,0.5); }
-  a.pf5-chip:hover { border-color: rgba(18,181,205,0.6); background: var(--aqua-soft); }
-  .pf5-more-note { margin-top: 18px; font-size: 14px; color: var(--text-dim); text-align:center; }
-
-  .pf5-price { display:grid; grid-template-columns: repeat(2, minmax(0, 320px)); justify-content:center; gap: 18px; margin-top: clamp(24px, 4vw, 36px); }
-  @media (max-width: 640px) { .pf5-price { grid-template-columns: 1fr; } }
-  .pf5-plan { background:#fff; border:1px solid var(--line); border-radius: 22px; padding: 26px 22px; text-align:center; box-shadow: 0 18px 38px -28px rgba(35,37,92,0.5); }
-  .pf5-plan.hot { border: 2px solid var(--pink); }
-  .pf5-plan .nm { font-size: 15px; font-weight: 800; color: var(--text-dim); }
-  .pf5-plan .pr { margin-top: 6px; font-size: 40px; font-weight: 800; letter-spacing:-0.02em; }
-  .pf5-plan .pr small { font-size: 15px; color: var(--text-dim); font-weight:700; }
-  .pf5-plan .yr { margin-top: 4px; font-size: 13.5px; color: var(--good); font-weight: 800; }
-
-  .pf5-groups { display:grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin-top: clamp(26px, 4vw, 40px); }
-  @media (max-width: 860px) { .pf5-groups { grid-template-columns: 1fr; } }
-  .pf5-group { background:#fff; border:1px solid var(--line); border-radius: 22px; padding: 20px; box-shadow: 0 16px 34px -26px rgba(35,37,92,0.45); }
-  .pf5-group:nth-child(1) .pf5-group-hd { background: linear-gradient(120deg, var(--aqua-soft), #fff); }
-  .pf5-group:nth-child(2) .pf5-group-hd { background: linear-gradient(120deg, #ffe9f2, #fff); }
-  .pf5-group:nth-child(3) .pf5-group-hd { background: linear-gradient(120deg, #fff5d6, #fff); }
-  .pf5-group:nth-child(4) .pf5-group-hd { background: linear-gradient(120deg, #efe8ff, #fff); }
-  .pf5-group-hd { display:flex; align-items:center; gap: 12px; border-radius: 14px; padding: 12px 14px; }
-  .pf5-group-hd .em { font-size: 30px; }
-  .pf5-group-hd b { display:block; font-size: 18px; font-weight: 800; }
-  .pf5-group-hd span:not(.em) { font-size: 13px; color: var(--text-dim); }
-  .pf5-group ul { list-style:none; margin: 14px 0 0; padding:0; display:grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
-  @media (max-width: 420px) { .pf5-group ul { grid-template-columns: 1fr; } }
-  .pf5-group li { display:flex; gap: 10px; align-items:flex-start; }
-  .pf5-group li .em { flex:none; width: 34px; height: 34px; border-radius: 10px; display:grid; place-items:center; font-size: 17px; background: var(--panel-2); border:1px solid var(--line); }
-  .pf5-group li b { display:block; font-size: 14.5px; font-weight: 800; line-height: 1.3; }
-  .pf5-group li span:not(.em) { display:block; font-size: 12.5px; color: var(--text-dim); line-height: 1.35; margin-top: 2px; }
-  .pf5-more-note a { color: var(--pink); font-weight: 800; }
 </style>
+<!-- ═══ เมนูบน ═══ -->
+<header class="nav">
+  <div class="wrap">
+    <a class="nav-logo" href="/" aria-label="PetFlow หน้าแรก"><img src="/petflow-logo.png" alt="PetFlow" width="1100" height="355"></a>
+    <nav class="nav-links" aria-label="เมนูหลัก">
+      <a href="#features">ฟีเจอร์</a>
+      <a href="#screens">หน้าจอระบบ</a>
+      <a href="#price">ราคา</a>
+      <a href="#faq">คำถามที่พบบ่อย</a>
+    </nav>
+    <a class="btn btn-primary btn-sm" href="/shop-questions">นัดดูเดโม</a>
+  </div>
+</header>
 
-<div class="petflow">
-
-  <!-- ═══════════ HERO ═══════════ -->
-  <header class="pf-hero">
-    <div class="pf-wrap pf-hero-grid">
-      <div class="pf5-hero-copy">
-        <img class="pf-brand" src="/petflow-logo.png" alt="PetFlow — Better care, happy pets" width="1100" height="355" />
-        <span class="pf-eyebrow">ใช้งานจริงในร้านทุกวัน</span>
-        <h1 class="pf-logo"><span class="pf-h1-kw">ระบบจัดการร้านอาบน้ำสัตว์ &amp; โรงแรมสัตว์เลี้ยง</span>ร้านสัตว์เลี้ยงที่<span class="flow">ทำงานเองได้</span></h1>
-        <p class="pf-tagline">ลูกค้า<b>จองเองใน LINE</b> ร้านไม่ต้องเฝ้าแชท</p>
-        <div class="pf5-hero-ctas">
-          <a class="pf-cta" href="/shop-questions">📅 นัดดูเดโม</a>
-          <a class="pf5-ghost" href="#price">ดูราคา</a>
+<main>
+  <!-- ═══ HERO ═══ -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="eyebrow">ระบบจัดการร้านอาบน้ำสัตว์ &amp; โรงแรมสัตว์เลี้ยง</p>
+        <h1>บริหารร้านสัตว์เลี้ยง<br><em>ครบจบในระบบเดียว</em></h1>
+        <p class="lead">ลูกค้าจองและกรอกข้อมูลเองผ่าน LINE ร้านจัดการนัด ห้องพัก บิล และทีมงานได้จากทุกอุปกรณ์</p>
+        <div class="hero-cta">
+          <a class="btn btn-primary" href="/shop-questions">นัดดูเดโม 30 นาที</a>
+          <a class="btn btn-ghost" href="#price">ดูราคา</a>
         </div>
+        <ul class="checks">
+          <li>ไม่ต้องติดตั้งโปรแกรม</li>
+          <li>ลูกค้าไม่ต้องโหลดแอป</li>
+          <li>ใช้ได้ทั้งมือถือและคอม</li>
+        </ul>
       </div>
-
-      <figure style="margin:0">
-        <div class="pf5-device">
-          <div class="pf5-frame"><img src="/home/phone-app.webp" alt="หน้าแอปลูกค้าใน LINE: จองคิว ห้องพัก คูปอง" width="585" height="996" fetchpriority="high" /></div>
-          <div class="pf5-bubble b1">📲 จองคิวแล้ว<small>น้องมะลิ · 10:30 น.</small></div>
-          <div class="pf5-bubble b2">✅ ยืนยันนัดอัตโนมัติ<small>ส่งทาง LINE ให้เอง</small></div>
+      <div class="stage">
+        <div class="browser">
+          <div class="bar"><i></i><i></i><i></i><span>petflow.online</span></div>
+          <img src="/home/calendar.webp" alt="ตารางนัดของร้าน เห็นคิวอาบน้ำและห้องพักทั้งเดือน" width="1200" height="890" fetchpriority="high">
         </div>
-      </figure>
-    </div>
-  </header>
-
-  <!-- ═══════════ 3 ขั้น ═══════════ -->
-  <section class="pf-section pf5-center">
-    <div class="pf-wrap">
-      <p class="pf-kicker">ง่ายแค่ 3 ขั้น</p>
-      <h2 class="pf-h2">งานหน้าร้าน <span class="glow">เบาลงทันที</span></h2>
-      <div class="pf5-steps">
-        <div class="pf5-step"><span class="em">📲</span><b>ลูกค้าจองเอง</b><span>ผ่าน LINE ได้ 24 ชม.</span></div>
-        <div class="pf5-step"><span class="em">🤖</span><b>ระบบตามให้</b><span>ยืนยัน เตือนนัด แจ้งยอด</span></div>
-        <div class="pf5-step"><span class="em">💰</span><b>ร้านเก็บเงินครบ</b><span>บิล มัดจำ สรุปยอดให้เอง</span></div>
+        <div class="phone"><img src="/home/phone-app.webp" alt="หน้าแอปลูกค้าใน LINE" width="585" height="996"></div>
       </div>
     </div>
   </section>
 
-  <!-- ═══════════ ภาพหน้าจอจริง (ตั้งใจโชว์แค่บางหน้า ไม่เปิดทุกฟังก์ชัน) ═══════════ -->
-  <section class="pf-section" id="screens">
-    <div class="pf-wrap pf5-center">
-      <p class="pf-kicker">หน้าจอจริง</p>
-      <h2 class="pf-h2">หน้าตาใช้ง่าย <span class="glow">ทั้งร้านและลูกค้า</span></h2>
-      <div class="pf5-real">
-        <figure class="pf5-shot">
-          <div class="win"><div class="bar"><i></i><i></i><i></i></div><img src="/home/calendar.webp" alt="ตารางนัดของร้าน เห็นคิวอาบน้ำและห้องพักทั้งเดือน" width="1200" height="890" loading="lazy" /></div>
-          <figcaption><b>ตารางนัดทั้งร้าน</b>อาบน้ำ + ห้องพัก ในปฏิทินเดียว</figcaption>
-        </figure>
-        <div class="pf5-real-side">
-          <figure class="pf5-shot">
-            <div class="ph"><img src="/home/line-card.webp" alt="การ์ดยืนยันนัดที่ลูกค้าได้รับใน LINE" width="560" height="652" loading="lazy" /></div>
-            <figcaption><b>การ์ด LINE</b>ส่งให้ลูกค้าเอง</figcaption>
-          </figure>
-          <figure class="pf5-shot">
-            <div class="ph"><img src="/home/phone-rooms.webp" alt="หน้าห้องพักที่ลูกค้าเห็นใน LINE พร้อมราคา" width="585" height="996" loading="lazy" /></div>
-            <figcaption><b>ห้องพัก + ราคา</b>ลูกค้าดูเองก่อนจอง</figcaption>
-          </figure>
-        </div>
+  <!-- ═══ ตัวเลข ═══ -->
+  <section class="stats" aria-label="จุดเด่น">
+    <div class="wrap">
+      <div class="stat"><b>24 ชม.</b><span>ลูกค้าจองเองได้ตลอด</span></div>
+      <div class="stat"><b>30+</b><span>ฟีเจอร์สำหรับร้านสัตว์เลี้ยง</span></div>
+      <div class="stat"><b>0 บาท</b><span>ค่าติดตั้งและอุปกรณ์</span></div>
+      <div class="stat"><b>ไทย / EN</b><span>รองรับลูกค้าต่างชาติ</span></div>
+    </div>
+  </section>
+
+  <!-- ═══ ทำงานอย่างไร ═══ -->
+  <section class="sec">
+    <div class="wrap">
+      <div class="sec-hd">
+        <p class="kicker">ทำงานอย่างไร</p>
+        <h2>ลดงานหน้าร้านได้ตั้งแต่วันแรก</h2>
+      </div>
+      <div class="steps">
+        <div class="step"><h3><span class="nw">ลูกค้าจองเองผ่าน</span> <span class="nw">LINE</span></h3><p>เลือกบริการ วัน เวลา ห้องพัก พร้อมกรอกข้อมูลน้องและแนบวัคซีนก่อนมา</p></div>
+        <div class="step"><h3>ระบบแจ้งเตือนให้อัตโนมัติ</h3><p>ส่งการ์ดยืนยันนัด เตรียมตัวก่อนเข้าพัก และแจ้งเมื่อน้องพร้อมกลับบ้าน</p></div>
+        <div class="step"><h3><span class="nw">ร้านเก็บเงินครบ</span> <span class="nw">ดูยอดได้ทันที</span></h3><p>ออกบิล ผูกมัดจำ ส่งใบเสร็จ และสรุปรายรับรายวันให้อัตโนมัติ</p></div>
       </div>
     </div>
   </section>
 
-  <!-- ═══════════ ก่อน / หลัง ═══════════ -->
-  <section class="pf-section pf5-center">
-    <div class="pf-wrap">
-      <p class="pf-kicker">ทำไมต้องเปลี่ยน</p>
-      <h2 class="pf-h2">เลิกปวดหัวกับ<span class="glow">เรื่องเดิม ๆ</span></h2>
-      <div class="pf5-vs">
-        <div class="pf5-vs-row"><span class="a">เฝ้าแชททั้งวัน</span><span class="arr">→</span><span class="b">ลูกค้าจองเอง</span></div>
-        <div class="pf5-vs-row"><span class="a">จดคิวกระดาษ จองซ้อน</span><span class="arr">→</span><span class="b">ปฏิทินเดียว ไม่ซ้อน</span></div>
-        <div class="pf5-vs-row"><span class="a">มัดจำหาย ลืมหักบิล</span><span class="arr">→</span><span class="b">ผูกบิลให้อัตโนมัติ</span></div>
-        <div class="pf5-vs-row"><span class="a">สิ้นเดือนนั่งนับค่าคอม</span><span class="arr">→</span><span class="b">ระบบคิดให้เสร็จ</span></div>
+  <!-- ═══ หน้าจอระบบ (โชว์แค่บางหน้า) ═══ -->
+  <section class="sec alt" id="screens">
+    <div class="wrap">
+      <div class="sec-hd">
+        <p class="kicker">หน้าจอระบบ</p>
+        <h2><span class="nw">ออกแบบให้ใช้ง่าย</span> <span class="nw">ทั้งเจ้าของร้าน</span> <span class="nw">พนักงาน</span> <span class="nw">และลูกค้า</span></h2>
       </div>
-    </div>
-  </section>
 
-  <!-- ═══════════ ฟีเจอร์แยกหมวด (ไอคอน + คำสั้น ๆ) ═══════════ -->
-  <section class="pf-section" id="features">
-    <div class="pf-wrap">
-      <div class="pf5-center">
-        <p class="pf-kicker">ครบในระบบเดียว</p>
-        <h2 class="pf-h2">ทำอะไรได้<span class="glow">บ้าง</span></h2>
-      </div>
-      <div class="pf5-groups">
-        <div class="pf5-group">
-          <div class="pf5-group-hd"><span class="em">📲</span><div><b>ลูกค้าทำเองใน LINE</b><span>ไม่ต้องโหลดแอป</span></div></div>
+      <div class="spot">
+        <div>
+          <p class="kicker">สำหรับลูกค้า</p>
+          <h3>ลูกค้าจองและดูห้องพักได้เองใน <span class="nw">LINE</span></h3>
+          <p>หน้าจองอยู่ในเมนู LINE OA ของร้าน ลูกค้าไม่ต้องโหลดแอปเพิ่ม</p>
           <ul>
-            <li><span class="em">🛁</span><div><b>จองคิวอาบน้ำ</b><span>เลือกวัน เวลา เมนูเอง</span></div></li>
-            <li><span class="em">🏨</span><div><b>จองห้องพัก</b><span>ดูห้องว่างและราคาก่อนจอง</span></div></li>
-            <li><span class="em">📝</span><div><b>สมัครครั้งเดียว</b><span>ข้อมูลเจ้าของและน้องเข้าระบบทันที</span></div></li>
-            <li><span class="em">📋</span><div><b>ฟอร์มก่อนมา</b><span>บอกข้อมูลน้องล่วงหน้า ไม่ต้องถามซ้ำ</span></div></li>
-            <li><span class="em">💉</span><div><b>แนบสมุดวัคซีน</b><span>ส่งรูปจากมือถือถึงร้าน</span></div></li>
-            <li><span class="em">✍️</span><div><b>เซ็นข้อตกลง</b><span>เซ็นบนมือถือ ร้านเก็บเป็นหลักฐาน</span></div></li>
-            <li><span class="em">📅</span><div><b>คิวของฉัน</b><span>ดูนัด เลือกเวลามาส่ง-มารับ</span></div></li>
-            <li><span class="em">🇬🇧</span><div><b>ไทย / อังกฤษ</b><span>ลูกค้าต่างชาติใช้ได้</span></div></li>
+            <li>ดูห้องพัก ราคา และวันว่างก่อนจอง</li>
+            <li>สมัครครั้งเดียว ข้อมูลน้องอยู่ในระบบตลอด</li>
+            <li>เห็นนัด แต้ม และคูปองของตัวเอง</li>
           </ul>
         </div>
-        <div class="pf5-group">
-          <div class="pf5-group-hd"><span class="em">🗓️</span><div><b>หลังบ้านร้าน</b><span>ใช้ได้ทั้งมือถือ แท็บเล็ต คอม</span></div></div>
-          <ul>
-            <li><span class="em">🏠</span><div><b>งานวันนี้หน้าเดียว</b><span>ใครมา ใครกลับ ค้างจ่ายเท่าไหร่</span></div></li>
-            <li><span class="em">🗓️</span><div><b>ตารางนัด + ห้องว่าง</b><span>อาบน้ำ ห้องพัก ในปฏิทินเดียว</span></div></li>
-            <li><span class="em">🧼</span><div><b>บอร์ดคิวอาบน้ำ</b><span>ทั้งทีมเห็นคิวตรงกัน</span></div></li>
-            <li><span class="em">✅</span><div><b>เช็คลิสต์ดูแลน้อง</b><span>อาหาร ยา ทราย ทุกวัน</span></div></li>
-            <li><span class="em">🐾</span><div><b>ประวัติน้อง</b><span>นิสัย การแพ้ วัคซีน รูปถ่าย</span></div></li>
-            <li><span class="em">🙋</span><div><b>พนักงานกรอกแทน</b><span>ลูกค้าไม่สะดวก ร้านกรอกให้ได้</span></div></li>
-            <li><span class="em">👥</span><div><b>สิทธิ์พนักงาน</b><span>เลือกเมนูที่แต่ละคนเห็น</span></div></li>
-            <li><span class="em">🏪</span><div><b>หลายสาขา</b><span>แยกห้อง คิว พนักงาน ตามสาขา</span></div></li>
-          </ul>
-        </div>
-        <div class="pf5-group">
-          <div class="pf5-group-hd"><span class="em">💳</span><div><b>เงินและบิล</b><span>เก็บเงินครบ ไม่หลุดสักบาท</span></div></div>
-          <ul>
-            <li><span class="em">🧾</span><div><b>ออกบิล 1 คลิก</b><span>ส่งยอดให้ลูกค้าทาง LINE</span></div></li>
-            <li><span class="em">🔗</span><div><b>มัดจำผูกบิล</b><span>หักยอดคงเหลือให้อัตโนมัติ</span></div></li>
-            <li><span class="em">📄</span><div><b>ใบเสร็จ / ใบกำกับภาษี</b><span>มีโลโก้ร้านของคุณ</span></div></li>
-            <li><span class="em">🎫</span><div><b>คอร์สเหมา + เครดิต</b><span>ตัดรอบ ตัดยอดให้เอง</span></div></li>
-            <li><span class="em">🛒</span><div><b>ขายหน้าร้าน</b><span>ขายอาหาร ขนม ของใช้</span></div></li>
-            <li><span class="em">📈</span><div><b>รายรับ-รายจ่าย</b><span>บิลที่จ่ายแล้วลงบัญชีให้</span></div></li>
-            <li><span class="em">💵</span><div><b>เงินเดือน + ค่าคอม</b><span>นับจากงานที่ช่างทำจริง</span></div></li>
-            <li><span class="em">📊</span><div><b>สรุปยอดร้าน</b><span>บริการไหนขายดี ห้องไหนเต็ม</span></div></li>
-          </ul>
-        </div>
-        <div class="pf5-group">
-          <div class="pf5-group-hd"><span class="em">🤖</span><div><b>ระบบทำให้เอง</b><span>ลูกค้าไม่หาย ร้านไม่ต้องจำ</span></div></div>
-          <ul>
-            <li><span class="em">✅</span><div><b>ยืนยันนัด</b><span>ส่งการ์ด LINE ให้ลูกค้าเอง</span></div></li>
-            <li><span class="em">🧳</span><div><b>เตรียมตัวก่อนเข้าพัก</b><span>บอกลูกค้าว่าต้องเตรียมอะไรมา</span></div></li>
-            <li><span class="em">🏡</span><div><b>น้องพร้อมกลับบ้าน</b><span>กดครั้งเดียว ลูกค้ารู้ทันที</span></div></li>
-            <li><span class="em">⭐</span><div><b>ขอรีวิว</b><span>ส่งหลังน้องกลับบ้าน</span></div></li>
-            <li><span class="em">💌</span><div><b>คิดถึงน้อง</b><span>ทักลูกค้าที่หายไปนาน</span></div></li>
-            <li><span class="em">🎂</span><div><b>วันเกิดน้อง</b><span>ส่งคูปองอวยพรอัตโนมัติ</span></div></li>
-            <li><span class="em">🎯</span><div><b>โปร แต้ม คูปอง</b><span>ตั้งเอง ส่งหาลูกค้าทาง LINE</span></div></li>
-            <li><span class="em">🔔</span><div><b>แจ้งทีมทันที</b><span>Telegram เด้งเมื่อลูกค้าจองหรือจ่าย</span></div></li>
-          </ul>
-        </div>
+        <div class="spot-media"><div class="phone"><img src="/home/phone-rooms.webp" alt="หน้าห้องพักที่ลูกค้าเห็นใน LINE พร้อมราคา" width="585" height="996" loading="lazy"></div></div>
       </div>
-      <p class="pf5-more-note">และอีกเยอะ — <a href="/shop-questions">นัดดูเดโม</a> เพื่อดูของจริงทั้งหมด</p>
-    </div>
-  </section>
 
-  <!-- ═══════════ ร้านแบบไหน (ลิงก์ไปหน้า SEO) ═══════════ -->
-  <section class="pf-section pf5-center">
-    <div class="pf-wrap">
-      <p class="pf-kicker">เหมาะกับร้านแบบไหน</p>
-      <h2 class="pf-h2">ใช้ได้ทั้ง<span class="glow">ร้านอาบน้ำ และโรงแรมสัตว์เลี้ยง</span></h2>
-      <div class="pf5-chips">
-        <a class="pf5-chip" href="/pet-grooming-software">🛁 ร้านอาบน้ำตัดขน กรูมมิ่ง</a>
-        <a class="pf5-chip" href="/pet-hotel-software">🏨 โรงแรมสัตว์เลี้ยง รับฝากหมาแมว</a>
-        <a class="pf5-chip" href="/pet-hotel-grooming-software">🏡 โรงแรม + อาบน้ำ ในร้านเดียว</a>
-        <a class="pf5-chip" href="/cat-hotel-software">🐱 โรงแรมแมว</a>
-        <a class="pf5-chip" href="/pet-booking-system">📅 ระบบจองคิวผ่าน LINE</a>
-        <a class="pf5-chip" href="/pet-shop-pos">🧾 ออกบิล ขายหน้าร้าน</a>
-        <a class="pf5-chip" href="/pet-shop-crm">💎 สมาชิก สะสมแต้ม</a>
+      <div class="spot rev">
+        <div>
+          <p class="kicker">สำหรับร้าน</p>
+          <h3>เห็นงานทั้งวันในหน้าเดียว</h3>
+          <p>เปิดมาก็รู้ทันทีว่าวันนี้มีน้องตัวไหนมา ใครเช็คอิน ใครพร้อมกลับบ้าน</p>
+          <ul>
+            <li>สถานะคิวอัปเดตตรงกันทุกเครื่อง</li>
+            <li>รู้ว่าลูกค้าคนไหนยังไม่กรอกข้อมูลก่อนมา</li>
+            <li>กดออกบิลหรือส่งข้อความต่อได้เลย</li>
+          </ul>
+        </div>
+        <div class="spot-media pink"><div class="browser"><div class="bar"><i></i><i></i><i></i></div><img src="/home/today.webp" alt="หน้างานวันนี้ของร้าน แสดงสถานะคิวและลูกค้าวันนี้" width="1100" height="582" loading="lazy"></div></div>
+      </div>
+
+      <div class="spot">
+        <div>
+          <p class="kicker">ข้อความอัตโนมัติ</p>
+          <h3><span class="nw">การ์ด</span> <span class="nw">LINE</span> <span class="nw">ส่งถึงลูกค้าเอง</span> <span class="nw">ไม่ต้องพิมพ์ซ้ำ</span></h3>
+          <p>ใส่ชื่อร้าน ชื่อน้อง วัน เวลา ให้อัตโนมัติ ร้านปรับสีและข้อความเองได้</p>
+          <ul>
+            <li>ยืนยันนัด เตรียมตัวก่อนเข้าพัก น้องพร้อมกลับบ้าน</li>
+            <li>แจ้งยอด ส่งใบเสร็จ ขอรีวิว ในคลิกเดียว</li>
+            <li>อวยพรวันเกิดน้อง และทักลูกค้าที่หายไปนาน</li>
+          </ul>
+        </div>
+        <div class="spot-media"><div class="card-shot"><img src="/home/line-card.webp" alt="การ์ดยืนยันนัดที่ลูกค้าได้รับใน LINE" width="560" height="652" loading="lazy"></div></div>
       </div>
     </div>
   </section>
 
-  <!-- ═══════════ ราคา (ตรงกับ FAQ + JSON-LD ด้านบน — แก้คู่กัน) ═══════════ -->
-  <section class="pf-section pf5-center" id="price">
-    <div class="pf-wrap">
-      <p class="pf-kicker">ราคา</p>
-      <h2 class="pf-h2">ราคาโปร <span class="glow">ไม่ต้องติดตั้งเครื่อง</span></h2>
-      <div class="pf5-price">
-        <div class="pf5-plan"><div class="nm">ร้าน 1 สาขา</div><div class="pr">790 <small>บาท/เดือน</small></div><div class="yr">หรือ 7,990 บาท/ปี (ประหยัด 1,490 บาท)</div></div>
-        <div class="pf5-plan hot"><div class="nm">ร้าน 2 สาขา</div><div class="pr">990 <small>บาท/เดือน</small></div><div class="yr">หรือ 9,990 บาท/ปี (ประหยัด 1,890 บาท)</div></div>
+  <!-- ═══ ฟีเจอร์ทั้งหมด ═══ -->
+  <section class="sec" id="features">
+    <div class="wrap">
+      <div class="sec-hd">
+        <p class="kicker">ฟีเจอร์</p>
+        <h2><span class="nw">ทุกงานของร้าน</span> <span class="nw">อยู่ในระบบเดียว</span></h2>
+        <p class="sub">ตั้งแต่ลูกค้าจอง จนถึงสรุปยอดสิ้นเดือน</p>
+      </div>
+      <div class="groups">
+        <div class="group">
+          <div class="group-hd"><span class="ic">📲</span><div><h3><span class="nw">ลูกค้าทำเองใน</span> <span class="nw">LINE</span></h3><span>ไม่ต้องโหลดแอป</span></div></div>
+          <ul>
+            <li><b>จองคิวอาบน้ำ</b><span>เลือกวัน เวลา เมนูเอง</span></li>
+            <li><b>จองห้องพัก</b><span>ดูห้องว่างและราคาก่อนจอง</span></li>
+            <li><b>สมัครครั้งเดียว</b><span>ข้อมูลเจ้าของและน้องเข้าระบบทันที</span></li>
+            <li><b>ฟอร์มก่อนมา</b><span>บอกข้อมูลน้องล่วงหน้า ไม่ต้องถามซ้ำ</span></li>
+            <li><b>แนบสมุดวัคซีน</b><span>ส่งรูปจากมือถือถึงร้าน</span></li>
+            <li><b>เซ็นข้อตกลง</b><span>เซ็นบนมือถือ ร้านเก็บเป็นหลักฐาน</span></li>
+            <li><b>คิวของฉัน</b><span>ดูนัด เลือกเวลามาส่ง-มารับ</span></li>
+            <li><b>ไทย / อังกฤษ</b><span>ลูกค้าต่างชาติใช้ได้</span></li>
+          </ul>
+        </div>
+        <div class="group">
+          <div class="group-hd"><span class="ic">🗓️</span><div><h3>หลังบ้านร้าน</h3><span>ใช้ได้ทั้งมือถือ แท็บเล็ต คอม</span></div></div>
+          <ul>
+            <li><b>งานวันนี้หน้าเดียว</b><span>ใครมา ใครกลับ ค้างจ่ายเท่าไหร่</span></li>
+            <li><b>ตารางนัด + ห้องว่าง</b><span>อาบน้ำ ห้องพัก ในปฏิทินเดียว</span></li>
+            <li><b>บอร์ดคิวอาบน้ำ</b><span>ทั้งทีมเห็นคิวตรงกัน</span></li>
+            <li><b>เช็คลิสต์ดูแลน้อง</b><span>อาหาร ยา ทราย ทุกวัน</span></li>
+            <li><b>ประวัติน้อง</b><span>นิสัย การแพ้ วัคซีน รูปถ่าย</span></li>
+            <li><b>พนักงานกรอกแทน</b><span>ลูกค้าไม่สะดวก ร้านกรอกให้ได้</span></li>
+            <li><b>สิทธิ์พนักงาน</b><span>เลือกเมนูที่แต่ละคนเห็น</span></li>
+            <li><b>หลายสาขา</b><span>แยกห้อง คิว พนักงาน ตามสาขา</span></li>
+          </ul>
+        </div>
+        <div class="group">
+          <div class="group-hd"><span class="ic">💳</span><div><h3>เงินและบิล</h3><span>เก็บเงินครบ ไม่หลุดสักบาท</span></div></div>
+          <ul>
+            <li><b>ออกบิล 1 คลิก</b><span>ส่งยอดให้ลูกค้าทาง LINE</span></li>
+            <li><b>มัดจำผูกบิล</b><span>หักยอดคงเหลือให้อัตโนมัติ</span></li>
+            <li><b>ใบเสร็จ / ใบกำกับภาษี</b><span>มีโลโก้ร้านของคุณ</span></li>
+            <li><b>คอร์สเหมา + เครดิต</b><span>ตัดรอบ ตัดยอดให้เอง</span></li>
+            <li><b>ขายหน้าร้าน</b><span>ขายอาหาร ขนม ของใช้</span></li>
+            <li><b>รายรับ-รายจ่าย</b><span>บิลที่จ่ายแล้วลงบัญชีให้</span></li>
+            <li><b>เงินเดือน + ค่าคอม</b><span>นับจากงานที่ช่างทำจริง</span></li>
+            <li><b>สรุปยอดร้าน</b><span>บริการไหนขายดี ห้องไหนเต็ม</span></li>
+          </ul>
+        </div>
+        <div class="group">
+          <div class="group-hd"><span class="ic">🤖</span><div><h3>ระบบทำให้เอง</h3><span>ลูกค้าไม่หาย ร้านไม่ต้องจำ</span></div></div>
+          <ul>
+            <li><b>ยืนยันนัด</b><span>ส่งการ์ด LINE ให้ลูกค้าเอง</span></li>
+            <li><b>เตรียมตัวก่อนเข้าพัก</b><span>บอกลูกค้าว่าต้องเตรียมอะไรมา</span></li>
+            <li><b>น้องพร้อมกลับบ้าน</b><span>กดครั้งเดียว ลูกค้ารู้ทันที</span></li>
+            <li><b>ขอรีวิว</b><span>ส่งหลังน้องกลับบ้าน</span></li>
+            <li><b>คิดถึงน้อง</b><span>ทักลูกค้าที่หายไปนาน</span></li>
+            <li><b>วันเกิดน้อง</b><span>ส่งคูปองอวยพรอัตโนมัติ</span></li>
+            <li><b>โปร แต้ม คูปอง</b><span>ตั้งเอง ส่งหาลูกค้าทาง LINE</span></li>
+            <li><b>แจ้งทีมทันที</b><span>Telegram เด้งเมื่อลูกค้าจองหรือจ่าย</span></li>
+          </ul>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- ═══════════ FAQ (ข้อความตรงกับ FAQPage ใน JSON-LD ด้านบน — แก้คู่กัน) ═══════════ -->
-  <section class="pf-section" id="faq">
-    <div class="pf-wrap">
-      <p class="pf-kicker">คำถามที่พบบ่อย</p>
-      <h2 class="pf-h2">ระบบโรงแรมและร้านอาบน้ำสัตว์เลี้ยง <span class="glow">ถามบ่อย</span></h2>
-      <div class="pf-faq">
+  <!-- ═══ เปรียบเทียบ ═══ -->
+  <section class="sec alt">
+    <div class="wrap">
+      <div class="sec-hd">
+        <p class="kicker">ทำไมร้านเปลี่ยนมาใช้</p>
+        <h2>จากงานที่ต้องทำเอง เป็นงานที่ระบบทำให้</h2>
+      </div>
+      <div class="compare" role="table" aria-label="เปรียบเทียบก่อนและหลังใช้ระบบ">
+        <div class="row hd" role="row"><div role="columnheader">แบบเดิม</div><div role="columnheader">ใช้ PetFlow</div></div>
+        <div class="row" role="row"><div role="cell">เฝ้าแชทตอบคิวทั้งวัน</div><div role="cell">ลูกค้าจองเอง 24 ชม.</div></div>
+        <div class="row" role="row"><div role="cell">จดคิวในกระดาษ เสี่ยงจองซ้อน</div><div role="cell">ปฏิทินเดียว ทั้งทีมเห็นตรงกัน</div></div>
+        <div class="row" role="row"><div role="cell">ถามประวัติน้องซ้ำทุกครั้ง</div><div role="cell">ลูกค้ากรอกก่อนมา เก็บไว้ถาวร</div></div>
+        <div class="row" role="row"><div role="cell">มัดจำหาย ลืมหักบิล</div><div role="cell">มัดจำผูกกับบิลอัตโนมัติ</div></div>
+        <div class="row" role="row"><div role="cell">สิ้นเดือนนั่งนับค่าคอม</div><div role="cell">ระบบคิดจากงานจริงให้</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ เหมาะกับร้านแบบไหน (ลิงก์หน้า SEO) ═══ -->
+  <section class="sec">
+    <div class="wrap">
+      <div class="sec-hd">
+        <p class="kicker">เหมาะกับร้านแบบไหน</p>
+        <h2>ใช้ได้ทั้งร้านอาบน้ำ <span class="nw">กรูมมิ่ง</span> และโรงแรมสัตว์เลี้ยง</h2>
+      </div>
+      <div class="who">
+        <a href="/pet-grooming-software"><span class="ic">🛁</span><div><b>ร้านอาบน้ำตัดขน กรูมมิ่ง</b><span>คิวช่าง ฟอร์มก่อนอาบน้ำ ค่าคอม</span></div></a>
+        <a href="/pet-hotel-software"><span class="ic">🏨</span><div><b>โรงแรมสัตว์เลี้ยง รับฝากหมาแมว</b><span>ห้องพัก เช็คอิน ข้อตกลง มัดจำ</span></div></a>
+        <a href="/pet-hotel-grooming-software"><span class="ic">🏡</span><div><b>โรงแรม + อาบน้ำ ในร้านเดียว</b><span>ปฏิทินเดียว บิลเดียว</span></div></a>
+        <a href="/cat-hotel-software"><span class="ic">🐱</span><div><b>โรงแรมแมว</b><span>ห้องว่างรายวัน เช็คลิสต์ดูแล</span></div></a>
+        <a href="/pet-booking-system"><span class="ic">📅</span><div><b>ระบบจองคิวผ่าน LINE</b><span>ยืนยันและเตือนนัดอัตโนมัติ</span></div></a>
+        <a href="/pet-shop-pos"><span class="ic">🧾</span><div><b>ออกบิล ขายหน้าร้าน</b><span>บิล ใบเสร็จ คอร์สเหมา</span></div></a>
+        <a href="/pet-shop-crm"><span class="ic">💎</span><div><b>สมาชิก สะสมแต้ม</b><span>แต้ม คูปองวันเกิด ตามลูกค้า</span></div></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ ราคา (ตรงกับ FAQ + JSON-LD + PRICE_PLANS — แก้คู่กัน) ═══ -->
+  <section class="sec alt" id="price">
+    <div class="wrap">
+      <div class="sec-hd">
+        <p class="kicker">ราคา</p>
+        <h2><span class="nw">ราคาเดียว</span> <span class="nw">ใช้ได้ทุกฟีเจอร์</span></h2>
+        <p class="sub">ไม่มีค่าติดตั้ง ไม่ต้องซื้อเครื่อง</p>
+      </div>
+      <div class="plans">
+        <div class="plan">
+          <h3>ร้านสาขาเดียว</h3>
+          <p class="for">สำหรับร้านที่มี 1 หน้าร้าน</p>
+          <p class="price">790 <small>บาท/เดือน</small></p>
+          <p class="yr">หรือรายปี 7,990 บาท (ประหยัด 1,490 บาท)</p>
+          <ul>
+            <li>ฟีเจอร์ครบทุกอย่างในหน้านี้</li>
+            <li>ใช้ LINE OA ของร้านเอง</li>
+            <li>ข้อมูลร้านแยกเป็นของคุณเอง</li>
+            <li>ได้ฟีเจอร์ใหม่ทุกครั้งที่อัปเดต</li>
+          </ul>
+          <a class="btn btn-ghost" href="/shop-questions">นัดดูเดโม</a>
+        </div>
+        <div class="plan hot">
+          <span class="tag">สำหรับร้านหลายสาขา</span>
+          <h3><span class="nw">ร้าน</span> <span class="nw">2</span> <span class="nw">สาขา</span></h3>
+          <p class="for">ดูแลทั้ง 2 สาขาในระบบเดียว</p>
+          <p class="price">990 <small>บาท/เดือน</small></p>
+          <p class="yr">หรือรายปี 9,990 บาท (ประหยัด 1,890 บาท)</p>
+          <ul>
+            <li>ทุกอย่างในแพ็กสาขาเดียว</li>
+            <li>แยกห้อง คิว และพนักงานตามสาขา</li>
+            <li>ลูกค้าเลือกสาขาตอนจองได้</li>
+            <li>สลับดูแต่ละสาขาได้ในระบบเดียว</li>
+          </ul>
+          <a class="btn btn-primary" href="/shop-questions">นัดดูเดโม</a>
+        </div>
+      </div>
+      <p class="price-note">ราคาโปรโมชั่นปัจจุบัน</p>
+    </div>
+  </section>
+
+  <!-- ═══ FAQ (ข้อความตรงกับ FAQPage ใน JSON-LD ด้านบน — แก้คู่กัน) ═══ -->
+  <section class="sec" id="faq">
+    <div class="wrap">
+      <div class="sec-hd">
+        <p class="kicker">คำถามที่พบบ่อย</p>
+        <h2>ระบบโรงแรมและร้านอาบน้ำสัตว์เลี้ยง <span class="nw">ถามบ่อย</span></h2>
+      </div>
+      <div class="faq">
         <details><summary>PetFlow คืออะไร</summary><p>PetFlow คือระบบจัดการร้านสัตว์เลี้ยงบนเว็บ สำหรับร้านอาบน้ำ-ตัดขน โรงแรมสัตว์เลี้ยง และรับฝากหมาแมว ลูกค้าจองและรับการแจ้งเตือนผ่าน LINE ส่วนร้านจัดการนัด บิล ลูกค้า และพนักงานจากหลังบ้าน</p></details>
         <details><summary>ลูกค้าต้องโหลดแอปไหม</summary><p>ไม่ต้อง ลูกค้าเปิดหน้าจอง ดูนัด เก็บแต้ม จากเมนูในแชท LINE OA ของร้านได้เลย</p></details>
         <details><summary>ใช้กับร้านหมาหรือร้านแมวได้</summary><p>ได้ทั้งสองแบบ ร้านตั้งค่าได้ว่ารับหมา แมว หรือทั้งสองอย่าง และแก้เมนู ราคา ห้องพัก ข้อความ ได้เองจากหลังบ้าน</p></details>
@@ -689,15 +481,25 @@
     </div>
   </section>
 
-  <!-- ═══════════ CLOSING ═══════════ -->
-  <footer class="pf-close">
-    <div class="pf-wrap">
-      <img src="/petflow-logo.png" alt="PetFlow" width="1100" height="355" style="width:min(320px,72vw); height:auto; margin:0 auto 18px; display:block" />
-      <h2>ให้ร้านทำงานแทนคุณ</h2>
-      <p>นัดเดโม 30 นาที ดูของจริงก่อนตัดสินใจ</p>
-      <a class="pf-cta" href="/shop-questions">📅 สนใจใช้ PetFlow — นัดดูเดโม</a>
-      <p class="pf-foot"><b>PetFlow</b> — Pet Business Operating System</p>
-      <nav class="pf-foot-links" aria-label="หน้าอื่นของ PetFlow">
+  <section>
+    <div class="wrap">
+      <div class="cta-band">
+        <h2>พร้อมให้ร้านทำงานง่ายขึ้นแล้วหรือยัง</h2>
+        <p>นัดดูเดโม 30 นาที เห็นระบบทำงานจริง แล้วค่อยตัดสินใจ</p>
+        <a class="btn" href="/shop-questions">นัดดูเดโม</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <img src="/petflow-logo.png" alt="PetFlow" width="1100" height="355" loading="lazy">
+        <p>ระบบจัดการร้านอาบน้ำตัดขนสัตว์และโรงแรมสัตว์เลี้ยง ลูกค้าจองผ่าน LINE</p>
+      </div>
+      <nav class="foot-links" aria-label="หน้าอื่นของ PetFlow">
         <a href="/pet-grooming-software">โปรแกรมร้านอาบน้ำตัดขนสัตว์ ร้านกรูมมิ่ง</a>
         <a href="/pet-hotel-software">ระบบจัดการโรงแรมสัตว์เลี้ยง รับฝากหมาแมว</a>
         <a href="/pet-hotel-grooming-software">ระบบร้านโรงแรมและอาบน้ำสัตว์เลี้ยง</a>
@@ -708,9 +510,9 @@
         <a href="/#features">ฟีเจอร์ทั้งหมด</a>
       </nav>
     </div>
-  </footer>
-
-</div>
+    <p class="copy">© 2026 PetFlow — Pet Business Operating System</p>
+  </div>
+</footer>
 
 </body>
 </html>
