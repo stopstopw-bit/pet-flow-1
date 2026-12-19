@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import MigrateOldDb from "./MigrateOldDb";
 import ShopQuestions from "./ShopQuestions";
 import Subscriptions from "./Subscriptions";
+import Income from "./Income";
+import ShopDocs from "./ShopDocs";
 
 type Tenant = {
   id: string;
@@ -70,6 +72,67 @@ export default function PlatformDashboard() {
   const [kindWithDefaults, setKindWithDefaults] = useState(false);
   /** ค่า LINE ของแต่ละร้าน (LIFF ID + มี Token ไหม) — ไว้เช็คว่า LINE อยู่ถูกร้าน */
   const [lineInfo, setLineInfo] = useState<Record<string, { liffId: string; hasToken: boolean }>>({});
+  type Tab = "shops" | "billing" | "income" | "questions" | "tools";
+  const [tab, setTab] = useState<Tab>("shops");
+  const [pendingSlips, setPendingSlips] = useState(0);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<"all" | "active" | "trial" | "due" | "closed">("all");
+  const [sort, setSort] = useState<"new" | "due" | "name">("new");
+  const [showCreate, setShowCreate] = useState(false);
+  /** การ์ดร้านที่กางอยู่ (ทีละร้าน) */
+  const [openId, setOpenId] = useState("");
+  /** ทะเบียนร้าน: ข้อมูลออกเอกสาร/LINE รับบิล/ผู้ติดต่อ/บันทึกภายใน */
+  type Reg = {
+    buyer: { name?: string; taxId?: string; branch?: string; address?: string } | null;
+    lineLinked: boolean;
+    lineName: string;
+    ownerContact: string;
+    note: string;
+  };
+  const [registry, setRegistry] = useState<Record<string, Reg>>({});
+  const [noteDraft, setNoteDraft] = useState<Record<string, { contact?: string; note?: string }>>({});
+
+  // จำแท็บไว้ใน # ของลิงก์ — รีเฟรชแล้วอยู่แท็บเดิม
+  useEffect(() => {
+    const h = window.location.hash.slice(1);
+    if (h === "billing" || h === "income" || h === "questions" || h === "tools") setTab(h);
+  }, []);
+  const pickTab = (k: Tab) => {
+    setTab(k);
+    window.history.replaceState(null, "", k === "shops" ? window.location.pathname : `#${k}`);
+  };
+
+  const loadRegistry = useCallback(async () => {
+    const res = await fetch("/api/platform/registry").catch(() => null);
+    if (!res?.ok) return;
+    const d = (await res.json()) as { entries?: (Reg & { tenantId: string })[] };
+    setRegistry(Object.fromEntries((d.entries || []).map((e) => [e.tenantId, e])));
+  }, []);
+
+  useEffect(() => {
+    loadRegistry();
+  }, [loadRegistry]);
+
+  const saveNote = async (t: Tenant) => {
+    const draft = noteDraft[t.id];
+    if (!draft) return;
+    setBusyId(t.id);
+    const res = await fetch("/api/platform/registry", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        tenantId: t.id,
+        ownerContact: draft.contact ?? registry[t.id]?.ownerContact ?? "",
+        note: draft.note ?? registry[t.id]?.note ?? "",
+      }),
+    }).catch(() => null);
+    setBusyId("");
+    if (!res?.ok) return alert("บันทึกไม่สำเร็จ");
+    const next = { ...noteDraft };
+    delete next[t.id];
+    setNoteDraft(next);
+    loadRegistry();
+  };
 
   const linkFor = (slugValue: string, path: string) =>
     `${typeof window !== "undefined" ? window.location.origin : ""}/s/${slugValue}${path}`;
@@ -382,405 +445,837 @@ export default function PlatformDashboard() {
     }
   };
 
+  const q = query.trim().toLowerCase();
+  const daysLeft = (d: string | null) =>
+    d
+      ? Math.round(
+          (Date.parse(`${d}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) /
+            86_400_000,
+        )
+      : null;
+  const isOverdue = (t: Tenant) => !!t.dueDate && today >= t.dueDate;
+  const counts = {
+    all: tenants.length,
+    active: tenants.filter((t) => t.status === "active" && !isOverdue(t))
+      .length,
+    trial: tenants.filter((t) => t.status === "trial" && !isOverdue(t)).length,
+    due: tenants.filter((t) => {
+      const d = daysLeft(t.dueDate);
+      return (
+        d !== null &&
+        d >= 0 &&
+        d <= 7 &&
+        t.status !== "suspended" &&
+        t.status !== "cancelled"
+      );
+    }).length,
+    closed: tenants.filter(
+      (t) =>
+        isOverdue(t) || t.status === "suspended" || t.status === "cancelled",
+    ).length,
+  };
+  const shown = tenants
+    .filter((t) => {
+      if (filter === "active") return t.status === "active" && !isOverdue(t);
+      if (filter === "trial") return t.status === "trial" && !isOverdue(t);
+      if (filter === "due") {
+        const d = daysLeft(t.dueDate);
+        return (
+          d !== null &&
+          d >= 0 &&
+          d <= 7 &&
+          t.status !== "suspended" &&
+          t.status !== "cancelled"
+        );
+      }
+      if (filter === "closed")
+        return (
+          isOverdue(t) || t.status === "suspended" || t.status === "cancelled"
+        );
+      return true;
+    })
+    .filter((t) => {
+      if (!q) return true;
+      const r = registry[t.id];
+      return [
+        t.name,
+        t.slug,
+        t.ownerUsername,
+        t.customDomain,
+        r?.buyer?.name,
+        r?.buyer?.taxId,
+        r?.ownerContact,
+        r?.note,
+      ]
+        .filter(Boolean)
+        .some((v) => String(v).toLowerCase().includes(q));
+    })
+    .sort((a, b) => {
+      if (sort === "name") return a.name.localeCompare(b.name, "th");
+      if (sort === "due")
+        return (a.dueDate || "9999").localeCompare(b.dueDate || "9999");
+      return b.createdAt.localeCompare(a.createdAt);
+    });
+
+  const dueChip = (t: Tenant) => {
+    const d = daysLeft(t.dueDate);
+    if (d === null)
+      return (
+        <span className="rounded-full bg-white/10 px-2 py-0.5 text-white/50">
+          ยังไม่ตั้งวันจ่าย
+        </span>
+      );
+    const cls =
+      d < 0 || d === 0
+        ? "bg-red-500/25 text-red-200"
+        : d <= 7
+          ? "bg-honey/25 text-honey"
+          : "bg-white/10 text-white/70";
+    const txt =
+      d < 0
+        ? `ค้างจ่าย ${-d} วัน`
+        : d === 0
+          ? "ครบกำหนดวันนี้"
+          : `ครบกำหนด ${t.dueDate} (อีก ${d} วัน)`;
+    return (
+      <span className={`rounded-full px-2 py-0.5 font-bold ${cls}`}>
+        📅 {txt}
+      </span>
+    );
+  };
+
+  const TABS = [
+    ["shops", "🏪 ทะเบียนร้าน"],
+    ["billing", "💳 ค่าบริการ"],
+    ["income", "💰 รายรับ"],
+    ["questions", "📝 แบบสอบถามร้านใหม่"],
+    ["tools", "🛠️ เครื่องมือ"],
+  ] as const;
+
   return (
     <div>
-      <h1 className="mb-1 text-lg font-extrabold">📊 ร้านทั้งหมด</h1>
-      <p className="mb-5 text-xs text-white/50">
-        จัดการทุกร้านบนแพลตฟอร์มจากที่เดียว — สร้างร้านใหม่, ระงับ/เปิดใช้งาน, เข้าดูแทน
+      <h1 className="mb-1 text-lg font-extrabold">📊 ผู้ดูแลระบบ</h1>
+      <p className="mb-4 text-xs text-white/50">
+        ทะเบียนร้านทั้งหมด ค่าบริการ และแบบสอบถามร้านใหม่ แยกเป็นแท็บ
       </p>
 
-      <MigrateOldDb explainMissing={!loading && !loadErr && tenants.length === 0} />
+      <nav className="sticky top-[57px] z-10 -mx-1 mb-5 flex gap-1 overflow-x-auto bg-[#1a1d29]/95 px-1 py-2 backdrop-blur">
+        {TABS.map(([k, label]) => (
+          <button
+            key={k}
+            type="button"
+            onClick={() => pickTab(k)}
+            className={`shrink-0 rounded-full px-4 py-2 text-xs font-extrabold transition ${
+              tab === k
+                ? "bg-latte-deep text-white"
+                : "bg-[#232637] text-white/60"
+            }`}
+          >
+            {label}
+            {k === "billing" && pendingSlips > 0 && (
+              <span className="ml-1.5 rounded-full bg-red-500 px-1.5 text-[10px] text-white">
+                {pendingSlips}
+              </span>
+            )}
+          </button>
+        ))}
+      </nav>
 
-      <Subscriptions tenants={tenants} onChanged={load} />
-      <ShopQuestions tenants={tenants} />
-
-      <form
-        onSubmit={createTenant}
-        className="mb-6 rounded-petflow border border-white/10 bg-[#232637] p-4"
-      >
-        <p className="mb-3 text-sm font-extrabold">➕ สร้างร้านใหม่</p>
-        <div className="mb-2 grid gap-2 sm:grid-cols-2">
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="ชื่อร้าน"
-            className="rounded-petflow-sm border border-white/10 bg-[#1a1d29] px-3 py-2 text-sm text-white outline-none focus:border-latte-deep"
-          />
-          <input
-            value={slug}
-            onChange={(e) => setSlug(e.target.value)}
-            placeholder="slug (เว้นว่าง = สร้างจากชื่อ) — ใช้เป็น username เจ้าของด้วย"
-            className="rounded-petflow-sm border border-white/10 bg-[#1a1d29] px-3 py-2 text-sm text-white outline-none focus:border-latte-deep"
-          />
-        </div>
-        <p className="mb-1.5 mt-3 text-xs font-bold text-white/70">แบบร้าน (เลือก 1 อย่าง)</p>
-        <div className="mb-1 grid grid-cols-3 gap-2">
-          {(
-            [
-              ["cat", "🐱 ร้านแมว"],
-              ["dog", "🐶 ร้านหมา"],
-              ["both", "🐾 ร้านหมาและแมว"],
-            ] as const
-          ).map(([k, label]) => (
-            <button
-              key={k}
-              type="button"
-              aria-pressed={petKind === k}
-              onClick={() => setPetKind(k)}
-              className={`min-h-[44px] rounded-petflow-sm border px-2 text-xs font-extrabold transition ${
-                petKind === k
-                  ? "border-latte-deep bg-latte-deep text-white"
-                  : "border-white/10 bg-[#1a1d29] text-white/70"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <p className="mb-3 text-[11px] text-white/50">
-          ระบบของร้านจะตั้งตามแบบนี้: คำในหน้าลูกค้า สายพันธุ์ ห้องพัก ไซส์และราคาอาบน้ำ ของแถม (แก้ต่อเองได้ในหน้าตั้งค่า)
-        </p>
-        <button
-          type="submit"
-          disabled={creating || !name.trim() || !petKind}
-          className="w-full rounded-petflow-sm bg-latte-deep py-2.5 text-xs font-extrabold text-white disabled:opacity-40 sm:w-auto sm:px-6"
-        >
-          {creating ? "กำลังสร้าง…" : "สร้างร้าน"}
-        </button>
-        {msg && <p className="mt-2 text-xs font-bold text-white/70">{msg}</p>}
-      </form>
-
-      {ownerLogin && (
-        <div className="mb-6 rounded-petflow border-2 border-honey/50 bg-honey/10 p-4">
-          <p className="mb-1 text-sm font-extrabold text-honey">
-            ✅ &quot;{ownerLogin.tenantName}&quot; — username/password ของเจ้าของร้าน
-          </p>
-          <p className="mb-2 text-xs text-white/60">
-            ก็อปไปให้เจ้าของร้านนี้เลย <b className="text-white">password เห็นได้ครั้งนี้ครั้งเดียว</b>{" "}
-            (ระบบเก็บแค่แฮชไว้ ดึงกลับมาดูอีกไม่ได้)
-          </p>
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2">
-              <span className="w-20 shrink-0 text-xs text-white/50">ลิงก์</span>
-              <code className="flex-1 truncate rounded-petflow-sm bg-[#1a1d29] px-3 py-2 text-xs font-extrabold text-honey">
-                {loginLinkFor(ownerLogin.slug)}
-              </code>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="w-20 shrink-0 text-xs text-white/50">Username</span>
-              <code className="flex-1 rounded-petflow-sm bg-[#1a1d29] px-3 py-2 text-sm font-extrabold text-honey">
-                {ownerLogin.username}
-              </code>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="w-20 shrink-0 text-xs text-white/50">Password</span>
-              <code className="flex-1 rounded-petflow-sm bg-[#1a1d29] px-3 py-2 text-lg font-extrabold tracking-widest text-honey">
-                {ownerLogin.password}
-              </code>
-            </div>
-          </div>
-          <div className="mt-2 flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() =>
-                copyText(
-                  `ลิงก์: ${loginLinkFor(ownerLogin.slug)}\nusername: ${ownerLogin.username}\npassword: ${ownerLogin.password}`
-                )
-              }
-              className="rounded-petflow-sm bg-honey/25 px-3 py-2 text-xs font-bold text-latte-deep"
-            >
-              📋 ก็อปทั้งหมด
-            </button>
-            <button
-              type="button"
-              onClick={() => setOwnerLogin(null)}
-              className="rounded-petflow-sm bg-white/10 px-3 py-2 text-xs font-bold text-white/60"
-            >
-              ปิด
-            </button>
-          </div>
-        </div>
+      {/* ค่าบริการโหลดไว้ตลอด (นับสลิปรออนุมัติบนแท็บ) แต่โชว์เฉพาะแท็บของมัน */}
+      <div className={tab === "billing" ? "" : "hidden"}>
+        <Subscriptions
+          tenants={tenants}
+          onChanged={load}
+          onPendingCount={setPendingSlips}
+        />
+      </div>
+      {tab === "income" && <Income tenants={tenants} />}
+      {tab === "questions" && <ShopQuestions tenants={tenants} />}
+      {tab === "tools" && (
+        <MigrateOldDb
+          explainMissing={!loading && !loadErr && tenants.length === 0}
+        />
       )}
 
-      {loading ? (
-        <p className="text-center text-sm text-white/40">กำลังโหลด…</p>
-      ) : loadErr ? (
-        <p className="rounded-petflow border border-white/10 bg-[#232637] p-6 text-center text-sm text-white/70">
-          ❌ โหลดรายชื่อร้านไม่ได้: {loadErr}
-        </p>
-      ) : tenants.length === 0 ? (
-        <p className="rounded-petflow border border-white/10 bg-[#232637] p-6 text-center text-sm text-white/40">
-          ยังไม่มีร้านบนแพลตฟอร์ม
-        </p>
-      ) : (
-        <div className="space-y-2">
-          {tenants.map((t) => (
-            <div
-              key={t.id}
-              className="rounded-petflow-sm border border-white/10 bg-[#232637] p-3.5"
+      {tab === "shops" && (
+        <>
+          {!loading && !loadErr && tenants.length === 0 && (
+            <MigrateOldDb explainMissing />
+          )}
+
+          {/* สรุปจำนวนร้าน — กดเพื่อกรอง */}
+          <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
+            {(
+              [
+                ["all", "ทั้งหมด", counts.all, "text-white"],
+                ["active", "ใช้งานอยู่", counts.active, "text-ok"],
+                ["trial", "ทดลองใช้", counts.trial, "text-honey"],
+                ["due", "ครบกำหนดใน 7 วัน", counts.due, "text-honey"],
+                ["closed", "ค้างจ่าย/ระงับ", counts.closed, "text-red-300"],
+              ] as const
+            ).map(([k, label, n, color]) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setFilter(k)}
+                className={`rounded-petflow-sm border p-2.5 text-left ${
+                  filter === k
+                    ? "border-latte-deep bg-latte-deep/15"
+                    : "border-white/10 bg-[#232637]"
+                }`}
+              >
+                <p className={`text-xl font-extrabold ${color}`}>{n}</p>
+                <p className="text-[11px] text-white/60">{label}</p>
+              </button>
+            ))}
+          </div>
+
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="🔍 ค้นหาชื่อร้าน slug เลขผู้เสียภาษี เบอร์ บันทึก…"
+              className="min-w-0 flex-1 rounded-petflow-sm border border-white/10 bg-[#232637] px-3 py-2 text-sm text-white outline-none focus:border-latte-deep"
+            />
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value as typeof sort)}
+              className="rounded-petflow-sm border border-white/10 bg-[#232637] px-2 py-2 text-xs text-white"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="flex items-center gap-2 text-sm font-extrabold">
-                    {t.name}
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${STATUS_COLOR[t.status]}`}
-                    >
-                      {STATUS_LABEL[t.status]}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setKindOpenFor(kindOpenFor === t.id ? "" : t.id);
-                        setKindWithDefaults(false);
-                      }}
-                      className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-white/80"
-                      title="เปลี่ยนแบบร้าน"
-                    >
-                      {PET_KINDS.find(([k]) => k === (t.petKind || "cat"))?.[1]}
-                      {!t.petKind && " (ยังไม่ได้ตั้ง)"} ✏️
-                    </button>
-                  </p>
-                  <p className="text-[10px] text-white/40">
-                    /{t.slug} · {t.ownerUsername ? `username: ${t.ownerUsername}` : "ยังไม่ได้ตั้ง login"} · สร้างเมื่อ{" "}
-                    {t.createdAt.slice(0, 10)}
-                  </p>
-                  {t.customDomain && (
-                    <p className="text-[10px] font-bold text-honey">🌐 {t.customDomain}</p>
-                  )}
-                  <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px]">
-                    <label className="flex items-center gap-1 text-white/60">
-                      📅 ครบกำหนดจ่าย
-                      <DueDateInput
-                        key={t.dueDate || ""}
-                        value={t.dueDate || ""}
-                        busy={busyId === t.id}
-                        onSave={(dueDate) => billing(t, { action: "set_due_date", dueDate })}
-                      />
-                    </label>
-                    <label className="flex items-center gap-1 text-white/60" title="หลายสาขาเป็นฟังก์ชันจ่ายเพิ่ม · 1 = ใช้ฟังก์ชันสาขาไม่ได้">
-                      🏬 สาขาที่ใช้ได้
-                      <select
-                        value={t.branchLimit || 1}
-                        disabled={busyId === t.id}
-                        onChange={(e) => billing(t, { action: "set_branch_limit", limit: Number(e.target.value) })}
-                        className="rounded border border-white/15 bg-black/30 px-1.5 py-0.5 text-white"
-                      >
-                        {[1, 2, 3, 4, 5].map((n) => (
-                          <option key={n} value={n}>
-                            {n}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    {t.dueDate && today >= t.dueDate && (
-                      <span className="rounded-full bg-red-500/25 px-2 py-0.5 font-bold text-red-200">
-                        ⛔ ค้างจ่าย ระงับอัตโนมัติ
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      disabled={busyId === t.id}
-                      onClick={() => {
-                        if (confirm(`รับเงิน "${t.name}" แล้ว ต่ออายุอีก 1 เดือน?`)) billing(t, { action: "paid_month" });
-                      }}
-                      className="rounded-full bg-sage/20 px-2.5 py-0.5 font-bold text-ok disabled:opacity-40"
-                    >
-                      💰 รับเงินแล้ว +1 เดือน
-                    </button>
-                  </div>
+              <option value="new">ใหม่สุดก่อน</option>
+              <option value="due">ครบกำหนดใกล้สุดก่อน</option>
+              <option value="name">ชื่อ ก-ฮ</option>
+            </select>
+            <button
+              type="button"
+              onClick={() => setShowCreate(!showCreate)}
+              className="rounded-petflow-sm bg-latte-deep px-4 py-2 text-xs font-extrabold text-white"
+            >
+              {showCreate ? "ปิด" : "➕ สร้างร้านใหม่"}
+            </button>
+          </div>
+
+          {showCreate && (
+            <form
+              onSubmit={createTenant}
+              className="mb-6 rounded-petflow border border-white/10 bg-[#232637] p-4"
+            >
+              <p className="mb-3 text-sm font-extrabold">➕ สร้างร้านใหม่</p>
+              <div className="mb-2 grid gap-2 sm:grid-cols-2">
+                <input
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="ชื่อร้าน"
+                  className="rounded-petflow-sm border border-white/10 bg-[#1a1d29] px-3 py-2 text-sm text-white outline-none focus:border-latte-deep"
+                />
+                <input
+                  value={slug}
+                  onChange={(e) => setSlug(e.target.value)}
+                  placeholder="slug (เว้นว่าง = สร้างจากชื่อ) — ใช้เป็น username เจ้าของด้วย"
+                  className="rounded-petflow-sm border border-white/10 bg-[#1a1d29] px-3 py-2 text-sm text-white outline-none focus:border-latte-deep"
+                />
+              </div>
+              <p className="mb-1.5 mt-3 text-xs font-bold text-white/70">
+                แบบร้าน (เลือก 1 อย่าง)
+              </p>
+              <div className="mb-1 grid grid-cols-3 gap-2">
+                {(
+                  [
+                    ["cat", "🐱 ร้านแมว"],
+                    ["dog", "🐶 ร้านหมา"],
+                    ["both", "🐾 ร้านหมาและแมว"],
+                  ] as const
+                ).map(([k, label]) => (
+                  <button
+                    key={k}
+                    type="button"
+                    aria-pressed={petKind === k}
+                    onClick={() => setPetKind(k)}
+                    className={`min-h-[44px] rounded-petflow-sm border px-2 text-xs font-extrabold transition ${
+                      petKind === k
+                        ? "border-latte-deep bg-latte-deep text-white"
+                        : "border-white/10 bg-[#1a1d29] text-white/70"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <p className="mb-3 text-[11px] text-white/50">
+                ระบบของร้านจะตั้งตามแบบนี้: คำในหน้าลูกค้า สายพันธุ์ ห้องพัก
+                ไซส์และราคาอาบน้ำ ของแถม (แก้ต่อเองได้ในหน้าตั้งค่า)
+              </p>
+              <button
+                type="submit"
+                disabled={creating || !name.trim() || !petKind}
+                className="w-full rounded-petflow-sm bg-latte-deep py-2.5 text-xs font-extrabold text-white disabled:opacity-40 sm:w-auto sm:px-6"
+              >
+                {creating ? "กำลังสร้าง…" : "สร้างร้าน"}
+              </button>
+              {msg && (
+                <p className="mt-2 text-xs font-bold text-white/70">{msg}</p>
+              )}
+            </form>
+          )}
+
+          {ownerLogin && (
+            <div className="mb-6 rounded-petflow border-2 border-honey/50 bg-honey/10 p-4">
+              <p className="mb-1 text-sm font-extrabold text-honey">
+                ✅ &quot;{ownerLogin.tenantName}&quot; — username/password
+                ของเจ้าของร้าน
+              </p>
+              <p className="mb-2 text-xs text-white/60">
+                ก็อปไปให้เจ้าของร้านนี้เลย{" "}
+                <b className="text-white">password เห็นได้ครั้งนี้ครั้งเดียว</b>{" "}
+                (ระบบเก็บแค่แฮชไว้ ดึงกลับมาดูอีกไม่ได้)
+              </p>
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-2">
+                  <span className="w-20 shrink-0 text-xs text-white/50">
+                    ลิงก์
+                  </span>
+                  <code className="flex-1 truncate rounded-petflow-sm bg-[#1a1d29] px-3 py-2 text-xs font-extrabold text-honey">
+                    {loginLinkFor(ownerLogin.slug)}
+                  </code>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setLinksOpenFor(linksOpenFor === t.id ? "" : t.id)}
-                    className="rounded-full bg-latte/20 px-3 py-1.5 text-[11px] font-extrabold text-latte-deep"
-                  >
-                    🔗 ลิงก์ร้าน
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busyId === t.id}
-                    onClick={() => rename(t)}
-                    className="rounded-full bg-latte/20 px-3 py-1.5 text-[11px] font-extrabold text-latte-deep disabled:opacity-40"
-                  >
-                    ✏️ แก้ชื่อ
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busyId === t.id}
-                    onClick={() => setDomain(t)}
-                    className="rounded-full bg-latte/20 px-3 py-1.5 text-[11px] font-extrabold text-latte-deep disabled:opacity-40"
-                  >
-                    🌐 โดเมนร้าน
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busyId === t.id}
-                    onClick={() => resetOwnerLogin(t)}
-                    className="rounded-full bg-honey/20 px-3 py-1.5 text-[11px] font-extrabold text-latte-deep disabled:opacity-40"
-                  >
-                    🔐 {t.ownerUsername ? "รีเซ็ต" : "ตั้ง"} login
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busyId === t.id}
-                    onClick={() => impersonate(t.id)}
-                    className="rounded-full bg-latte-deep px-3 py-1.5 text-[11px] font-extrabold text-white disabled:opacity-40"
-                  >
-                    🔑 เข้าดูแทน
-                  </button>
-                  {t.status === "trial" && (
-                    <button
-                      type="button"
-                      disabled={busyId === t.id}
-                      onClick={() => {
-                        if (confirm(`เปลี่ยน "${t.name}" จากทดลองใช้เป็นลูกค้าจริง?`)) setStatus(t.id, "active");
-                      }}
-                      className="rounded-full bg-sage/20 px-3 py-1.5 text-[11px] font-bold text-ok disabled:opacity-40"
-                    >
-                      ✅ ใช้งานจริง
-                    </button>
-                  )}
-                  {t.status !== "suspended" ? (
-                    <button
-                      type="button"
-                      disabled={busyId === t.id}
-                      onClick={() => setStatus(t.id, "suspended")}
-                      className="rounded-full bg-wait/20 px-3 py-1.5 text-[11px] font-bold text-wait disabled:opacity-40"
-                    >
-                      ⏸️ ระงับ
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={busyId === t.id}
-                      onClick={() => setStatus(t.id, "active")}
-                      className="rounded-full bg-sage/20 px-3 py-1.5 text-[11px] font-bold text-ok disabled:opacity-40"
-                    >
-                      ▶️ เปิดใช้งาน
-                    </button>
-                  )}
-                  {t.slug !== "petflow" && (
-                    <button
-                      type="button"
-                      disabled={busyId === t.id}
-                      onClick={() => deleteTenant(t)}
-                      className="rounded-full bg-red-500/15 px-3 py-1.5 text-[11px] font-bold text-red-300 disabled:opacity-40"
-                    >
-                      🗑️ ลบร้าน
-                    </button>
-                  )}
+                <div className="flex items-center gap-2">
+                  <span className="w-20 shrink-0 text-xs text-white/50">
+                    Username
+                  </span>
+                  <code className="flex-1 rounded-petflow-sm bg-[#1a1d29] px-3 py-2 text-sm font-extrabold text-honey">
+                    {ownerLogin.username}
+                  </code>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="w-20 shrink-0 text-xs text-white/50">
+                    Password
+                  </span>
+                  <code className="flex-1 rounded-petflow-sm bg-[#1a1d29] px-3 py-2 text-lg font-extrabold tracking-widest text-honey">
+                    {ownerLogin.password}
+                  </code>
                 </div>
               </div>
-              {kindOpenFor === t.id && (
-                <div className="mt-3 space-y-2 rounded-petflow-sm bg-black/25 p-2.5">
-                  <p className="text-[11px] font-bold text-white/70">แบบร้าน</p>
-                  <div className="grid grid-cols-3 gap-2">
-                    {PET_KINDS.map(([k, label]) => (
-                      <button
-                        key={k}
-                        type="button"
-                        disabled={busyId === t.id}
-                        aria-pressed={(t.petKind || "cat") === k}
-                        onClick={() => changePetKind(t, k)}
-                        className={`min-h-[40px] rounded-petflow-sm border px-2 text-xs font-extrabold disabled:opacity-40 ${
-                          (t.petKind || "cat") === k
-                            ? "border-latte-deep bg-latte-deep text-white"
-                            : "border-white/10 bg-[#1a1d29] text-white/70"
-                        }`}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                  <label className="flex items-start gap-2 text-[11px] text-white/70">
-                    <input
-                      type="checkbox"
-                      checked={kindWithDefaults}
-                      onChange={(e) => setKindWithDefaults(e.target.checked)}
-                      className="mt-0.5"
-                    />
-                    ใส่ห้องพัก ราคาอาบน้ำ ของแถม ตามแบบร้านด้วย (ทับของเดิม เหมาะกับร้านที่ยังไม่ได้ตั้งเอง)
-                  </label>
-                </div>
-              )}
-              {linksOpenFor === t.id && (
-                <div className="mt-3 space-y-2 rounded-petflow-sm bg-black/25 p-2.5">
-                  {[
-                    { key: `${t.id}:customer`, label: "🛍️ หน้าลูกค้า (จองคิว) — ใส่ใน LINE OA / Facebook ร้าน", url: customerLinkFor(t.slug) },
-                    { key: `${t.id}:admin`, label: "🔐 หน้าล็อกอินหลังบ้าน (เจ้าของร้าน/พนักงาน)", url: loginLinkFor(t.slug) },
-                    ...(t.customDomain
-                      ? [
-                          { key: `${t.id}:dcustomer`, label: "🌐 หน้าลูกค้า ผ่านโดเมนร้าน (ใช้ได้หลังตั้งใน Vercel แล้ว)", url: `https://${t.customDomain}/app` },
-                          { key: `${t.id}:dadmin`, label: "🌐 หน้าล็อกอินหลังบ้าน ผ่านโดเมนร้าน", url: `https://${t.customDomain}/admin/login` },
-                        ]
-                      : []),
-                  ].map((l) => (
-                    <div key={l.key}>
-                      <p className="mb-1 text-[11px] font-bold text-white/70">{l.label}</p>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <input
-                          readOnly
-                          value={l.url}
-                          onFocus={(e) => e.currentTarget.select()}
-                          className="min-w-0 flex-1 rounded border border-white/15 bg-black/30 px-2 py-1 text-[11px] text-white"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => copyLink(l.url, l.key)}
-                          className="rounded-full bg-latte/20 px-3 py-1 text-[11px] font-extrabold text-latte-deep"
-                        >
-                          {copiedLinkFor === l.key ? "✅ ก็อปแล้ว" : "📋 ก็อป"}
-                        </button>
-                        <a
-                          href={l.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-extrabold text-white"
-                        >
-                          ↗️ เปิด
-                        </a>
-                      </div>
-                    </div>
-                  ))}
-                  <div className="border-t border-white/10 pt-2">
-                    <p className="mb-1 text-[11px] font-bold text-white/70">💬 LINE ของร้านนี้</p>
-                    {lineInfo[t.id]?.liffId || lineInfo[t.id]?.hasToken ? (
-                      <>
-                        <p className="text-[11px] text-white">
-                          LIFF: {lineInfo[t.id]?.liffId || "—"} · Token: {lineInfo[t.id]?.hasToken ? "มี" : "ไม่มี"}
+              <div className="mt-2 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    copyText(
+                      `ลิงก์: ${loginLinkFor(ownerLogin.slug)}\nusername: ${ownerLogin.username}\npassword: ${ownerLogin.password}`,
+                    )
+                  }
+                  className="rounded-petflow-sm bg-honey/25 px-3 py-2 text-xs font-bold text-latte-deep"
+                >
+                  📋 ก็อปทั้งหมด
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOwnerLogin(null)}
+                  className="rounded-petflow-sm bg-white/10 px-3 py-2 text-xs font-bold text-white/60"
+                >
+                  ปิด
+                </button>
+              </div>
+            </div>
+          )}
+
+          {loading ? (
+            <p className="text-center text-sm text-white/40">กำลังโหลด…</p>
+          ) : loadErr ? (
+            <p className="rounded-petflow border border-white/10 bg-[#232637] p-6 text-center text-sm text-white/70">
+              ❌ โหลดรายชื่อร้านไม่ได้: {loadErr}
+            </p>
+          ) : shown.length === 0 ? (
+            <p className="rounded-petflow border border-white/10 bg-[#232637] p-6 text-center text-sm text-white/40">
+              {tenants.length === 0
+                ? "ยังไม่มีร้านบนแพลตฟอร์ม"
+                : "ไม่พบร้านตามที่ค้นหา"}
+            </p>
+          ) : (
+            <div className="space-y-2">
+              <p className="text-[11px] text-white/40">
+                แสดง {shown.length} จาก {tenants.length} ร้าน
+              </p>
+              {shown.map((t) => {
+                const r = registry[t.id];
+                const open = openId === t.id;
+                return (
+                  <div
+                    key={t.id}
+                    className={`rounded-petflow-sm border bg-[#232637] ${open ? "border-latte-deep/60" : "border-white/10"}`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setOpenId(open ? "" : t.id)}
+                      className="flex w-full flex-wrap items-center justify-between gap-2 p-3.5 text-left"
+                    >
+                      <div className="min-w-0">
+                        <p className="flex flex-wrap items-center gap-2 text-sm font-extrabold">
+                          {t.name}
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${STATUS_COLOR[t.status]}`}
+                          >
+                            {STATUS_LABEL[t.status]}
+                          </span>
+                          <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-white/70">
+                            {
+                              PET_KINDS.find(
+                                ([k]) => k === (t.petKind || "cat"),
+                              )?.[1]
+                            }
+                          </span>
+                          {(t.branchLimit || 1) >= 2 && (
+                            <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-white/70">
+                              🏬 {t.branchLimit} สาขา
+                            </span>
+                          )}
                         </p>
-                        <div className="mt-1.5 flex flex-wrap gap-1.5">
-                          {t.slug !== "petflow" && tenants.some((x) => x.slug === "petflow") && (
+                        <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-white/50">
+                          {dueChip(t)}
+                          <span
+                            className={`rounded-full px-2 py-0.5 ${r?.lineLinked ? "bg-[#06C755]/20 text-[#7ee0a3]" : "bg-white/5 text-white/40"}`}
+                          >
+                            {r?.lineLinked
+                              ? "💬 ผูก LINE รับบิลแล้ว"
+                              : "💬 ยังไม่ผูก LINE รับบิล"}
+                          </span>
+                          <span>
+                            /{t.slug}
+                            {r?.buyer?.taxId
+                              ? ` · เลขภาษี ${r.buyer.taxId}`
+                              : ""}
+                            {r?.ownerContact ? ` · ${r.ownerContact}` : ""}
+                          </span>
+                        </p>
+                      </div>
+                      <span className="text-xs font-bold text-white/50">
+                        {open ? "ปิด ▴" : "จัดการ ▾"}
+                      </span>
+                    </button>
+
+                    {open && (
+                      <div className="space-y-3 border-t border-white/10 p-3.5">
+                        {/* 📇 ข้อมูลร้าน — บันทึกร้านค้า */}
+                        <section className="rounded-petflow-sm bg-black/20 p-3">
+                          <p className="mb-2 text-xs font-extrabold text-white/80">
+                            📇 ข้อมูลร้าน
+                          </p>
+                          <dl className="grid grid-cols-[110px_1fr] gap-x-2 gap-y-1 text-[11px]">
+                            <dt className="text-white/50">ชื่อออกเอกสาร</dt>
+                            <dd>
+                              {r?.buyer?.name || (
+                                <span className="text-white/40">
+                                  ร้านยังไม่ได้กรอก
+                                </span>
+                              )}
+                              {r?.buyer?.branch ? ` (${r.buyer.branch})` : ""}
+                            </dd>
+                            <dt className="text-white/50">เลขผู้เสียภาษี</dt>
+                            <dd>{r?.buyer?.taxId || "-"}</dd>
+                            <dt className="text-white/50">ที่อยู่</dt>
+                            <dd className="whitespace-pre-line">
+                              {r?.buyer?.address || "-"}
+                            </dd>
+                            <dt className="text-white/50">LINE รับบิล</dt>
+                            <dd>
+                              {r?.lineLinked
+                                ? r.lineName || "ผูกแล้ว"
+                                : "ยังไม่ผูก"}
+                            </dd>
+                            <dt className="text-white/50">Login เจ้าของ</dt>
+                            <dd>{t.ownerUsername || "ยังไม่ได้ตั้ง"}</dd>
+                            <dt className="text-white/50">สร้างเมื่อ</dt>
+                            <dd>{t.createdAt.slice(0, 10)}</dd>
+                            {t.customDomain && (
+                              <>
+                                <dt className="text-white/50">โดเมนร้าน</dt>
+                                <dd>{t.customDomain}</dd>
+                              </>
+                            )}
+                          </dl>
+                          <div className="mt-2 grid gap-2">
+                            <input
+                              value={
+                                (
+                                  noteDraft[t.id] ?? {
+                                    contact: r?.ownerContact || "",
+                                  }
+                                ).contact ??
+                                r?.ownerContact ??
+                                ""
+                              }
+                              onChange={(e) =>
+                                setNoteDraft({
+                                  ...noteDraft,
+                                  [t.id]: {
+                                    note:
+                                      noteDraft[t.id]?.note ?? r?.note ?? "",
+                                    contact: e.target.value,
+                                  },
+                                })
+                              }
+                              placeholder="ผู้ติดต่อ เช่น ชื่อเจ้าของ เบอร์ LINE"
+                              className="rounded border border-white/15 bg-black/30 px-2 py-1.5 text-[11px] text-white"
+                            />
+                            <textarea
+                              rows={2}
+                              value={noteDraft[t.id]?.note ?? r?.note ?? ""}
+                              onChange={(e) =>
+                                setNoteDraft({
+                                  ...noteDraft,
+                                  [t.id]: {
+                                    contact:
+                                      noteDraft[t.id]?.contact ??
+                                      r?.ownerContact ??
+                                      "",
+                                    note: e.target.value,
+                                  },
+                                })
+                              }
+                              placeholder="บันทึกภายใน (ร้านไม่เห็น) เช่น ตกลงราคาพิเศษ นัดสอนใช้งาน"
+                              className="rounded border border-white/15 bg-black/30 px-2 py-1.5 text-[11px] text-white"
+                            />
+                            {noteDraft[t.id] && (
+                              <button
+                                type="button"
+                                disabled={busyId === t.id}
+                                onClick={() => saveNote(t)}
+                                className="justify-self-start rounded-full bg-latte-deep px-4 py-1 text-[11px] font-extrabold text-white disabled:opacity-40"
+                              >
+                                บันทึกข้อมูลร้าน
+                              </button>
+                            )}
+                          </div>
+                        </section>
+
+                        {/* 💳 ค่าบริการ */}
+                        <section className="rounded-petflow-sm bg-black/20 p-3">
+                          <p className="mb-2 text-xs font-extrabold text-white/80">
+                            💳 ค่าบริการ
+                          </p>
+                          <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                            <label className="flex items-center gap-1 text-white/60">
+                              📅 ครบกำหนดจ่าย
+                              <DueDateInput
+                                key={t.dueDate || ""}
+                                value={t.dueDate || ""}
+                                busy={busyId === t.id}
+                                onSave={(dueDate) =>
+                                  billing(t, {
+                                    action: "set_due_date",
+                                    dueDate,
+                                  })
+                                }
+                              />
+                            </label>
+                            <label
+                              className="flex items-center gap-1 text-white/60"
+                              title="หลายสาขาเป็นฟังก์ชันจ่ายเพิ่ม · 1 = ใช้ฟังก์ชันสาขาไม่ได้"
+                            >
+                              🏬 สาขาที่ใช้ได้
+                              <select
+                                value={t.branchLimit || 1}
+                                disabled={busyId === t.id}
+                                onChange={(e) =>
+                                  billing(t, {
+                                    action: "set_branch_limit",
+                                    limit: Number(e.target.value),
+                                  })
+                                }
+                                className="rounded border border-white/15 bg-black/30 px-1.5 py-0.5 text-white"
+                              >
+                                {[1, 2, 3, 4, 5].map((n) => (
+                                  <option key={n} value={n}>
+                                    {n}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            {t.dueDate && today >= t.dueDate && (
+                              <span className="rounded-full bg-red-500/25 px-2 py-0.5 font-bold text-red-200">
+                                ⛔ ค้างจ่าย ระงับอัตโนมัติ
+                              </span>
+                            )}
                             <button
                               type="button"
                               disabled={busyId === t.id}
-                              onClick={() => lineAction(t, "move")}
-                              className="rounded-full bg-latte/20 px-3 py-1 text-[11px] font-extrabold text-latte-deep disabled:opacity-50"
+                              onClick={() => {
+                                if (
+                                  confirm(
+                                    `รับเงิน "${t.name}" แล้ว ต่ออายุอีก 1 เดือน?`,
+                                  )
+                                )
+                                  billing(t, { action: "paid_month" });
+                              }}
+                              className="rounded-full bg-sage/20 px-2.5 py-0.5 font-bold text-ok disabled:opacity-40"
                             >
-                              ➡️ ย้าย LINE นี้ไปร้าน PetFlow
+                              💰 รับเงินแล้ว +1 เดือน
                             </button>
-                          )}
-                          <button
-                            type="button"
-                            disabled={busyId === t.id}
-                            onClick={() => lineAction(t, "clear")}
-                            className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-extrabold text-white disabled:opacity-50"
-                          >
-                            🗑️ ลบ LINE ร้านนี้
-                          </button>
-                        </div>
-                      </>
-                    ) : (
-                      <p className="text-[11px] text-white/60">ยังไม่ได้ตั้ง</p>
+                          </div>
+                        </section>
+
+                        <ShopDocs tenantId={t.id} />
+
+                        {/* ⚙️ จัดการร้าน */}
+                        <section className="rounded-petflow-sm bg-black/20 p-3">
+                          <p className="mb-2 text-xs font-extrabold text-white/80">
+                            ⚙️ จัดการร้าน
+                          </p>
+                          <div className="flex flex-wrap gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setLinksOpenFor(
+                                  linksOpenFor === t.id ? "" : t.id,
+                                )
+                              }
+                              className="rounded-full bg-latte/20 px-3 py-1.5 text-[11px] font-extrabold text-latte-deep"
+                            >
+                              🔗 ลิงก์ร้าน
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busyId === t.id}
+                              onClick={() => rename(t)}
+                              className="rounded-full bg-latte/20 px-3 py-1.5 text-[11px] font-extrabold text-latte-deep disabled:opacity-40"
+                            >
+                              ✏️ แก้ชื่อ
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busyId === t.id}
+                              onClick={() => setDomain(t)}
+                              className="rounded-full bg-latte/20 px-3 py-1.5 text-[11px] font-extrabold text-latte-deep disabled:opacity-40"
+                            >
+                              🌐 โดเมนร้าน
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busyId === t.id}
+                              onClick={() => resetOwnerLogin(t)}
+                              className="rounded-full bg-honey/20 px-3 py-1.5 text-[11px] font-extrabold text-latte-deep disabled:opacity-40"
+                            >
+                              🔐 {t.ownerUsername ? "รีเซ็ต" : "ตั้ง"} login
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busyId === t.id}
+                              onClick={() => impersonate(t.id)}
+                              className="rounded-full bg-latte-deep px-3 py-1.5 text-[11px] font-extrabold text-white disabled:opacity-40"
+                            >
+                              🔑 เข้าดูแทน
+                            </button>
+                            {t.status === "trial" && (
+                              <button
+                                type="button"
+                                disabled={busyId === t.id}
+                                onClick={() => {
+                                  if (
+                                    confirm(
+                                      `เปลี่ยน "${t.name}" จากทดลองใช้เป็นลูกค้าจริง?`,
+                                    )
+                                  )
+                                    setStatus(t.id, "active");
+                                }}
+                                className="rounded-full bg-sage/20 px-3 py-1.5 text-[11px] font-bold text-ok disabled:opacity-40"
+                              >
+                                ✅ ใช้งานจริง
+                              </button>
+                            )}
+                            {t.status !== "suspended" ? (
+                              <button
+                                type="button"
+                                disabled={busyId === t.id}
+                                onClick={() => setStatus(t.id, "suspended")}
+                                className="rounded-full bg-wait/20 px-3 py-1.5 text-[11px] font-bold text-wait disabled:opacity-40"
+                              >
+                                ⏸️ ระงับ
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={busyId === t.id}
+                                onClick={() => setStatus(t.id, "active")}
+                                className="rounded-full bg-sage/20 px-3 py-1.5 text-[11px] font-bold text-ok disabled:opacity-40"
+                              >
+                                ▶️ เปิดใช้งาน
+                              </button>
+                            )}
+                            {t.slug !== "petflow" && (
+                              <button
+                                type="button"
+                                disabled={busyId === t.id}
+                                onClick={() => deleteTenant(t)}
+                                className="rounded-full bg-red-500/15 px-3 py-1.5 text-[11px] font-bold text-red-300 disabled:opacity-40"
+                              >
+                                🗑️ ลบร้าน
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setKindOpenFor(
+                                  kindOpenFor === t.id ? "" : t.id,
+                                );
+                                setKindWithDefaults(false);
+                              }}
+                              className="rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-extrabold text-white/80"
+                            >
+                              🐾 แบบร้าน
+                            </button>
+                          </div>
+                        </section>
+                        {kindOpenFor === t.id && (
+                          <div className="mt-3 space-y-2 rounded-petflow-sm bg-black/25 p-2.5">
+                            <p className="text-[11px] font-bold text-white/70">
+                              แบบร้าน
+                            </p>
+                            <div className="grid grid-cols-3 gap-2">
+                              {PET_KINDS.map(([k, label]) => (
+                                <button
+                                  key={k}
+                                  type="button"
+                                  disabled={busyId === t.id}
+                                  aria-pressed={(t.petKind || "cat") === k}
+                                  onClick={() => changePetKind(t, k)}
+                                  className={`min-h-[40px] rounded-petflow-sm border px-2 text-xs font-extrabold disabled:opacity-40 ${
+                                    (t.petKind || "cat") === k
+                                      ? "border-latte-deep bg-latte-deep text-white"
+                                      : "border-white/10 bg-[#1a1d29] text-white/70"
+                                  }`}
+                                >
+                                  {label}
+                                </button>
+                              ))}
+                            </div>
+                            <label className="flex items-start gap-2 text-[11px] text-white/70">
+                              <input
+                                type="checkbox"
+                                checked={kindWithDefaults}
+                                onChange={(e) =>
+                                  setKindWithDefaults(e.target.checked)
+                                }
+                                className="mt-0.5"
+                              />
+                              ใส่ห้องพัก ราคาอาบน้ำ ของแถม ตามแบบร้านด้วย
+                              (ทับของเดิม เหมาะกับร้านที่ยังไม่ได้ตั้งเอง)
+                            </label>
+                          </div>
+                        )}
+                        {linksOpenFor === t.id && (
+                          <div className="mt-3 space-y-2 rounded-petflow-sm bg-black/25 p-2.5">
+                            {[
+                              {
+                                key: `${t.id}:customer`,
+                                label:
+                                  "🛍️ หน้าลูกค้า (จองคิว) — ใส่ใน LINE OA / Facebook ร้าน",
+                                url: customerLinkFor(t.slug),
+                              },
+                              {
+                                key: `${t.id}:admin`,
+                                label:
+                                  "🔐 หน้าล็อกอินหลังบ้าน (เจ้าของร้าน/พนักงาน)",
+                                url: loginLinkFor(t.slug),
+                              },
+                              ...(t.customDomain
+                                ? [
+                                    {
+                                      key: `${t.id}:dcustomer`,
+                                      label:
+                                        "🌐 หน้าลูกค้า ผ่านโดเมนร้าน (ใช้ได้หลังตั้งใน Vercel แล้ว)",
+                                      url: `https://${t.customDomain}/app`,
+                                    },
+                                    {
+                                      key: `${t.id}:dadmin`,
+                                      label:
+                                        "🌐 หน้าล็อกอินหลังบ้าน ผ่านโดเมนร้าน",
+                                      url: `https://${t.customDomain}/admin/login`,
+                                    },
+                                  ]
+                                : []),
+                            ].map((l) => (
+                              <div key={l.key}>
+                                <p className="mb-1 text-[11px] font-bold text-white/70">
+                                  {l.label}
+                                </p>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <input
+                                    readOnly
+                                    value={l.url}
+                                    onFocus={(e) => e.currentTarget.select()}
+                                    className="min-w-0 flex-1 rounded border border-white/15 bg-black/30 px-2 py-1 text-[11px] text-white"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => copyLink(l.url, l.key)}
+                                    className="rounded-full bg-latte/20 px-3 py-1 text-[11px] font-extrabold text-latte-deep"
+                                  >
+                                    {copiedLinkFor === l.key
+                                      ? "✅ ก็อปแล้ว"
+                                      : "📋 ก็อป"}
+                                  </button>
+                                  <a
+                                    href={l.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-extrabold text-white"
+                                  >
+                                    ↗️ เปิด
+                                  </a>
+                                </div>
+                              </div>
+                            ))}
+                            <div className="border-t border-white/10 pt-2">
+                              <p className="mb-1 text-[11px] font-bold text-white/70">
+                                💬 LINE ของร้านนี้
+                              </p>
+                              {lineInfo[t.id]?.liffId ||
+                              lineInfo[t.id]?.hasToken ? (
+                                <>
+                                  <p className="text-[11px] text-white">
+                                    LIFF: {lineInfo[t.id]?.liffId || "—"} ·
+                                    Token:{" "}
+                                    {lineInfo[t.id]?.hasToken ? "มี" : "ไม่มี"}
+                                  </p>
+                                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                                    {t.slug !== "petflow" &&
+                                      tenants.some(
+                                        (x) => x.slug === "petflow",
+                                      ) && (
+                                        <button
+                                          type="button"
+                                          disabled={busyId === t.id}
+                                          onClick={() => lineAction(t, "move")}
+                                          className="rounded-full bg-latte/20 px-3 py-1 text-[11px] font-extrabold text-latte-deep disabled:opacity-50"
+                                        >
+                                          ➡️ ย้าย LINE นี้ไปร้าน PetFlow
+                                        </button>
+                                      )}
+                                    <button
+                                      type="button"
+                                      disabled={busyId === t.id}
+                                      onClick={() => lineAction(t, "clear")}
+                                      className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-extrabold text-white disabled:opacity-50"
+                                    >
+                                      🗑️ ลบ LINE ร้านนี้
+                                    </button>
+                                  </div>
+                                </>
+                              ) : (
+                                <p className="text-[11px] text-white/60">
+                                  ยังไม่ได้ตั้ง
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     )}
                   </div>
-                </div>
-              )}
+                );
+              })}
             </div>
-          ))}
-        </div>
+          )}
+        </>
       )}
     </div>
   );

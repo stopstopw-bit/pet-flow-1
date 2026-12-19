@@ -59,7 +59,16 @@ const FIELDS: { key: keyof Settings; label: string; num?: boolean }[] = [
  * ค่าบริการร้าน — ตั้งราคารายเดือน/รายปี + บัญชีรับเงิน และอนุมัติสลิปที่ร้านส่งมา
  * อนุมัติแล้วระบบต่ออายุร้านให้เอง (เลื่อนวันครบกำหนดจ่าย)
  */
-export default function Subscriptions({ tenants, onChanged }: { tenants: ShopRef[]; onChanged: () => void }) {
+export default function Subscriptions({
+  tenants,
+  onChanged,
+  onPendingCount,
+}: {
+  tenants: ShopRef[];
+  onChanged: () => void;
+  /** จำนวนสลิปรออนุมัติ — ไว้โชว์ตัวเลขบนแท็บ */
+  onPendingCount?: (n: number) => void;
+}) {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [lines, setLines] = useState<LineStatus[]>([]);
@@ -145,6 +154,9 @@ export default function Subscriptions({ tenants, onChanged }: { tenants: ShopRef
   };
 
   const pending = payments.filter((p) => p.status === "pending");
+  useEffect(() => {
+    onPendingCount?.(pending.length);
+  }, [pending.length, onPendingCount]);
   const done = payments.filter((p) => p.status !== "pending").slice(0, 10);
 
   return (

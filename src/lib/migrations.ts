@@ -805,6 +805,16 @@ where staff_note like '%🎁%';`,
       alter table tenants add column if not exists billing_buyer jsonb;
     `,
   },
+  {
+    // ทะเบียนร้านในหน้าผู้ดูแลระบบ — ผู้ติดต่อ (ชื่อเจ้าของ/เบอร์/LINE) + บันทึกภายใน เห็นเฉพาะผู้ดูแลระบบ
+    name: "tenants.platform_note",
+    sql: `
+      alter table tenants add column if not exists owner_contact text, add column if not exists platform_note text;
+      create table if not exists platform_shop_files (id text primary key, tenant_id text not null, title text not null, file_url text not null, mime text, created_at timestamptz not null default now());
+      create index if not exists platform_shop_files_tenant_idx on platform_shop_files (tenant_id, created_at desc);
+      alter table platform_shop_files enable row level security;
+    `,
+  },
 ];
 
 export type MigrateResult = {
