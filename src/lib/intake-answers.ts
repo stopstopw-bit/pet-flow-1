@@ -142,14 +142,19 @@ function thaiDateTime(iso?: string) {
 const SECTION_ICON: Record<IntakeSection["form"], string> = { groom: "🩺", stay: "🏠", signup: "💊" };
 
 /** ข้อความ Telegram (HTML) ของนัดหนึ่ง — หัวข้อนัด + คำตอบทุกข้อ */
-export function formatIntakeTelegram(b: StoredBooking, a: BookingIntakeAnswers, date: string) {
+export function formatIntakeTelegram(
+  b: StoredBooking,
+  a: BookingIntakeAnswers,
+  date: string,
+  cfg?: { rooms?: { id: string; name?: string }[] }
+) {
   const e = escapeHtml;
   const when =
     b.service === "room"
       ? [
           b.checkin === date ? `🏠 เข้าพักวันนี้${b.arrivalTime ? ` · มาส่ง ${b.arrivalTime} น.` : ""}` : "🏠 เข้าพัก",
           `${b.checkin || "-"} → ${b.checkout || "-"}`,
-          b.room ? `ห้อง ${b.room}` : "",
+          b.room ? `ห้อง ${cfg?.rooms?.find((r) => r.id === b.room)?.name || b.room}` : "",
         ]
       : [`🛁 อาบน้ำ ${b.time ? `${b.time} น.` : "ไม่ระบุเวลา"}`];
   const lines = [

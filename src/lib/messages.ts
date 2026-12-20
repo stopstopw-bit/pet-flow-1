@@ -231,11 +231,13 @@ export function consentDates(b: {
   checkin?: string;
   checkout?: string;
   room?: string;
-}): { checkin?: string; checkout?: string; room?: string; groom?: boolean } {
+}, rooms?: { id: string; name?: string }[]): { checkin?: string; checkout?: string; room?: string; groom?: boolean } {
   if (b.service === "groom") {
     return { checkin: b.date ? `${b.date}${b.time ? ` ${b.time} น.` : ""}` : undefined, groom: true };
   }
-  return { checkin: b.checkin || b.date, checkout: b.checkout, room: b.room };
+  // นัดเก็บรหัสห้อง (เช่น mini-meow) — การ์ดโชว์ชื่อห้องที่ร้านตั้งไว้
+  const room = b.room ? rooms?.find((r) => r.id === b.room)?.name || b.room : b.room;
+  return { checkin: b.checkin || b.date, checkout: b.checkout, room };
 }
 
 /**

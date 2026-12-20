@@ -61,7 +61,7 @@ async function sendIntakeAnswers(today: string) {
   for (const b of todays) {
     const answers = await bookingIntakeAnswers(b, { list, customers, config });
     if (!answers.sections.length) continue;
-    const r = await sendTelegram(`🐾 <b>${SHOP_NAME_TOKEN}</b>\n${formatIntakeTelegram(b, answers, today)}`, { booking: b });
+    const r = await sendTelegram(`🐾 <b>${SHOP_NAME_TOKEN}</b>\n${formatIntakeTelegram(b, answers, today, config)}`, { booking: b });
     if (r.ok) sent++;
     // กลุ่ม Telegram รับได้ ~20 ข้อความ/นาที — เว้นจังหวะกันโดนบล็อก
     await new Promise((res) => setTimeout(res, 1100));
