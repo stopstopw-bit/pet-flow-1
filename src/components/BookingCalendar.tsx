@@ -448,6 +448,8 @@ function GroupManageSheet({
   );
 }
 
+const LOCK_OUT_DAY_KEY = "petflow.rangeCheck.lockOutDay";
+
 /**
  * ห้องว่างทั้งเดือน — ดูทีเดียวว่าวันไหนยังรับได้ แตะวันเพื่อดูผังห้องของวันนั้น
  * มุม "รายห้อง" = ตารางห้อง × วัน เห็นทีละห้องว่ามีแมวอยู่ช่วงไหน
@@ -474,6 +476,25 @@ function RoomMonthAvailability({
   const [mode, setMode] = useState<"month" | "units">("month");
   const [rangeIn, setRangeIn] = useState("");
   const [rangeOut, setRangeOut] = useState("");
+  // ล็อกวันออกด้วย — ยังไม่รู้ว่าลูกค้าจะมารับกี่โมง ห้องที่มีบ้านอื่นเข้าวันออกของเราจึงนับว่าไม่ว่าง
+  // ร้านเปิด/ปิดเองได้ในกล่องเช็คว่าง (จำค่าไว้ในเครื่อง) — ค่าเริ่มต้นปิด เช็คเหมือนเดิม
+  const [lockOutDay, setLockOutDayState] = useState(false);
+  useEffect(() => {
+    try {
+      const v = localStorage.getItem(LOCK_OUT_DAY_KEY);
+      if (v === "0" || v === "1") setLockOutDayState(v === "1");
+    } catch {
+      /* ignore */
+    }
+  }, []);
+  const setLockOutDay = (v: boolean) => {
+    setLockOutDayState(v);
+    try {
+      localStorage.setItem(LOCK_OUT_DAY_KEY, v ? "1" : "0");
+    } catch {
+      /* ignore */
+    }
+  };
   const gridRef = useRef<HTMLDivElement>(null);
   const physical = rooms.filter((r) => (r.count || 0) > 0);
   const [y, m] = month.split("-").map(Number);
@@ -510,22 +531,24 @@ function RoomMonthAvailability({
   // ช่วงที่ลูกค้าขอ — นับเป็นคืน วันออกไม่ใช้ห้อง (7 → 21 = 14 คืน)
   const rangeOk = !!rangeIn && !!rangeOut && rangeOut > rangeIn;
   const nights = rangeOk ? nightsBetween(rangeIn, rangeOut) : [];
-  const inRange = (key: string) => rangeOk && key >= rangeIn && key < rangeOut;
+  // ล็อกวันออก = เช็คถึงวันออกด้วย (นับเหมือนคืนวันออกยังใช้ห้องอยู่ บ้านอื่นเข้าวันนั้นไม่ได้)
+  const checkUntil = rangeOk && lockOutDay ? addDaysIso(rangeOut, 1) : rangeOut;
+  const inRange = (key: string) => rangeOk && key >= rangeIn && key < checkUntil;
   const rangeResults = useMemo(() => {
     if (!rangeOk) return [];
     return rooms
       .filter((r) => (r.count || 0) > 0 || compositionOf(r.id, boardRooms))
       .map((r) => {
-        const a = typeAvailability(boardRooms, bookings, r.id, rangeIn, rangeOut);
+        const a = typeAvailability(boardRooms, bookings, r.id, rangeIn, checkUntil);
         const linked = !!compositionOf(r.id, boardRooms);
-        const units = linked ? [] : freeUnitsForRange(boardRooms, bookings, r.id, rangeIn, rangeOut);
+        const units = linked ? [] : freeUnitsForRange(boardRooms, bookings, r.id, rangeIn, checkUntil);
         // ห้องเดี่ยวต้องเป็นห้องเดิมตลอดช่วง — นับเฉพาะห้องที่ว่างทุกคืน ไม่ใช่ยอดว่างรายคืน
         // (ยอดรายคืนอาจว่าง แต่ต้องย้ายห้องกลางทาง)
         const free = linked ? a.free : units.length;
         return { id: r.id, name: r.name, free, total: a.total, tightestDate: a.tightestDate, units, needsMove: !linked && a.free > units.length };
       })
       .filter((r) => r.total > 0);
-  }, [rooms, boardRooms, bookings, rangeOk, rangeIn, rangeOut]);
+  }, [rooms, boardRooms, bookings, rangeOk, rangeIn, checkUntil]);
   const shownResults = typeId === "all" ? rangeResults : rangeResults.filter((r) => r.id === typeId);
   const freeUnitSet = new Set(rangeResults.flatMap((r) => r.units.map((u) => `${r.id}#${u}`)));
 
@@ -623,10 +646,25 @@ function RoomMonthAvailability({
             />
           </label>
         </div>
+        <label className="mt-2 flex items-start gap-2 text-[11px] text-brown">
+          <input
+            type="checkbox"
+            checked={lockOutDay}
+            onChange={(e) => setLockOutDay(e.target.checked)}
+            className="mt-0.5 h-4 w-4 shrink-0 accent-[#bd3a6a]"
+          />
+          <span>
+            <span className="font-bold">ล็อกวันออกด้วย</span>
+            <span className="block text-[10px] text-brown-faint">
+              ยังไม่รู้เวลามารับ — ไม่นับห้องที่มีบ้านอื่นเข้าวันออก ว่าว่าง
+            </span>
+          </span>
+        </label>
         {rangeOk && (
           <div className="mt-2 space-y-1">
             <p className="text-[10px] text-brown-faint">
               {formatThaiDateShort(rangeIn)} → {formatThaiDateShort(rangeOut)} · {nights.length} คืน
+              {lockOutDay ? ` · ล็อกวันออก ${formatThaiDateShort(rangeOut)} ด้วย` : ""}
             </p>
             {shownResults.map((r) => (
               <div
@@ -647,7 +685,9 @@ function RoomMonthAvailability({
                     <p className="text-[10px]">
                       {r.needsMove
                         ? "ไม่มีห้องเดียวที่ว่างทุกคืน ต้องย้ายห้องกลางทาง"
-                        : `เต็มคืน ${formatThaiDateShort(r.tightestDate)}`}
+                        : lockOutDay && r.tightestDate === rangeOut
+                          ? `วันออก ${formatThaiDateShort(rangeOut)} มีบ้านอื่นเข้าห้องนี้แล้ว`
+                          : `เต็มคืน ${formatThaiDateShort(r.tightestDate)}`}
                     </p>
                   )}
                 </div>
