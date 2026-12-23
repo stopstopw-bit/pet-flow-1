@@ -1090,7 +1090,7 @@ function groomInfoCardFor(
               }),
               catName: String(gb.catName),
               petEmoji: petWords(cfg).emoji,
-              ...consentDates(gb),
+              ...consentDates(gb, cfg.rooms),
               url,
             }, cfg.cards?.consent),
           });
@@ -1506,7 +1506,7 @@ function groomInfoCardFor(
         }),
         catName: String(gb.catName),
         petEmoji: petWords(cfg).emoji,
-        ...consentDates(gb),
+        ...consentDates(gb, cfg.rooms),
         url,
       }, cfg.cards?.consent);
       try {

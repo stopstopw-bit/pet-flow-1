@@ -219,7 +219,7 @@ async function consentCardFor(
       }),
       catName: String(b.catName),
       petEmoji: petWords(cfg).emoji,
-      ...consentDates(b),
+      ...consentDates(b, cfg.rooms),
       url: consentUrl,
     },
     cfg.cards?.consent

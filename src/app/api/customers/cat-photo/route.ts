@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { findCustomerByLine, updateCat } from "@/lib/customers-store";
-import { sendTelegramLater, formatBookingTelegram } from "@/lib/telegram";
+import { sendTelegram, sendTelegramPhotos, formatBookingTelegram } from "@/lib/telegram";
+import { runAfterResponse } from "@/lib/after-response";
 import { withResolvedTenant } from "@/lib/tenant-context";
 import { requireCustomerSession, noCustomerSessionResponse } from "@/lib/customer-session";
 
@@ -63,12 +64,16 @@ async function handlePost(req: NextRequest) {
   try {
     const cat = customer.cats.find((c) => c.id === catId);
     await updateCat(customer.id, catId, { photoDataUrl });
-    sendTelegramLater(
-      formatBookingTelegram("📷 ลูกค้าอัปโหลดรูปน้องแล้ว", {
-        ลูกค้า: customer.name,
-        น้อง: cat?.name || catId,
-      })
-    );
+    // ข้อความ + รูปที่ลูกค้าอัป — เมื่อก่อนบอกแค่ว่าอัปแล้ว ร้านต้องเข้าไปเปิดดูรูปเอง
+    runAfterResponse("telegram cat photo", async () => {
+      await sendTelegram(
+        formatBookingTelegram("📷 ลูกค้าอัปโหลดรูปน้องแล้ว", {
+          ลูกค้า: customer.name,
+          น้อง: cat?.name || catId,
+        })
+      );
+      await sendTelegramPhotos([photoDataUrl], `📷 ${cat?.name || ""} · ${customer.name}`);
+    });
     return NextResponse.json({ ok: true });
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);

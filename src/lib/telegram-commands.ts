@@ -13,6 +13,7 @@ import {
 import { parseTelegramCommand } from "@/lib/telegram";
 import { buildTransportSummaryMessage } from "@/lib/transport-summary";
 import { roomOn } from "@/lib/room-segments";
+import { roomName } from "@/lib/booking-reminders";
 import { getSiteConfig } from "@/lib/config-store";
 import { bookingBranchId, branchById, isMultiBranch, shopBranches } from "@/lib/branches";
 import { sendTelegram } from "@/lib/telegram";
@@ -84,7 +85,10 @@ export async function buildDayScheduleMessage(
     (b) => b.service === "room" && (b.roomSegments || []).some((s) => s.from === date)
   );
   /** ห้องของน้องในคืนวันนั้น (ย้ายห้องกลางทางแล้วห้องเปลี่ยนตามวัน) */
-  const roomAt = (b: (typeof live)[number], d: string) => roomOn(b, d).room || "-";
+  // นัดเก็บรหัสห้อง (เช่น mini-meow) — โชว์ชื่อห้องที่ร้านตั้งไว้แทน
+  const roomCfg = cfg ?? (await getSiteConfig().catch(() => null));
+  const roomLabel = (id?: string) => (id ? (roomCfg ? roomName(id, roomCfg) : id) : "-");
+  const roomAt = (b: (typeof live)[number], d: string) => roomLabel(roomOn(b, d).room);
   const total = groom.length + checkin.length + checkout.length + ongoing.length + moving.length;
 
   // งานเพิ่มที่ร้านใส่ไว้ในบิล (ไถขน อาบน้ำ ฯลฯ) — เมื่อก่อนออกบิลแล้วแต่ Telegram ไม่บอก
@@ -161,7 +165,7 @@ export async function buildDayScheduleMessage(
         checkin
           .map(
             (b, i) =>
-              `${i + 1}. ${moveText("มาส่ง", b.arrivalTime)} — ${b.catName} · ${b.customerName} · ห้อง ${b.room || "-"}${tripLine(b, "in")}${extraLine(b)}`
+              `${i + 1}. ${moveText("มาส่ง", b.arrivalTime)} — ${b.catName} · ${b.customerName} · ห้อง ${roomLabel(b.room)}${tripLine(b, "in")}${extraLine(b)}`
           )
           .join("\n")
     );
@@ -172,7 +176,7 @@ export async function buildDayScheduleMessage(
         moving
           .map((b, i) => {
             const prev = roomOn(b, new Date(Date.parse(`${date}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10));
-            return `${i + 1}. ${b.catName} · ${b.customerName} — ห้อง ${prev.room || "-"} → ${roomAt(b, date)}`;
+            return `${i + 1}. ${b.catName} · ${b.customerName} — ห้อง ${roomLabel(prev.room)} → ${roomAt(b, date)}`;
           })
           .join("\n")
     );
