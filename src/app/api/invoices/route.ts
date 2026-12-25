@@ -129,7 +129,7 @@ import { isRoomLine } from "@/lib/stay-line";
 import { shortItemLabel } from "@/lib/invoice-item-label";
 import { hasAudit, logAudit } from "@/lib/audit-log";
 import { requireTenantId } from "@/lib/tenant-context";
-import { cancelAppointmentToCredit, creditableAmount } from "@/lib/cancel-to-credit";
+import { cancelAppointmentToCredit, cancelCreditPlan } from "@/lib/cancel-to-credit";
 
 export async function GET(req: NextRequest) {
   const id = req.nextUrl.searchParams.get("id");
@@ -596,6 +596,11 @@ async function handlePatch(req: NextRequest) {
       return NextResponse.json({ error: "feature_disabled", feature: "memberCredit" }, { status: 403 });
     }
     const notify = body.notify === true;
+    const perItem = (await getSiteConfig()).automation?.cancelCreditPerItem === true;
+    // บิลปิดแล้วเลือกได้ว่าจะเก็บรายการไหน (ตำแหน่งในบิล) — ไม่ส่ง = ทุกรายการที่เหลือ
+    const itemIdx = Array.isArray(body.items)
+      ? (body.items as unknown[]).map((x) => Math.round(Number(x))).filter((x) => Number.isFinite(x) && x >= 0)
+      : undefined;
     if (preview) {
       const cust = inv.customerId ? await getCustomer(inv.customerId) : null;
       if (!notify || !cust?.lineUserId) return NextResponse.json({ ok: true, preview: [] });
@@ -603,14 +608,14 @@ async function handlePatch(req: NextRequest) {
         ok: true,
         preview: [
           buildMemberBalanceFlex(
-            { customerName: cust.name, memberCredit: cust.memberCredit + creditableAmount(inv) },
+            { customerName: cust.name, memberCredit: cust.memberCredit + cancelCreditPlan(inv, itemIdx, perItem).amount },
             (await getSiteConfig()).cards?.memberBalance
           ),
         ],
       });
     }
 
-    const res = await cancelAppointmentToCredit(id);
+    const res = await cancelAppointmentToCredit(id, itemIdx, perItem);
     if (!res.ok) {
       return NextResponse.json(
         { error: res.error === "busy" ? "กำลังทำรายการนี้อยู่ — รอสักครู่" : res.error },
@@ -645,14 +650,16 @@ async function handlePatch(req: NextRequest) {
         ลูกค้า: inv.customerName,
         ยอดเข้าเครดิต: res.amount,
         เครดิตคงเหลือ: res.balance,
+        รายการ: res.partial ? `บางรายการ: ${res.creditedLabels.join(", ")}` : "ทั้งบิล",
         ยกเลิกนัด: res.cancelledCats.join(", ") || "-",
       },
     });
     await sendTelegram(
-      formatBookingTelegram("🔁 ยกเลิกนัด เก็บยอดเป็นเครดิต", {
+      formatBookingTelegram(res.partial ? "🔁 ยกเลิกบางรายการ เก็บยอดเป็นเครดิต" : "🔁 ยกเลิกนัด เก็บยอดเป็นเครดิต", {
         ลูกค้า: inv.customerName,
-        น้อง: res.cancelledCats.join(", ") || inv.catName,
+        น้อง: res.cancelledCats.join(", ") || (res.partial ? "-" : inv.catName),
         บิล: inv.id,
+        ...(res.partial ? { รายการที่ยกเลิก: res.creditedLabels.join(", ") } : {}),
         เข้าเครดิต: `${res.amount.toLocaleString()} บาท`,
         คงเหลือ: `${res.balance.toLocaleString()} บาท`,
       })

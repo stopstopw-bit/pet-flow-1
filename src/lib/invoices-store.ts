@@ -65,6 +65,10 @@ export type InvoiceItem = {
   discountPercent?: number;
   /** ชื่อโปรลดเฉพาะรายการที่ให้ส่วนลดบรรทัดนี้ */
   discountName?: string;
+  /** 🔁 รายการนี้ยกเลิกแล้วเก็บยอดเป็นเครดิตไปแล้ว (เก็บบางรายการได้ — ดู cancel-credit-plan.ts) */
+  creditedAt?: string;
+  /** ยอดเครดิตที่แบ่งให้รายการนี้ตอนเก็บ (หักส่วนลดทั้งบิลตามสัดส่วนแล้ว) */
+  creditedAmount?: number;
 };
 
 /**
@@ -589,6 +593,21 @@ export async function receiveInvoiceDeposit(id: string) {
     remaining: Math.max(0, inv.total - deposit),
     receivedAt,
   };
+}
+
+/**
+ * จดว่ารายการไหนเก็บเป็นเครดิตไปแล้ว — แก้แค่ items (ยอดบิล/สถานะจ่ายแล้วคงเดิม รายรับเดือนนั้นยังถูก)
+ * ใช้กับบิลที่ปิดแล้วได้ ต่างจาก updateInvoice
+ */
+export async function setInvoiceItemsCredited(id: string, items: InvoiceItem[]) {
+  const sb = getSupabase();
+  if (sb) {
+    const { error } = await sb.from("invoices").update({ items }).eq("id", id);
+    return !error;
+  }
+  const inv = mem.find((x) => x.id === id);
+  if (inv) inv.items = items;
+  return !!inv;
 }
 
 /** แก้ไขบิล (รายการ/มัดจำ/ส่วนลด) — ได้เฉพาะบิลที่ยังไม่ปิด */
