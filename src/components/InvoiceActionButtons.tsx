@@ -22,6 +22,7 @@ type Inv = {
   customerId?: string;
   customerName?: string;
   lineUserId?: string;
+  items?: { label: string; amount: number; creditedAt?: string; creditedAmount?: number }[];
 };
 
 /**
@@ -218,6 +219,7 @@ export function InvoiceActionButtons({
             invoiceId={inv.id}
             total={received}
             paid={paid}
+            items={inv.items}
             onDone={() => {
               reload();
               onDone?.();

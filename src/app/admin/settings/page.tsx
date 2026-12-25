@@ -3627,6 +3627,7 @@ const AUTOMATION_DEFAULT = {
   careSheet: false,
   addPetPicker: false,
   creditAnyAmount: false,
+  cancelCreditPerItem: false,
   docDatesEdit: false,
   transportReminders: false,
   bookedCard: false,
@@ -4457,6 +4458,15 @@ function AutomationTab({
             sends: "เปิด = ใส่ยอดที่ลูกค้าจ่ายเองได้ แถมคิดตามขั้นโปรเครดิตที่ตั้งในขายคอร์ส เช่น ตั้ง จ่าย 10,000 ได้ 11,000 → จ่าย 13,000 ได้ 14,000 (แก้ยอดแถมเองได้) · ปิด = เลือกได้เฉพาะแพ็กเครดิตที่ตั้งไว้เหมือนเดิม",
             on: form.creditAnyAmount === true,
             onToggle: (v) => set({ creditAnyAmount: v }),
+          })}
+          {item({
+            emoji: "🔁",
+            title: "ยกเลิกนัดเก็บเป็นเครดิต: เลือกบางรายการได้",
+            services: ["groom", "stay"],
+            when: "คิดเงิน › บิลที่ปิดแล้ว › 🔁 ยกเลิกนัด เก็บยอดเป็นเครดิต",
+            sends: "เปิด = ติ๊กเลือกรายการที่ลูกค้ายกเลิก (เช่น ยกเลิกแค่อาบน้ำ ห้องยังพักตามเดิม) ยอดเครดิตคิดตามสัดส่วนยอดที่จ่ายจริง ยกเลิกเฉพาะนัดของรายการที่ติ๊ก เก็บรายการที่เหลือทีหลังได้ · ปิด = ยกเลิกทั้งบิลเหมือนเดิม",
+            on: form.cancelCreditPerItem === true,
+            onToggle: (v) => set({ cancelCreditPerItem: v }),
           })}
           {item({
             emoji: "📅",

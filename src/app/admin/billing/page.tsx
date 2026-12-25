@@ -151,6 +151,8 @@ type Invoice = {
     discount?: number;
     discountPercent?: number;
     discountName?: string;
+    creditedAt?: string;
+    creditedAmount?: number;
   }[];
 };
 
@@ -4403,7 +4405,14 @@ function BillsView({ tabs }: { tabs: React.ReactNode }) {
                   return (
                     <div key={k}>
                       <div className="flex justify-between gap-2">
-                        <span className="min-w-0 truncate">{off > 0 ? stripDiscountTag(it.label) : it.label}</span>
+                        <span className="min-w-0 truncate">
+                          {off > 0 ? stripDiscountTag(it.label) : it.label}
+                          {it.creditedAt && (
+                            <span className="ml-1 font-bold text-latte-deep">
+                              · 🔁 เก็บเป็นเครดิต {Math.round(it.creditedAmount || 0).toLocaleString()} ฿
+                            </span>
+                          )}
+                        </span>
                         <span className="shrink-0">
                           {off > 0 && (
                             <s className="mr-1 text-brown-faint">{gross.toLocaleString()}</s>
@@ -4542,6 +4551,7 @@ function BillsView({ tabs }: { tabs: React.ReactNode }) {
                   invoiceId={inv.id}
                   total={paid ? inv.total : receivedOf(inv)}
                   paid={paid}
+                  items={inv.items}
                   size="md"
                   onDone={load}
                 />
