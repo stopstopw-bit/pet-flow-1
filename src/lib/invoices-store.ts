@@ -1008,6 +1008,12 @@ export async function findOpenInvoiceForBooking(bookingId: string) {
         (i) => i.status !== "paid" && !!i.bookingId && ids.has(i.bookingId)
       );
       if (groupOpen) return groupOpen;
+      // บ้านเดียวกันจ่ายจบไปแล้ว แต่บิลผูกไว้กับนัดของน้องอีกตัว → ยังนับว่านัดนี้มีบิลแล้ว
+      // (เมื่อก่อนคืนว่าไม่มีบิล การ์ดอาบก่อนกลับเลยขึ้น "ยังไม่ออกบิล" + ปุ่มออกบิล เสี่ยงออกบิลซ้ำ)
+      if (!direct[0]) {
+        const groupAny = list.find((i) => !!i.bookingId && ids.has(i.bookingId));
+        if (groupAny) return groupAny;
+      }
     }
   } catch {
     /* หานัดไม่เจอ — ใช้เฉพาะบิลที่ผูกตรง */
