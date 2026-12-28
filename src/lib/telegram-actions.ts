@@ -155,7 +155,7 @@ export async function customerSummaryForTelegram(query: string) {
   if (!summary) return { message: "ไม่พบข้อมูล" };
 
   const invoices = await listInvoices(customer.id);
-  const pending = invoices.filter((i) => i.status === "pending");
+  const pending = invoices.filter((i) => i.status === "pending" && !i.creditClosed);
   const pendingTotal = pending.reduce((s, i) => s + i.total, 0);
   const upcoming = summary.history.upcomingBookings.slice(0, 3);
 

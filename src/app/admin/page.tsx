@@ -94,7 +94,7 @@ export default function AdminDashboard() {
         fetch("/api/bookings").then((r) => r.json()),
         fetch("/api/customers").then((r) => r.json()).catch(() => ({})),
       ]);
-      const invs = (invR.invoices || []) as { status: string; total: number; deposit?: number }[];
+      const invs = (invR.invoices || []) as { status: string; total: number; deposit?: number; creditClosed?: boolean }[];
       const bks = (bkR.bookings || []) as {
         id?: string;
         customerId?: string;
@@ -153,7 +153,8 @@ export default function AdminDashboard() {
         ).length,
         byStatus,
       });
-      const pending = invs.filter((i) => i.status === "pending");
+      // บิลที่ยกเลิกนัดแล้วโยกมัดจำเป็นเครดิต (creditClosed) ไม่ต้องเก็บเงินแล้ว
+      const pending = invs.filter((i) => i.status === "pending" && !i.creditClosed);
       setTasks({
         unpaidCount: pending.length,
         unpaidDue: pending.reduce((s, i) => s + (i.total - (i.deposit || 0)), 0),
