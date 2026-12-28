@@ -151,7 +151,7 @@ type Match = { inv: InvoiceRecord; mode: "full" | "deposit"; due: number };
  * preferInvoiceId = ลูกค้าแนบสลิปจากหน้าจ่ายเงินของบิลไหน → ถ้าบิลนั้นตรง ใช้บิลนั้นเลย
  */
 export async function matchSlipToInvoice(customerId: string, amount: number, preferInvoiceId?: string) {
-  const open = (await listInvoices(customerId)).filter((i) => i.status === "pending" && i.total > 0);
+  const open = (await listInvoices(customerId)).filter((i) => i.status === "pending" && !i.creditClosed && i.total > 0);
   const matches: Match[] = [];
   const dues: { inv: InvoiceRecord; due: number; depositDue: number }[] = [];
   for (const inv of open) {
@@ -393,7 +393,7 @@ export async function handleSlipImage(opts: {
   const customer = await findCustomerByLine(opts.lineUserId).catch(() => undefined);
   // ลูกค้ายังไม่สมัคร = ไม่มีบิลให้จับคู่ ไม่เสียโควต้าตรวจสลิป
   if (!customer) return { handled: false };
-  const open = (await listInvoices(customer.id)).filter((i) => i.status === "pending" && i.total > 0);
+  const open = (await listInvoices(customer.id)).filter((i) => i.status === "pending" && !i.creditClosed && i.total > 0);
   // ไม่มีบิลค้าง = รูปนี้น่าจะเป็นรูปทั่วไป (ไม่เสียโควต้าตรวจสลิป)
   if (!open.length) return { handled: false };
 

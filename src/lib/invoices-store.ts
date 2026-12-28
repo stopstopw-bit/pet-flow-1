@@ -4,6 +4,7 @@ import {
   deductMemberCredit,
   restoreMemberCredit,
   findCancelCreditTopup,
+  listCancelCreditInvoiceIds,
   addServiceRecord,
   deleteServiceRecordByInvoice,
   getCustomer,
@@ -134,6 +135,11 @@ export type InvoiceRecord = {
   depositFromCredit?: number;
   /** ลบแบบกู้คืนได้ (soft delete) — ต้องรัน migration ก่อน */
   deletedAt?: string;
+  /**
+   * 🔁 บิลที่ยังไม่ปิด (รับแค่มัดจำ/บางส่วน) แต่กด "ยกเลิกนัด เก็บยอดเป็นเครดิต" ไปแล้ว
+   * = จบแล้ว ไม่ต้องเก็บเงินเพิ่ม (คำนวณตอนโหลดรายการบิล ไม่ได้เก็บในฐานข้อมูล)
+   */
+  creditClosed?: boolean;
   /** สาขาที่ออกบิล (ร้านหลายสาขา) — ว่าง = ตามนัดที่ผูก หรือสาขาแรก ดู branches.ts */
   branchId?: string;
 };
@@ -239,7 +245,17 @@ export async function listInvoices(customerId?: string) {
     list = customerId ? mem.filter((i) => i.customerId === customerId) : [...mem];
     list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
-  return list.filter((i) => !i.deletedAt);
+  list = list.filter((i) => !i.deletedAt);
+  // บิลรอชำระที่โยกมัดจำเป็นเครดิตไปแล้ว ไม่ต้องค้างอยู่ในรอชำระอีก (เดิมค้างตลอด ลบก็ไม่ได้)
+  if (list.some((i) => i.status !== "paid")) {
+    try {
+      const credited = await listCancelCreditInvoiceIds();
+      for (const i of list) if (i.status !== "paid" && credited.has(i.id)) i.creditClosed = true;
+    } catch {
+      /* อ่านประวัติเครดิตไม่ได้ — แสดงตามสถานะเดิม */
+    }
+  }
+  return list;
 }
 
 /** บิลที่ถูกลบ (อยู่ในถังขยะ) — กู้คืนได้ */

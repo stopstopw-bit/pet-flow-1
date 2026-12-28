@@ -2596,6 +2596,46 @@ export async function findCancelCreditTopup(
   return memMemberTopups.find((t) => t.sourceInvoiceId === invoiceId);
 }
 
+/**
+ * เลขบิลทุกใบของร้านนี้ที่ถูก 🔁 ยกเลิกนัด เก็บยอดเป็นเครดิตไปแล้ว (อ่านครั้งเดียว)
+ * ใช้บอกว่าบิลที่ยังไม่ปิดแต่โยกมัดจำเป็นเครดิตไปแล้ว = จบแล้ว ไม่ต้องรอเก็บเงินอีก
+ * ยกเลิกรายการเครดิตนั้นในประวัติเครดิตเมื่อไหร่ บิลก็กลับมาเป็นรอชำระเองเหมือนเดิม
+ */
+export async function listCancelCreditInvoiceIds(): Promise<Set<string>> {
+  const ids = new Set<string>();
+  const fromNote = (note?: string | null) => {
+    const n = note || "";
+    if (!/ยกเลิก|โยกเป็นเครดิต/.test(n)) return;
+    const m = /บิล\s+([^\s:,()]+)/.exec(n);
+    if (m) ids.add(m[1]);
+  };
+  const sb = getSupabase();
+  if (sb) {
+    const tenantId = requireTenantId();
+    const { data, error } = await sb
+      .from("member_topups")
+      .select("source_invoice_id, note")
+      .eq("tenant_id", tenantId);
+    if (!error) {
+      for (const r of (data as { source_invoice_id?: string | null; note?: string | null }[] | null) || []) {
+        if (r.source_invoice_id) ids.add(r.source_invoice_id);
+        else fromNote(r.note);
+      }
+      return ids;
+    }
+    // ยังไม่มีคอลัมน์ source_invoice_id → หาเลขบิลจากโน้ตแทน (เหมือน findCancelCreditTopup)
+    const { data: byNote } = await sb
+      .from("member_topups")
+      .select("note")
+      .eq("tenant_id", tenantId)
+      .like("note", "%บิล %");
+    for (const r of (byNote as { note?: string | null }[] | null) || []) fromNote(r.note);
+    return ids;
+  }
+  for (const t of memMemberTopups) if (t.sourceInvoiceId) ids.add(t.sourceInvoiceId);
+  return ids;
+}
+
 export async function listMemberTopups(customerId: string): Promise<MemberTopupRecord[]> {
   const sb = getSupabase();
   if (sb) {

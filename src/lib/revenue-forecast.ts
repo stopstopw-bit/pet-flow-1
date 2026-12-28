@@ -17,6 +17,8 @@ export type ForecastInvoice = {
   total: number;
   /** เงินที่เข้าร้านแล้วของบิลนี้ (มัดจำ/จ่ายบางส่วน) จาก /api/invoices */
   moneyIn?: number;
+  /** 🔁 ยกเลิกนัดแล้วโยกมัดจำเป็นเครดิต — ไม่ใช่ยอดค้างแล้ว */
+  creditClosed?: boolean;
   customerId?: string;
   customerName: string;
   catName: string;
@@ -151,7 +153,7 @@ export function forecastMonth(input: {
   // ── บิลรอชำระ: ใช้บริการภายในเดือนนี้ (หรือค้างมาก่อนหน้า) ──
   const pendingBills: PendingBillRow[] = [];
   for (const inv of input.invoices) {
-    if (inv.status === "paid") continue;
+    if (inv.status === "paid" || inv.creditClosed) continue;
     const paid = Math.max(0, inv.moneyIn || 0);
     const outstanding = Math.max(0, (Number(inv.total) || 0) - paid);
     if (outstanding <= 0) continue;

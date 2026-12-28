@@ -33,6 +33,8 @@ export type SpendInvoice = {
   promoLabel?: string;
   total: number;
   status: "pending" | "paid";
+  /** 🔁 ยกเลิกนัดแล้วโยกมัดจำเป็นเครดิต — ไม่นับเป็นยอดค้าง */
+  creditClosed?: boolean;
   paymentMethod?: string;
   paidAt?: string;
   createdAt: string;
@@ -167,6 +169,7 @@ export function customerSpend(
 
   for (const inv of invoices) {
     if (inv.status !== "paid") {
+      if (inv.creditClosed) continue;
       const left = Math.max(0, (Number(inv.total) || 0) - (Number(inv.deposit) || 0));
       if (left > 0) {
         outstanding += left;
