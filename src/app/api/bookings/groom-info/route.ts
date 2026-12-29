@@ -21,6 +21,7 @@ import { requireCustomerSession, noCustomerSessionResponse } from "@/lib/custome
 import { formKindOf, speciesOf } from "@/lib/pet-kind";
 import { BATH_SHARED_WITH_STAY, combinedBathHidden, shortCombinedFill, shortCombinedSkips } from "@/lib/stay-form";
 import { catNameKey } from "@/lib/cat-name-replace";
+import { householdSameCare } from "@/lib/same-care";
 
 type CatLike = { id: string; name: string };
 
@@ -116,6 +117,9 @@ async function getHandler(req: NextRequest) {
     // ฟอร์มก่อนอาบน้ำ (เปิดรายร้าน) — อาบครั้งแรกไม่ถามวิธีเป่าขน
     firstBathSkipDry: cfg.automation?.groomFirstBathSkipDry === true,
     knownAllergy: Boolean(t.cat?.allergy?.trim()),
+    // น้องตัวอื่นในบ้านที่กรอกไว้แล้ว → ติ๊ก "การดูแลเหมือนน้อง…" ได้ (ร้านเปิดเอง · เลือกข้อที่คัดลอกได้เอง)
+    siblings:
+      t.kind === "stay" && t.me && isFeatureOn(cfg, "sameCare") ? householdSameCare(t.me.cats, t.cat?.id, cfg.sameCare) : [],
   });
 }
 

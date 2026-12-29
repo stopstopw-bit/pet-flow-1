@@ -21,6 +21,8 @@ import { Icon } from "@/components/Icon";
 import { ReviewSheet, type ReviewSection } from "@/components/ReviewSheet";
 import { FormPosters } from "@/components/FormPosters";
 import { resolveFormPostersFor } from "@/lib/form-posters";
+import { isFeatureOn } from "@/lib/features";
+import { pickSameCare, sameCareBathKeys, sameCareKeys, type SameCareSibling } from "@/lib/same-care";
 
 type Answers = Record<string, string | string[]>;
 
@@ -49,6 +51,10 @@ type CatForm = {
   showAnswered: boolean;
   /** บันทึกสำเร็จแล้ว — กดส่งใหม่ (หลังมีตัวที่ไม่สำเร็จ) ไม่ส่งตัวนี้ซ้ำ */
   saved?: boolean;
+  /** น้องตัวอื่นในบ้านที่เคยกรอกไว้ (จากเซิร์ฟเวอร์) — เลือก "การดูแลเหมือนน้อง…" ได้ */
+  siblings: SameCareSibling[];
+  /** กด "เหมือนน้อง X" อยู่ — ชื่อน้องต้นแบบ + คำตอบก่อนคัดลอก (แตะซ้ำ = ยกเลิก คืนค่าเดิม) */
+  sameAs?: { name: string; before: Answers };
 };
 
 /** เหตุที่บันทึกไม่ผ่าน → ข้อความที่ลูกค้าอ่านเข้าใจ */
@@ -237,6 +243,7 @@ export function PetIntakeForm({ staff }: { staff?: StaffFill } = {}) {
             ),
             // พนักงานกรอกแทน — เห็นทุกข้อพร้อมคำตอบเดิม แก้ได้เลย
             showAnswered: updateMode || !!staff,
+            siblings: Array.isArray(d.siblings) ? d.siblings : [],
           });
         });
         setForms(loaded);
@@ -267,6 +274,47 @@ export function PetIntakeForm({ staff }: { staff?: StaffFill } = {}) {
           answers[fd.key] = Array.isArray(v) ? [...v] : v;
         }
         return { ...f, answers };
+      })
+    );
+
+  // ติ๊ก "การดูแลเหมือนน้องอีกตัว" (ฟอร์มก่อนเข้าพัก) — ร้านเปิดเอง (ปิดเป็นค่าเริ่มต้น) และเลือกข้อที่คัดลอกได้เองในหลังบ้าน
+  const sameCareOn = isStay && isFeatureOn(config, "sameCare");
+  const sameKeys = sameCareKeys(config.sameCare);
+  const sameBathKeys = sameCareBathKeys(config.sameCare);
+  const bathPart = (a: Answers): Answers =>
+    Object.fromEntries(Object.entries(a).filter(([k]) => k.startsWith(BATH_PREFIX)).map(([k, v]) => [k.slice(BATH_PREFIX.length), v]));
+  const prefixBath = (a: Record<string, string | string[]>): Answers =>
+    Object.fromEntries(Object.entries(a).map(([k, v]) => [BATH_PREFIX + k, v]));
+  /** น้องที่เลือกเป็นต้นแบบได้ — ตัวอื่นในหน้านี้ (ตามที่กรอกอยู่) + ตัวที่เคยกรอกไว้แล้ว (ไม่ซ้ำชื่อกับในหน้า) */
+  const sameCandidates = (idx: number): { name: string; answers: Answers }[] => {
+    const inPage = forms
+      .filter((_, j) => j !== idx)
+      .map((o) => ({
+        name: o.catName,
+        answers: { ...pickSameCare(sameKeys, o.answers), ...prefixBath(pickSameCare(sameBathKeys, bathPart(o.answers))) },
+      }));
+    const names = new Set(forms.map((o) => o.catName.trim().toLowerCase()));
+    const saved = (forms[idx]?.siblings || [])
+      .filter((sb) => !names.has(sb.name.trim().toLowerCase()))
+      .map((sb) => ({ name: sb.name, answers: { ...sb.answers, ...prefixBath(sb.bath) } }));
+    return [...inPage, ...saved];
+  };
+  const applySameCare = (idx: number, name: string, src: Answers | null) =>
+    setForms((prev) =>
+      prev.map((f, i) => {
+        if (i !== idx) return f;
+        // ยกเลิก → คืนคำตอบก่อนคัดลอก
+        if (!src) return f.sameAs ? { ...f, answers: f.sameAs.before, sameAs: undefined } : f;
+        const before = f.sameAs?.before ?? f.answers;
+        const answers: Answers = { ...before };
+        // ใส่เฉพาะข้อที่มีในฟอร์มของตัวนี้ (หมา/แมวคนละชุด) · ข้อที่ข้ามให้ตัวนี้ไม่ต้องใส่
+        const has = new Set(f.rawFields.flatMap((fd) => [fd.key, otherKey(fd.key)]));
+        for (const [k, v] of Object.entries(src)) {
+          if (!has.has(k) || f.skip.includes(k)) continue;
+          answers[k] = Array.isArray(v) ? [...v] : v;
+        }
+        // เปิดข้อที่เคยตอบไว้ให้เห็น — คำตอบเดิมอาจถูกแทนด้วยของน้องอีกตัว
+        return { ...f, answers, sameAs: { name, before }, showAnswered: true };
       })
     );
 
@@ -591,7 +639,48 @@ export function PetIntakeForm({ staff }: { staff?: StaffFill } = {}) {
                   </span>
                   {f.catName}
                 </p>
-                {idx > 0 && (
+                {sameCareOn && sameCandidates(idx).length > 0 && (
+                  <div className="mt-2 rounded-petflow-sm border border-dashed border-latte/60 bg-honey/10 px-3 py-2.5">
+                    <p className="flex items-center gap-1.5 text-xs font-bold text-latte-deep">
+                      <Icon name="copy" size={15} />
+                      {tr(
+                        "การดูแลเหมือนน้องตัวไหนในบ้าน? แตะชื่อแล้วคัดลอกให้ ไม่ต้องกรอกซ้ำ",
+                        "Same care as another pet at home? Tap a name to copy the answers"
+                      )}
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {sameCandidates(idx).map((c) => {
+                        const empty = Object.keys(c.answers).length === 0;
+                        const active = f.sameAs?.name === c.name;
+                        return (
+                          <button
+                            key={c.name}
+                            type="button"
+                            disabled={empty && !active}
+                            aria-pressed={active}
+                            onClick={() => applySameCare(idx, c.name, active ? null : c.answers)}
+                            className={`min-h-[44px] rounded-full px-4 text-xs font-bold transition disabled:opacity-50 ${
+                              active ? "bg-latte-deep text-card shadow-petflow-sm" : "bg-paper text-brown-soft"
+                            }`}
+                          >
+                            {active ? "✓ " : ""}
+                            {tr(`เหมือน${c.name}`, `Same as ${c.name}`)}
+                            {empty && !active ? tr(" (ยังไม่ได้กรอก)", " (not filled yet)") : ""}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {f.sameAs && (
+                      <p className="mt-2 text-[11px] leading-relaxed text-brown-soft">
+                        {tr(
+                          `คัดลอกการดูแลจาก${f.sameAs.name}แล้ว แก้ข้อที่ต่างได้เลย · ข้อที่ยังว่างด้านล่างตอบเฉพาะของ${f.catName}นะคะ (แตะชื่อซ้ำ = ยกเลิก)`,
+                          `Copied from ${f.sameAs.name}. Edit anything that differs. Please answer the empty ones for ${f.catName} (tap the name again to undo)`
+                        )}
+                      </p>
+                    )}
+                  </div>
+                )}
+                {!sameCareOn && idx > 0 && (
                   <button
                     type="button"
                     onClick={() => copyFromFirst(idx)}

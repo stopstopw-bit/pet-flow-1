@@ -12,6 +12,7 @@ import { intakeFields, ownerHistoryKeys, sanitizeIntakeInfo } from "@/lib/intake
 import { LEGACY_EMERGENCY_KEYS } from "@/lib/emergency-contact";
 import { formKindOf, speciesOf } from "@/lib/pet-kind";
 import { combinedBathHidden } from "@/lib/stay-form";
+import { householdSameCare } from "@/lib/same-care";
 import { sendTelegramLater, formatBookingTelegram } from "@/lib/telegram";
 
 export const dynamic = "force-dynamic";
@@ -56,6 +57,8 @@ export async function GET(req: NextRequest) {
       withBath: false,
       firstBathSkipDry: cfg.automation?.groomFirstBathSkipDry === true,
       knownAllergy: Boolean(t.cat.allergy?.trim()),
+      // น้องตัวอื่นในบ้านที่กรอกไว้แล้ว — พนักงานกรอกแทนก็กด "การดูแลเหมือนน้อง…" ได้ (ร้านเปิดเอง)
+      siblings: kind === "stay" && isFeatureOn(cfg, "sameCare") ? householdSameCare(t.c.cats, t.cat.id, cfg.sameCare) : [],
     });
   });
 }
