@@ -91,3 +91,25 @@ export function parseFleaInfo(stayInfo?: string | null): FleaInfo {
     return { photos: [] };
   }
 }
+
+/** รวมการ์ดยาเห็บหมัดเป็นขั้นหนึ่งในการ์ดขอข้อมูล (ปุ่มเดียวไล่ทีละหน้า) ไหม — ตั้งค่า › เปิด/ปิดฟีเจอร์ · ไม่ตั้ง = แยกแบบเดิม */
+export function fleaInFlow(cfg: Pick<SiteConfig, "intakeRules"> | null | undefined): boolean {
+  return cfg?.intakeRules?.fleaInFlow === true;
+}
+
+export const FLEA_FRESH_DAYS_DEFAULT = 30;
+
+/** แจ้งมาแล้วภายในกี่วันไม่ขอซ้ำ (0 = ขอทุกครั้ง) */
+export function fleaFreshDays(cfg: Pick<SiteConfig, "intakeRules"> | null | undefined): number {
+  const v = cfg?.intakeRules?.fleaFreshDays;
+  return typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.round(v) : FLEA_FRESH_DAYS_DEFAULT;
+}
+
+/** น้องตัวนี้แจ้งยาเห็บหมัดมาแล้วภายในช่วงที่ร้านตั้ง (ไม่ต้องขอซ้ำ) */
+export function fleaIsFresh(stayInfo: string | null | undefined, days: number, now = Date.now()): boolean {
+  if (days <= 0) return false;
+  const info = parseFleaInfo(stayInfo);
+  if (!info.method || !info.updatedAt) return false;
+  const t = Date.parse(info.updatedAt);
+  return Number.isFinite(t) && now - t < days * 86400_000;
+}

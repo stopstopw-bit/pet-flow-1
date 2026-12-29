@@ -12,14 +12,15 @@
  * ไฟล์นี้ใช้ได้ทั้งฝั่งเบราว์เซอร์และเซิร์ฟเวอร์
  */
 
-export type FlowStep = "info" | "vaccine" | "idcard" | "time" | "consent";
+export type FlowStep = "info" | "flea" | "vaccine" | "idcard" | "time" | "consent";
 export type FlowToken = { step: FlowStep; ids: string[] };
 export type FlowBy = "b" | "c";
 
-const STEPS: FlowStep[] = ["info", "vaccine", "idcard", "time", "consent"];
+const STEPS: FlowStep[] = ["info", "flea", "vaccine", "idcard", "time", "consent"];
 
 export const FLOW_STEP_LABEL: Record<FlowStep, string> = {
   info: "แจ้งประวัติน้อง",
+  flea: "อัปเดตยากำจัดเห็บหมัด",
   vaccine: "แนบสมุดวัคซีน",
   idcard: "แนบบัตรประชาชน",
   time: "เลือกเวลาส่งน้อง",
@@ -28,6 +29,7 @@ export const FLOW_STEP_LABEL: Record<FlowStep, string> = {
 
 export const FLOW_STEP_LABEL_EN: Record<FlowStep, string> = {
   info: "Pet details",
+  flea: "Flea & tick treatment",
   vaccine: "Vaccine book",
   idcard: "ID card",
   time: "Drop-off time",
@@ -65,6 +67,10 @@ export function flowStepHref(
     path = "/app/groom-info";
     q.set(opts.by === "c" ? "cats" : "id", ids);
     q.set("kind", opts.kind === "groom" ? "groom" : "stay");
+  } else if (token.step === "flea") {
+    // ยาเห็บหมัดผูกกับตัวน้อง — ส่งจากหน้าลูกค้า (by=c) ระบุตัวได้ · อ้างนัด = เปิดทุกตัวของลูกค้า
+    path = "/app/flea";
+    if (ids && opts.by === "c") q.set("cats", ids);
   } else if (token.step === "vaccine" || token.step === "idcard") {
     path = "/app/pet-docs";
     q.set("need", token.step);

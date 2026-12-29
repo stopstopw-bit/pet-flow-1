@@ -27,7 +27,7 @@ import {
   buildIdCardUrl,
   buildFleaUpdateUrl,
 } from "@/lib/liff-urls";
-import { fleaCardText } from "@/lib/flea-update";
+import { fleaCardText, fleaFreshDays, fleaInFlow, fleaIsFresh } from "@/lib/flea-update";
 import { buildShopLocationFlex } from "@/lib/booking-line-card";
 
 /** การ์ดที่ส่งจากหน้าข้อมูลลูกค้าได้ (ยังไม่ต้องมีนัด) */
@@ -203,21 +203,28 @@ async function handlePost(req: NextRequest) {
         )
       );
     } else if (part === "fleaUpdate") {
-      // การ์ดเดี่ยว (ไม่รวมในการ์ดไล่ทีละหน้า) — ส่งซ้ำได้ทุกครั้งที่ร้านอยากได้ข้อมูลล่าสุด
       const style = cfg.cards?.fleaUpdate;
-      const url = buildFleaUpdateUrl(liffId, cats.map((x) => x.id));
-      messages.push(
-        buildGroomInfoFlex(
-          {
-            catName: catNames,
-            petEmoji: petWords(cfg).emoji,
-            body: fleaCardText(style, "body").replace(/\{(?:pet|cat)\}/g, cats.length > 1 ? `น้องๆ ${cats.length} ตัว` : politeCat(catNames)),
-            url,
-            label: fleaCardText(style, "button"),
-          },
-          { ...style, texts: { ...style?.texts, header: fleaCardText(style, "header") } }
-        )
+      // ร้านเปิด "รวมในการ์ดเตรียมตัว" = เป็นขั้นหนึ่งในการ์ดขอข้อมูล + ไม่ขอซ้ำตัวที่เพิ่งแจ้ง · ไม่เปิด = การ์ดแยกแบบเดิม
+      const together = fleaInFlow(cfg);
+      const fresh = fleaFreshDays(cfg);
+      const ask = together ? cats.filter((x) => !fleaIsFresh(x.stayInfo, fresh)) : cats;
+      for (const x of cats) if (!ask.includes(x)) skipped.push(`${x.name}: แจ้งยาเห็บหมัดภายใน ${fresh} วันแล้ว ไม่ขอซ้ำ`);
+      if (ask.length === 0) continue;
+      const askNames = ask.map((x) => x.name).join(", ");
+      const url = buildFleaUpdateUrl(liffId, ask.map((x) => x.id));
+      const card = buildGroomInfoFlex(
+        {
+          catName: askNames,
+          petEmoji: petWords(cfg).emoji,
+          body: fleaCardText(style, "body").replace(/\{(?:pet|cat)\}/g, ask.length > 1 ? `น้องๆ ${ask.length} ตัว` : politeCat(askNames)),
+          url,
+          label: fleaCardText(style, "button"),
+        },
+        // buildGroomInfoFlex อ่านหัวการ์ดจาก headerTitle — ไม่ใส่ = ขึ้นหัว "ประวัติน้องก่อนอาบน้ำ" ผิดเรื่อง
+        { ...style, texts: { ...style?.texts, headerTitle: fleaCardText(style, "header"), header: fleaCardText(style, "header") } }
       );
+      if (together) addIntake({ kind: "flea", url, ids: ask.map((x) => x.id), count: ask.length, card });
+      else messages.push(card);
     } else if (part === "prestay") {
       messages.push(
         buildPrestayFlex(

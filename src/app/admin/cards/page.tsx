@@ -392,6 +392,7 @@ const CARDS: CardMeta[] = [
       { key: "startButton", label: "ปุ่ม: เริ่มกรอกข้อมูล (ปุ่มเดียว ไล่ทีละหน้า)", placeholder: INTAKE_CARD_DEFAULTS.startButton },
       { key: "stayInfoButton", label: "ขั้น: ข้อมูลก่อนเข้าพัก", placeholder: INTAKE_CARD_DEFAULTS.stayInfoButton },
       { key: "infoButton", label: "ขั้น: ประวัติก่อนอาบน้ำ", placeholder: INTAKE_CARD_DEFAULTS.infoButton },
+      { key: "fleaButton", label: "ขั้น: อัปเดตยากำจัดเห็บหมัด", placeholder: INTAKE_CARD_DEFAULTS.fleaButton },
       { key: "vaccineButton", label: "ขั้น: แนบสมุดวัคซีน", placeholder: INTAKE_CARD_DEFAULTS.vaccineButton },
       { key: "idcardButton", label: "ขั้น: แนบบัตรประชาชน", placeholder: INTAKE_CARD_DEFAULTS.idcardButton },
       { key: "timeButton", label: "ขั้น: เลือกเวลาส่งน้อง", placeholder: INTAKE_CARD_DEFAULTS.timeButton },

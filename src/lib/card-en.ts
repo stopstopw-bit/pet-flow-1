@@ -250,6 +250,7 @@ const ENTRIES: [string, string][] = [
   ["รบกวนถ่ายรูปสมุดวัคซีนของ{cat}ส่งให้ทางร้านหน่อยนะคะ 📸", "Please send us a photo of {cat}'s vaccination book 📸"],
   ["แนบได้หลายหน้า กดปุ่มด้านล่างแล้วเลือกรูปได้เลยค่ะ", "You can attach several pages — tap the button below and choose the photos."],
   ["📸 แนบสมุดวัคซีน", "📸 Attach vaccination book"],
+  ["💧 อัปเดตยากำจัดเห็บหมัด", "💧 Update flea & tick treatment"],
   ["🪪 ขอรูปบัตรประชาชนผู้ปกครอง", "🪪 Owner ID photo"],
   ["รบกวนแนบรูปบัตรประชาชนของผู้ปกครองน้อง เพื่อลงทะเบียนเข้าพักนะคะ 🙏", "Please attach a photo of the owner's ID card (or passport) to register the stay 🙏"],
   ["ระบบจะพิมพ์ข้อความขีดทับลงในรูปให้อัตโนมัติก่อนส่ง แนบครั้งเดียวพอ รอบหน้าไม่ต้องแนบอีกค่ะ", "A watermark is added to the photo automatically. You only need to send it once."],
