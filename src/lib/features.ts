@@ -44,7 +44,8 @@ export type FeatureKey =
   | "followUp"
   | "lineCards"
   | "exportSheets"
-  | "guide";
+  | "guide"
+  | "billBundle";
 
 export type FeatureDef = {
   key: FeatureKey;
@@ -347,6 +348,13 @@ export const FEATURES: FeatureDef[] = [
     label: "ลิงก์คู่มือการใช้งาน",
     hint: "ปุ่ม \"คู่มือ\" ในเมนูหลังร้าน",
     group: "หลังร้าน",
+  },
+  {
+    key: "billBundle",
+    label: "ส่งการ์ดเป็นชุดจากหน้าบิล",
+    hint: "บิลที่ไม่ได้ผูกนัดก็ติ๊กหลายใบ (แจ้งเก็บเงิน/สรุปการจอง/มัดจำ/ใบเสร็จ/ขอรีวิว) ส่งใน LINE ข้อความเดียว และก๊อปข้อความรวมทุกใบได้ครั้งเดียว",
+    group: "หลังร้าน",
+    defaultOff: true,
   },
 ];
 

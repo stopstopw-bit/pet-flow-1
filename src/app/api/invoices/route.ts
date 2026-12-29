@@ -478,6 +478,173 @@ async function handlePatch(req: NextRequest) {
   const linkedBooking = inv.bookingId ? await getBooking(inv.bookingId) : null;
   const scheduleText = linkedBooking ? bookingScheduleText(linkedBooking) : undefined;
 
+  // ── 📦 ชุดการ์ดจากหน้าบิล (บิลที่ไม่ได้ผูกนัด) — หลายการ์ดใน push เดียว (LINE นับ 1 ข้อความ) ──
+  // parts: deposit(+depositAmount) | depositThanks | summary | payment | receipt | review
+  // การ์ดแต่ละใบหน้าตาเดียวกับปุ่มส่งทีละใบด้านล่าง · ร้านปิดได้ที่ ตั้งค่า › เปิด/ปิดฟีเจอร์ › ชุดการ์ดจากหน้าบิล
+  if (action === "send_bundle") {
+    if (!inv.lineUserId) {
+      return NextResponse.json({ error: "no_line" }, { status: 400 });
+    }
+    const cfg = await getSiteConfig();
+    if (!isFeatureOn(cfg, "billBundle")) {
+      return NextResponse.json({ error: "ร้านปิดชุดการ์ดจากหน้าบิลไว้ในตั้งค่า › เปิด/ปิดฟีเจอร์" }, { status: 400 });
+    }
+    const allowed = ["deposit", "depositThanks", "summary", "payment", "receipt", "review"];
+    const parts: string[] = (Array.isArray(body.parts) ? body.parts : [])
+      .map(String)
+      .filter((p: string, i: number, arr: string[]) => allowed.includes(p) && arr.indexOf(p) === i);
+    if (parts.length === 0) {
+      return NextResponse.json({ error: "เลือกอย่างน้อย 1 การ์ด" }, { status: 400 });
+    }
+    const messages: object[] = [];
+    const skipped: string[] = [];
+    const deposit = inv.deposit || 0;
+    // ติ๊กทั้ง "สรุปการจอง" + "แจ้งเก็บเงิน" → การ์ดแจ้งยอดไล่รายการครบอยู่แล้ว ส่งใบเดียว (ตั้งได้ใน /admin/cards เหมือนชุดการ์ดหน้านัด)
+    const billShow = cfg.cards?.billSummary?.show || {};
+    const mergeSummaryIntoPayment =
+      parts.includes("summary") &&
+      parts.includes("payment") &&
+      inv.status !== "paid" &&
+      billShow.payItems !== false &&
+      billShow.mergeSummary !== false;
+    for (const part of parts) {
+      if (part === "deposit") {
+        const amount = Math.round(Number(body.depositAmount) || 0);
+        if (inv.status === "paid") {
+          skipped.push("บิลจ่ายแล้ว — ข้ามการ์ดเรียกเก็บมัดจำ");
+          continue;
+        }
+        if (amount <= 0) {
+          skipped.push("ไม่ได้ใส่ยอดมัดจำ — ข้ามการ์ดเรียกเก็บมัดจำ");
+          continue;
+        }
+        const customer = inv.customerId ? await getCustomer(inv.customerId) : null;
+        const catName = customer?.cats[0]?.name || inv.catName || "น้อง";
+        messages.push(
+          buildDepositRequestFlex({
+            title: cfg.messages.depositRequestTitle,
+            body: renderTemplate(cfg.messages.depositRequestBody, {
+              name: customer?.name || inv.customerName,
+              cat: politeCat(catName),
+              amount: amount.toLocaleString(),
+              pct: "",
+            }),
+            amount,
+            bankName: payment.bankName,
+            accountNumber: payment.accountNumber,
+            accountName: payment.accountName,
+          }, cfg.cards?.depositRequest)
+        );
+      } else if (part === "depositThanks") {
+        if (deposit <= 0) {
+          skipped.push("บิลนี้ยังไม่มีมัดจำ — ข้ามการ์ดยืนยันรับมัดจำ");
+          continue;
+        }
+        messages.push(
+          buildDepositThanksFlex({
+            title: cfg.messages.depositThanksTitle,
+            body: renderTemplate(cfg.messages.depositThanksBody, {
+              shop: cfg.business.name,
+              name: inv.customerName,
+              cat: politeCat(inv.catName),
+              amount: deposit.toLocaleString(),
+            }),
+            terms: cfg.messages.depositTerms || [],
+            amount: deposit,
+          }, cfg.cards?.depositThanks)
+        );
+      } else if (part === "summary") {
+        if (mergeSummaryIntoPayment) continue;
+        messages.push(
+          summaryFlexFromInvoice(inv, "booking", cfg.billing, payment, scheduleText, cfg.cards?.billSummary)
+        );
+      } else if (part === "payment") {
+        if (inv.status === "paid") {
+          skipped.push("บิลจ่ายแล้ว — ข้ามการ์ดแจ้งเก็บเงิน");
+          continue;
+        }
+        messages.push(
+          summaryFlexFromInvoice(inv, deposit > 0 ? "remaining" : "full", cfg.billing, payment, scheduleText, cfg.cards?.billSummary)
+        );
+      } else if (part === "receipt") {
+        if (inv.status !== "paid") {
+          skipped.push("บิลยังไม่ปิด — ข้ามใบเสร็จ");
+          continue;
+        }
+        messages.push(await buildInvoiceReceiptFlex(inv, cfg));
+      } else if (part === "review") {
+        const reviewUrl = cfg.business.reviewUrl || cfg.business.maps;
+        if (!reviewUrl) {
+          skipped.push("ยังไม่ได้ใส่ลิงก์รีวิว/Google Maps ในตั้งค่าร้าน — ข้ามการ์ดขอรีวิว");
+          continue;
+        }
+        const hasGroom = (inv.items || []).some(
+          (it) => it.kind === "grooming" || /อาบน้ำ|กรูม|premium|malaseb/i.test(it.label)
+        );
+        const hasRoom = (inv.items || []).some((it) => /คืน|ห้อง/.test(it.label));
+        // เหมือนปุ่มขอรีวิวเดี่ยว: ลูกค้าเก่า (เคยจ่ายบิลก่อนหน้า) ได้ข้อความขอบคุณลูกค้าเก่า ถ้าร้านตั้งไว้
+        const returning = returningReviewText(cfg.cards?.review);
+        const isReturning =
+          !!returning &&
+          hasEarlierPaidVisit(await listInvoices(inv.customerId), inv.customerId, {
+            invoiceId: inv.id,
+            bookingIds: inv.bookingId ? [inv.bookingId] : [],
+            before: inv.createdAt,
+          });
+        const msg = isReturning && returning
+          ? { ...returning, body: renderTemplate(returning.body, { shop: cfg.business.name, cat: politeCat(inv.catName) }) }
+          : reviewMessageFor(hasGroom, hasRoom, cfg.business.name, cfg.cards?.review);
+        messages.push(
+          buildReviewRequestFlex({
+            title: msg.title,
+            body: msg.body,
+            reviewUrl,
+            reviewLabel: cfg.business.reviewButtonText,
+            hideButton: isReturning && !returningShowsButton(cfg.cards?.review),
+          }, cfg.cards?.review)
+        );
+      }
+    }
+    if (messages.length === 0) {
+      return NextResponse.json(
+        { error: skipped.length ? skipped.join(" · ") : "สร้างการ์ดไม่ได้สักใบ" },
+        { status: 400 }
+      );
+    }
+    // LINE ส่งได้สูงสุด 5 การ์ดต่อ 1 ข้อความ
+    const batch = messages.slice(0, 5);
+    if (messages.length > 5) skipped.push(`เกิน 5 ใบ — ส่ง 5 ใบแรก`);
+    if (preview) return NextResponse.json({ ok: true, preview: batch, skipped });
+    await pushLineMessage(inv.lineUserId, batch);
+    // ผูกมัดจำเข้าบิลนี้เหมือนปุ่มเรียกเก็บมัดจำเดี่ยว (ตอนพรีวิวไม่แตะข้อมูล)
+    const depAmount = Math.round(Number(body.depositAmount) || 0);
+    if (parts.includes("deposit") && depAmount > 0 && inv.status !== "paid") {
+      await updateInvoice(inv.id, { deposit: depAmount });
+      await logAudit({
+        tenantId: requireTenantId(),
+        actorType: "tenant",
+        actorId: await actorName(req),
+        action: "request_deposit",
+        resourceType: "invoice",
+        resourceId: inv.id,
+        afterState: { ลูกค้า: inv.customerName, มัดจำที่เรียกเก็บ: depAmount, ลงที่: `บิล ${inv.id}` },
+      });
+    }
+    if (parts.some((p) => p === "summary" || p === "payment")) await markInvoiceSent(id);
+    if (parts.includes("receipt") && inv.status === "paid") {
+      await logAudit({
+        tenantId: requireTenantId(),
+        actorType: "tenant",
+        actorId: await actorName(req),
+        action: "send_receipt",
+        resourceType: "invoice",
+        resourceId: inv.id,
+        afterState: { ลูกค้า: inv.customerName, ยอด: inv.total, วิธีส่ง: "ชุดการ์ดจากหน้าบิล" },
+      }).catch(() => undefined);
+    }
+    return NextResponse.json({ ok: true, skipped });
+  }
+
   if (action === "send_payment") {
     if (!inv.lineUserId) {
       return NextResponse.json({ error: "no_line" }, { status: 400 });
