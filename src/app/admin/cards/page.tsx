@@ -974,6 +974,11 @@ const CARDS: CardMeta[] = [
     fields: [
       { key: "enabled", label: "เปิดปุ่ม 📋 ก๊อปข้อความเต็ม ในหน้าพรีวิวก่อนส่ง", defaultOff: true },
       { key: "links", label: "ใส่ลิงก์ของปุ่มในการ์ด (เช่น ลิงก์แนบสลิป / กรอกข้อมูล)" },
+      {
+        key: "keepMissed",
+        label: "การ์ดอัตโนมัติส่งไม่ถึง (เช่นโควตาเต็ม) → เก็บไว้ที่หน้าแรกหลังบ้าน ให้ก๊อปส่งเอง/ส่งอีกครั้ง",
+        defaultOff: true,
+      },
     ],
     texts: [],
     styleTexts: [

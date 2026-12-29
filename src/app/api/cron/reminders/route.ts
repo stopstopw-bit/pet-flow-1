@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { keepMissedOn, pushAutoLine } from "@/lib/missed-line";
 import { intakeImageMessages } from "@/lib/intake-card-images";
 import { petKindOf, petWords } from "@/lib/pet-kind";
 import { listBookings, updateBooking } from "@/lib/bookings-store";
@@ -9,7 +10,6 @@ import { cardOn, cardsOff, isFeatureOn } from "@/lib/features";
 import { lookupGroomPrograms, massageMix } from "@/lib/grooming-prices";
 import { buildBookingConfirmFlex } from "@/lib/booking-line-card";
 import {
-  pushLineMessage,
   buildPrestayFlex,
   buildTimePickerFlex,
   buildReviewRequestFlex,
@@ -85,13 +85,6 @@ export async function GET(req: NextRequest) {
     )
   );
   return NextResponse.json({ ok: true, tenants: results.length, results });
-}
-
-/** LINE รับได้สูงสุด 5 การ์ดต่อ 1 push — เกินนั้นแบ่งส่งเป็นหลายครั้ง */
-async function pushInChunks(to: string, messages: object[]) {
-  for (let i = 0; i < messages.length; i += 5) {
-    await pushLineMessage(to, messages.slice(i, i + 5));
-  }
 }
 
 /**
@@ -442,7 +435,13 @@ async function runForTenant() {
       }
 
       if (dayMessages.length === 0) continue;
-      await pushInChunks(primary.lineUserId, dayMessages);
+      await pushAutoLine(String(primary.lineUserId), dayMessages, {
+        label: primary.service === "room" ? "แจ้งนัด + ขอข้อมูลก่อนเข้าพัก" : "แจ้งนัด + ขอข้อมูลก่อนอาบน้ำ",
+        customerName: primary.customerName,
+        catName: catLabel,
+        bookingIds: group.map((x) => x.id),
+        date: primary.checkin || primary.date,
+      });
       sent++;
     } catch (e) {
       errors.push(`${primary.id}: ${String(e)}`);
@@ -485,7 +484,13 @@ async function runForTenant() {
         const card = buildDepositReminderCard(b, inv, cfg);
         if (card) {
           try {
-            await pushLineMessage(to, [card]);
+            await pushAutoLine(to, [card], {
+              label: "แจ้งยอดคงเหลือก่อนเข้าพัก",
+              customerName: b.customerName,
+              catName: String(b.catName),
+              bookingIds: ids,
+              date: b.checkin,
+            });
             depositReminders++;
           } catch (e) {
             errors.push(`deposit ${b.id}: ${String(e)}`);
@@ -618,7 +623,13 @@ async function runForTenant() {
       // ร้านปิดการ์ดเตรียมตัว และบ้านนี้ไม่มีเรื่องอื่นต้องส่ง — ไม่ส่งอะไร
       if (prestayBundle.length > 0) {
         try {
-          await pushInChunks(to, prestayBundle);
+          await pushAutoLine(to, prestayBundle, {
+            label: "เตรียมตัวก่อนเข้าพัก + ขอข้อมูล",
+            customerName: b.customerName,
+            catName: String(b.catName),
+            bookingIds: ids,
+            date: b.checkin,
+          });
           prestayReminders++;
         } catch (e) {
           errors.push(`prestay ${b.id}: ${String(e)}`);
@@ -660,7 +671,13 @@ async function runForTenant() {
           hideButton: isReturning && !returningShowsButton(cfg.cards?.review),
         }, cfg.cards?.review);
         try {
-          await pushLineMessage(to, [flex]);
+          await pushAutoLine(to, [flex], {
+            label: "ขอรีวิวหลังเช็คเอาท์",
+            customerName: b.customerName,
+            catName: String(b.catName),
+            bookingIds: ids,
+            date: b.checkout,
+          });
           reviewRequests++;
         } catch (e) {
           errors.push(`review ${b.id}: ${String(e)}`);
@@ -709,13 +726,16 @@ async function runForTenant() {
     );
   }
 
+  // ร้านเปิดเก็บการ์ดที่ส่งไม่ถึงไว้ (ค่าเริ่มต้นปิด) → Telegram บอกด้วยว่าส่งไม่ถึงกี่ใบ
+  const missedHint = errors.length > 0 && (await keepMissedOn());
   if (
     confirmList.length > 0 ||
     depositReminders > 0 ||
     prestayReminders > 0 ||
     reviewRequests > 0 ||
     groomInfoCards > 0 ||
-    groomBriefs > 0
+    groomBriefs > 0 ||
+    missedHint
   ) {
     await sendTelegram(
       formatBookingTelegram("⏰ เตือนอัตโนมัติ 12:00", {
@@ -726,6 +746,12 @@ async function runForTenant() {
         ขอรีวิว: String(reviewRequests),
         ประวัติก่อนอาบน้ำ: String(groomInfoCards),
         บรีฟก่อนอาบน้ำ: String(groomBriefs),
+        ...(missedHint
+          ? {
+              "⚠️ ส่ง LINE ไม่ถึง": `${errors.length} รายการ`,
+              ทำต่อ: "ก๊อปข้อความส่งเองในแชทลูกค้า ที่หน้าแรกหลังบ้าน › การ์ดที่ส่งไม่ถึง",
+            }
+          : {}),
       })
     );
   }

@@ -16,6 +16,7 @@ export function PreviewSendModal({
   sending,
   onConfirm,
   onCancel,
+  forceCopy,
 }: {
   messages: Record<string, unknown>[];
   skipped?: string[];
@@ -24,6 +25,8 @@ export function PreviewSendModal({
   sending: boolean;
   onConfirm: () => void;
   onCancel: () => void;
+  /** โชว์ปุ่มก๊อปข้อความเต็มเสมอ (รายการการ์ดที่ส่งไม่ถึง — ก๊อปไปส่งเองคือจุดประสงค์หลัก) */
+  forceCopy?: boolean;
 }) {
   // ภาษาการ์ด: ตามที่ลูกค้าตั้งไว้ (ค่าเริ่มต้น) / บังคับไทย / บังคับอังกฤษ
   const [lang, setLang] = useState<CardLangChoice>("auto");
@@ -72,7 +75,7 @@ export function PreviewSendModal({
   // ร้านเปิดเองที่ /admin/cards › ข้อความก๊อปส่งเอง (ค่าเริ่มต้น ปิด) + ตั้งหัว/ท้ายข้อความได้
   const { config } = useConfig();
   const copyStyle = config.cards?.copyText;
-  const copyOn = copyStyle?.show?.enabled === true;
+  const copyOn = forceCopy === true || copyStyle?.show?.enabled === true;
   const copyLang: "th" | "en" = lang === "en" && enMessages ? "en" : "th";
   const plainText = useMemo(
     () => (copyOn ? messagesToPlainText(shown, copyTextOptions(copyStyle, copyLang)) : ""),
