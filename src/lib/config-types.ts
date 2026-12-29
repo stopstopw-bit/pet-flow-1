@@ -5,6 +5,7 @@ import type { SpeciesDef } from "./pet-kind";
 import type { IntakeRules } from "./intake-rules";
 import type { RoomType } from "./business";
 import type { GroomFormConfig } from "./groom-form";
+import type { SameCareConfig } from "./same-care";
 import type { RegisterFormConfig } from "./register-form";
 import type { CustomerField } from "./customer-fields";
 import type { GroomProgram } from "./grooming-prices";
@@ -469,6 +470,8 @@ export type SiteConfig = {
   groomForm?: GroomFormConfig;
   /** คำถามในฟอร์มข้อมูลน้องก่อนเข้าพัก (รวมฟอร์มประวัติ) — แก้เองได้ในหลังบ้าน */
   stayForm?: GroomFormConfig;
+  /** "การดูแลเหมือนน้องอีกตัว" — ข้อที่คัดลอกได้ (ไม่ตั้ง = ค่าเริ่มต้น, ดู src/lib/same-care.ts) · เปิด/ปิดที่ features.sameCare */
+  sameCare?: SameCareConfig;
   /** ช่องในฟอร์มสมัครสมาชิก — เปิด/ปิด บังคับ แก้ชื่อช่องได้ในหลังบ้าน */
   registerForm?: RegisterFormConfig;
   /** ข้อมูลลูกค้าเพิ่มเติมที่ร้านตั้งช่องเอง (เช่น เลขไอดีกล้องวงจรปิด) — ดู src/lib/customer-fields.ts */

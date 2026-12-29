@@ -24,7 +24,9 @@ import { MAX_INTAKE_CARD_IMAGES, type IntakeImageKey } from "@/lib/intake-card-i
 import { FormFieldsEditor, FormFieldsPreview, resetFormConfig } from "@/components/FormFieldsEditor";
 import { CustomerFieldsEditor, RegisterFormEditor, RegisterFormPreview, resetRegisterForm } from "@/components/RegisterFormEditor";
 import type { CustomerField } from "@/lib/customer-fields";
-import { resolveStayForm, stayFormDefaults } from "@/lib/stay-form";
+import { BATH_SHARED_WITH_STAY, resolveStayForm, stayFormDefaults } from "@/lib/stay-form";
+import { SameCareEditor } from "@/components/SameCareEditor";
+import type { SameCareConfig } from "@/lib/same-care";
 import { usesLitter, type PetKind } from "@/lib/pet-kind";
 import type { RegisterFieldConfig, RegisterFormConfig } from "@/lib/register-form";
 import { brandColorsFor } from "@/lib/card-brand";
@@ -1948,6 +1950,10 @@ export default function CardsStudioPage() {
   const [texts, setTexts] = useState<Record<string, string>>({});
   const [groomForm, setGroomForm] = useState<GroomFormConfig>({});
   const [stayForm, setStayForm] = useState<GroomFormConfig>({});
+  // "การดูแลเหมือนน้องอีกตัว" — เปิด/ปิด (ฟีเจอร์ sameCare ปิดเป็นค่าเริ่มต้น) + ข้อที่คัดลอกได้
+  const [sameCare, setSameCare] = useState<SameCareConfig>({});
+  const [sameCareOn, setSameCareOn] = useState(false);
+  const [sameCareTouched, setSameCareTouched] = useState(false);
   const [registerForm, setRegisterForm] = useState<RegisterFormConfig>({});
   // ช่องข้อมูลลูกค้าเพิ่มเติมของร้าน (เช่น เลขไอดีกล้องวงจรปิด)
   const [customerFields, setCustomerFields] = useState<CustomerField[]>([]);
@@ -1974,6 +1980,8 @@ export default function CardsStudioPage() {
         setCards(cfg.cards || {});
         setGroomForm(cfg.groomForm || {});
         setStayForm(cfg.stayForm || {});
+        setSameCare(cfg.sameCare || {});
+        setSameCareOn(cfg.features?.sameCare === true);
         setRegisterForm(cfg.registerForm || {});
         setCustomerFields(Array.isArray(cfg.customerFields) ? cfg.customerFields : []);
         setFormPosters(cfg.formPosters || {});
@@ -2101,6 +2109,8 @@ export default function CardsStudioPage() {
             cards,
             groomForm,
             stayForm,
+            // ร้านไม่ได้แตะ = ไม่ส่ง (ไม่เขียนค่าใหม่ลงร้านที่ไม่ได้ตั้ง)
+            ...(sameCareTouched ? { sameCare, features: { sameCare: sameCareOn } } : {}),
             registerForm,
             // ช่องที่ยังไม่ตั้งชื่อไม่บันทึก
             customerFields: customerFields
@@ -2324,6 +2334,26 @@ export default function CardsStudioPage() {
                 setStayForm(resetFormConfig(stayFormDefaults(petKind as PetKind | undefined), stayForm));
                 setDirty(true);
               }}
+            />
+          )}
+          {activeKey === "stayFormFields" && (
+            <SameCareEditor
+              on={sameCareOn}
+              onToggle={(v) => {
+                setSameCareOn(v);
+                setSameCareTouched(true);
+                setDirty(true);
+              }}
+              value={sameCare}
+              onChange={(v) => {
+                setSameCare(v);
+                setSameCareTouched(true);
+                setDirty(true);
+              }}
+              stayFields={resolveStayForm(stayForm, petKind as PetKind | undefined)}
+              bathFields={resolveGroomForm(groomForm, petKind).filter(
+                (fd) => !(fd.key in BATH_SHARED_WITH_STAY) && !resolveStayForm(stayForm, petKind as PetKind | undefined).some((o) => o.key === fd.key)
+              )}
             />
           )}
           {activeKey === "registerFormFields" && (
