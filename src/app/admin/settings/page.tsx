@@ -35,7 +35,7 @@ import { extractLogoColors } from "@/lib/color-extract";
 import { contrastRatio, isValidHex } from "@/lib/color-utils";
 import { Icon } from "@/components/Icon";
 import { useConfig } from "@/components/ConfigProvider";
-import { FEATURES, FEATURE_GROUPS, isFeatureOn, type FeatureKey } from "@/lib/features";
+import { FEATURES, FEATURE_GROUPS, featureDefaultOff, isFeatureOn, type FeatureKey } from "@/lib/features";
 import { GROOM_EXTRA_CARDS, groomUsesCard, type IntakeRules } from "@/lib/intake-rules";
 import { REFERRAL_DEFAULT, referralReward } from "@/lib/referral";
 import {
@@ -3679,7 +3679,7 @@ function FeaturesTab({
 }) {
   const [form, setForm] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(
-      FEATURES.map((f) => [f.key, f.defaultOff ? config.features?.[f.key] === true : config.features?.[f.key] !== false])
+      FEATURES.map((f) => [f.key, featureDefaultOff(config, f.key) ? config.features?.[f.key] === true : config.features?.[f.key] !== false])
     )
   );
   const draft = { features: form };
