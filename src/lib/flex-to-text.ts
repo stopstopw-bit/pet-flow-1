@@ -182,3 +182,30 @@ export async function copyToClipboard(text: string): Promise<boolean> {
     return false;
   }
 }
+
+/**
+ * คัดลอกข้อความที่ต้องโหลดก่อน (เช่นดึงการ์ดจากเซิร์ฟเวอร์) ในการกดครั้งเดียว —
+ * Safari/iPhone ไม่ยอมให้ก๊อปหลังรอโหลด จึงส่ง promise ให้ ClipboardItem ตั้งแต่ตอนกด
+ * ใช้ไม่ได้ค่อยรอข้อความแล้วลองวิธีปกติ · คืน false = ก๊อปไม่ได้ (ให้เปิดข้อความให้ก๊อปเอง)
+ */
+export async function copyLaterToClipboard(getText: Promise<string>): Promise<boolean> {
+  try {
+    const CI = (window as unknown as { ClipboardItem?: typeof ClipboardItem }).ClipboardItem;
+    if (CI && navigator.clipboard?.write) {
+      const blob = getText.then((t) => {
+        if (!t) throw new Error("empty");
+        return new Blob([t], { type: "text/plain" });
+      });
+      await navigator.clipboard.write([new CI({ "text/plain": blob })]);
+      return true;
+    }
+  } catch {
+    /* ลองวิธีปกติ */
+  }
+  try {
+    const t = await getText;
+    return t ? await copyToClipboard(t) : false;
+  } catch {
+    return false;
+  }
+}
