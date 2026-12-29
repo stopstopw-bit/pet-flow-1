@@ -22,6 +22,7 @@ export const INTAKE_CARD_DEFAULTS = {
   startButton: "📋 เริ่มกรอกข้อมูล",
   stayInfoButton: "🐾 แจ้งข้อมูลก่อนเข้าพัก",
   infoButton: "🩺 แจ้งประวัติก่อนอาบน้ำ",
+  fleaButton: "💧 อัปเดตยากำจัดเห็บหมัด",
   vaccineButton: "📸 แนบสมุดวัคซีน",
   idcardButton: "🪪 แนบบัตรประชาชน",
   timeButton: "🕒 เลือกเวลาส่งน้อง",

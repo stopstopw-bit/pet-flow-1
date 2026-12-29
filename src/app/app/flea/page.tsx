@@ -12,6 +12,8 @@ import { toJpegDataUrl } from "@/lib/image-convert";
 import { customerFetch } from "@/lib/customer-fetch";
 import { formatDateShort } from "@/lib/format-thai-date";
 import { useTr, useLocale } from "@/components/LocaleProvider";
+import { IntakeFlowBar } from "@/components/IntakeFlowBar";
+import { flowProgress } from "@/lib/intake-flow";
 import { MAX_FLEA_PHOTOS, type FleaProofMode } from "@/lib/flea-update";
 import type { GroomFormOption } from "@/lib/groom-form";
 
@@ -34,6 +36,9 @@ function FleaContent() {
   const [data, setData] = useState<Data | null>(null);
   const [failed, setFailed] = useState(false);
   const wanted = (params.get("cats") || "").split(",").filter(Boolean);
+  // เปิดจากการ์ดขอข้อมูล (ปุ่มเดียวไล่ทีละหน้า) — ส่งครบทุกตัวแล้วค่อยโชว์ปุ่มไปขั้นต่อไป
+  const inFlow = !!flowProgress(params);
+  const [savedIds, setSavedIds] = useState<string[]>([]);
 
   useEffect(() => {
     if (!profile?.lineUserId) return;
@@ -55,6 +60,7 @@ function FleaContent() {
         backLabel={tr("กลับหน้าแรก", "Back to home")}
         showLang={false}
       />
+      <IntakeFlowBar mode="progress" />
       {!ready || (!data && !failed && !!profile?.lineUserId) ? (
         <LoadingScreen />
       ) : failed || !data ? (
@@ -64,15 +70,21 @@ function FleaContent() {
       ) : (
         <div className="space-y-4">
           {cats.map((c) => (
-            <FleaSection key={c.id} cat={c} data={data} />
+            <FleaSection
+              key={c.id}
+              cat={c}
+              data={data}
+              onSaved={() => setSavedIds((prev) => (prev.includes(c.id) ? prev : [...prev, c.id]))}
+            />
           ))}
+          {inFlow && cats.every((c) => savedIds.includes(c.id)) && <IntakeFlowBar mode="next" />}
         </div>
       )}
     </div>
   );
 }
 
-function FleaSection({ cat, data }: { cat: FleaCat; data: Data }) {
+function FleaSection({ cat, data, onSaved }: { cat: FleaCat; data: Data; onSaved?: () => void }) {
   const tr = useTr();
   const { locale } = useLocale();
   const { questions, proof } = data;
@@ -121,6 +133,7 @@ function FleaSection({ cat, data }: { cat: FleaCat; data: Data }) {
       setSaved({ label: questions.methods.find((o) => o.key === method)?.label || method, date, count: photos.length });
       setPhotos([]);
       setAttempted(false);
+      onSaved?.();
       savedPopup(tr("อัปเดตเรียบร้อย", "Updated"), [tr("ร้านได้รับข้อมูลยาเห็บหมัดแล้วค่ะ 🧡", "The shop has your flea & tick update 🧡")]);
     } catch {
       setError(tr("บันทึกไม่สำเร็จ ลองใหม่อีกครั้งนะคะ", "Couldn't save. Please try again."));

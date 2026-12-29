@@ -7,7 +7,7 @@ import {
   type TimelineLabelKey,
   type TimelineStepKey,
 } from "@/lib/booking-timeline";
-import { FLEA_PROOF_OPTIONS, fleaProofMode } from "@/lib/flea-update";
+import { FLEA_PROOF_OPTIONS, fleaFreshDays, fleaInFlow, fleaProofMode } from "@/lib/flea-update";
 import { FLEA_LEGAL_NOTE_TH, VACCINE_LEGAL_NOTE_TH, consentFleaProofOn, vaccineLegalOn } from "@/lib/flea-proof";
 import { CUSTOMER_FONTS, CUSTOMER_TEXT_SIZES, customerFont, customerTextCss, type CustomerTextConfig } from "@/lib/customer-text";
 
@@ -3794,6 +3794,32 @@ function FeaturesTab({
                           );
                         })}
                       </div>
+                      <div className="pt-2">
+                        <Toggle
+                          label='รวมในการ์ด "เตรียมตัวก่อนเข้าพัก" (ปุ่มเดียว ไล่ทีละขั้น)'
+                          checked={fleaInFlow({ intakeRules: rules })}
+                          onChange={(v) => setRules((r) => ({ ...r, fleaInFlow: v }))}
+                        />
+                        <p className="-mt-1 text-[10px] text-brown-faint">
+                          เปิด = ติ๊กยาเห็บหมัดพร้อมเรื่องอื่นแล้วได้การ์ดใบเดียว (ขั้นต่อจากข้อมูลน้อง) · ปิด = ส่งเป็นการ์ดแยกอีกใบ
+                        </p>
+                      </div>
+                      {fleaInFlow({ intakeRules: rules }) && (
+                        <label className="flex items-center gap-2 pt-2 text-[11px] font-bold text-brown-soft">
+                          ไม่ขอซ้ำถ้าแจ้งมาแล้วภายใน
+                          <input
+                            type="number"
+                            inputMode="numeric"
+                            min={0}
+                            value={fleaFreshDays({ intakeRules: rules })}
+                            onChange={(e) =>
+                              setRules((r) => ({ ...r, fleaFreshDays: Math.max(0, Math.round(Number(e.target.value) || 0)) }))
+                            }
+                            className="min-h-[36px] w-16 rounded-petflow-sm border border-petflow-line bg-paper px-2 text-center text-xs text-petflow-chocolate"
+                          />
+                          วัน <span className="font-normal text-brown-faint">(0 = ขอทุกครั้ง)</span>
+                        </label>
+                      )}
                     </div>
                   )}
                   {f.key === "referral" && !locked && form.referral && (
