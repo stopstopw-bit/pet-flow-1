@@ -56,6 +56,12 @@ export type FeatureDef = {
   requires?: FeatureKey;
   /** true = ฟีเจอร์ใหม่ที่ "ปิดไว้ก่อน" — ร้านต้องกดเปิดเอง (ไม่มี key = ปิด) ไม่กระทบร้านเดิม */
   defaultOff?: boolean;
+  /**
+   * ใช้คู่กับ defaultOff: ปิดไว้ก่อนเฉพาะร้าน bootstrap (env TENANT_ID) · ร้านอื่นที่ยังไม่เคยตั้ง = เปิด
+   * ระบบเติมรายการให้ตอนอ่าน config (SiteConfig.featureDefaultsOn) ไม่ได้เขียนลงข้อมูลร้าน
+   * ร้านที่ตั้งเองแล้ว (true/false) ใช้ค่าที่ร้านตั้งเสมอ
+   */
+  offOnlyForBootstrap?: boolean;
   /** เมนูหลังร้านที่ซ่อนเมื่อปิด */
   adminHrefs?: string[];
   /** หน้าในแอปลูกค้าที่เข้าไม่ได้เมื่อปิด */
@@ -157,8 +163,9 @@ export const FEATURES: FeatureDef[] = [
     hint: "บ้านที่มีหลายตัว ลูกค้าแตะชื่อน้องอีกตัวแล้วคำตอบเรื่องการดูแลคัดลอกให้ ไม่ต้องกรอกซ้ำ (แก้รายตัวได้) · เลือกข้อที่คัดลอกได้ที่ การ์ด LINE › ฟอร์มก่อนเข้าพัก",
     group: "ข้อมูลก่อนรับน้อง",
     requires: "stayInfo",
-    // ของใหม่ — ปิดไว้ก่อน ร้านเปิดเอง
+    // เปิดเป็นค่าเริ่มต้น (2026-12-29) — ยกเว้นร้าน bootstrap ที่ยังปิดไว้ก่อนเหมือนเดิม · ร้านปิด/เปิดเองได้
     defaultOff: true,
+    offOnlyForBootstrap: true,
   },
   {
     key: "groomInfo",
@@ -388,13 +395,23 @@ export const CARD_FEATURE: Record<string, FeatureKey> = {
 
 const BY_KEY = Object.fromEntries(FEATURES.map((f) => [f.key, f])) as Record<FeatureKey, FeatureDef>;
 
-type WithFeatures = Pick<SiteConfig, "features"> | null | undefined;
+type WithFeatures = Partial<Pick<SiteConfig, "features" | "featureDefaultsOn">> | null | undefined;
+
+/** ฟีเจอร์ที่ร้านนี้ "ไม่ได้ตั้ง = เปิด" ทั้งที่มี defaultOff — ใช้ตอนอ่าน config (ร้าน bootstrap = ว่าง) */
+export function featureDefaultsOnFor(isBootstrap: boolean): FeatureKey[] {
+  return isBootstrap ? [] : FEATURES.filter((f) => f.defaultOff && f.offOnlyForBootstrap).map((f) => f.key);
+}
+
+/** ร้านนี้ยังไม่ได้ตั้งฟีเจอร์นี้ = ปิดไหม */
+export function featureDefaultOff(config: WithFeatures, key: FeatureKey): boolean {
+  return !!BY_KEY[key]?.defaultOff && !config?.featureDefaultsOn?.includes(key);
+}
 
 /** ฟีเจอร์นี้เปิดอยู่ไหม — ไม่ได้ตั้ง = เปิด (ยกเว้น defaultOff = ปิด) · ฟีเจอร์แม่ปิด = ปิดตาม */
 export function isFeatureOn(config: WithFeatures, key: FeatureKey): boolean {
   const v = config?.features?.[key];
   if (v === false) return false;
-  if (v !== true && BY_KEY[key]?.defaultOff) return false;
+  if (v !== true && featureDefaultOff(config, key)) return false;
   const parent = BY_KEY[key]?.requires;
   return parent ? isFeatureOn(config, parent) : true;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { featureDefaultOff } from "@/lib/features";
 import Link from "next/link";
 
 import { useEffect, useMemo, useState } from "react";
@@ -1950,7 +1951,7 @@ export default function CardsStudioPage() {
   const [texts, setTexts] = useState<Record<string, string>>({});
   const [groomForm, setGroomForm] = useState<GroomFormConfig>({});
   const [stayForm, setStayForm] = useState<GroomFormConfig>({});
-  // "การดูแลเหมือนน้องอีกตัว" — เปิด/ปิด (ฟีเจอร์ sameCare ปิดเป็นค่าเริ่มต้น) + ข้อที่คัดลอกได้
+  // "การดูแลเหมือนน้องอีกตัว" — เปิด/ปิด (ฟีเจอร์ sameCare: ไม่ได้ตั้ง = เปิด ยกเว้นร้าน bootstrap) + ข้อที่คัดลอกได้
   const [sameCare, setSameCare] = useState<SameCareConfig>({});
   const [sameCareOn, setSameCareOn] = useState(false);
   const [sameCareTouched, setSameCareTouched] = useState(false);
@@ -1981,7 +1982,7 @@ export default function CardsStudioPage() {
         setGroomForm(cfg.groomForm || {});
         setStayForm(cfg.stayForm || {});
         setSameCare(cfg.sameCare || {});
-        setSameCareOn(cfg.features?.sameCare === true);
+        setSameCareOn(cfg.features?.sameCare === true || (cfg.features?.sameCare !== false && !featureDefaultOff(cfg, "sameCare")));
         setRegisterForm(cfg.registerForm || {});
         setCustomerFields(Array.isArray(cfg.customerFields) ? cfg.customerFields : []);
         setFormPosters(cfg.formPosters || {});

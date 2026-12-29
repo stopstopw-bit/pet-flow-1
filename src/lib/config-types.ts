@@ -282,6 +282,8 @@ export type SiteConfig = {
    * false = ปิด · ไม่มี key = เปิด (ร้านเดิมใช้งานได้เหมือนเดิม)
    */
   features?: Partial<Record<string, boolean>>;
+  /** ฟีเจอร์ defaultOff ที่ร้านนี้ "ไม่ได้ตั้ง = เปิด" — ระบบเติมให้ตอนอ่าน (ดู featureDefaultsOnFor) ไม่ได้บันทึกใน config */
+  featureDefaultsOn?: string[];
   /** ชวนเพื่อนรับคูปอง — มูลค่าคูปองต่อคน/อายุคูปอง (ไม่ตั้ง = 100 บาท · 60 วัน) ดู src/lib/referral.ts */
   referral?: { amount?: number; expiresInDays?: number };
   /** ค่าระบบที่ร้านปรับเองได้ (ตั้งค่า › ค่าระบบ) — ไม่ตั้ง = ใช้ค่าเริ่มต้น ดู src/lib/shop-rules.ts */

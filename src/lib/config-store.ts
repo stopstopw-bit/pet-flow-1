@@ -2,6 +2,7 @@ import { FOLLOW_UP_DEFAULT, getDefaultSiteConfig } from "./defaults/site-config"
 import type { SiteConfig } from "./config-types";
 import { getSupabase } from "./supabase/server";
 import { isBootstrapTenant, isEnvOwnerTenant, requireTenantId } from "./tenant-context";
+import { featureDefaultsOnFor } from "./features";
 import { keepLongPrestayTexts, shortenPrestayTexts } from "./messages";
 import { uploadDataUrlToStorage } from "./supabase/storage";
 import { createHash } from "crypto";
@@ -203,6 +204,8 @@ export async function getSiteConfig(): Promise<SiteConfig> {
   // กันใครแก้ object ที่ได้ไปแล้วไปเปลี่ยนค่าของคนอื่นใน request เดียวกัน
   const cfg = await memoInRequest(siteConfigMemoKey, () => cachedSiteConfig());
   const out = structuredClone(cfg);
+  // ฟีเจอร์ใหม่ที่เปิดเป็นค่าเริ่มต้น ยกเว้นร้าน bootstrap — คำนวณตอนอ่าน ไม่เขียนลงข้อมูลร้าน
+  out.featureDefaultsOn = featureDefaultsOnFor(isBootstrapTenant());
   // หลายสาขา = ฟังก์ชันจ่ายเพิ่ม · เติมจำนวนสาขาที่แพ็กเกจใช้ได้ ให้ shopBranches() ทั้งฝั่งหน้าเว็บและ server ตัดตามนี้
   return withBranchLimit(out);
 }
@@ -306,6 +309,7 @@ export async function replaceSiteConfig(config: SiteConfig) {
     version: (config.version || 0) + 1,
   };
   delete next.branchLimit;
+  delete next.featureDefaultsOn;
   const sb = getSupabase();
   if (sb) {
     await sb.from("site_config").upsert({
@@ -330,6 +334,7 @@ export async function updateSiteConfig(patch: Partial<SiteConfig>) {
   next.updatedAt = new Date().toISOString();
   next.version = (current.version || 0) + 1;
   delete next.branchLimit;
+  delete next.featureDefaultsOn;
 
   const sb = getSupabase();
   if (sb) {
