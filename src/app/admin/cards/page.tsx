@@ -15,6 +15,7 @@ import { MISS_YOU_DEFAULT_TITLE, missYouActions } from "@/lib/miss-you-card";
 import { broadcastActionLabel } from "@/lib/broadcast-constants";
 import { BroadcastButtonPicker } from "@/components/BroadcastButtonPicker";
 import { toast } from "@/components/Toast";
+import { copyTextOptions, messagesToPlainText } from "@/lib/flex-to-text";
 import { useConfig } from "@/components/ConfigProvider";
 import { Icon } from "@/components/Icon";
 import { IntakeImageEditor } from "@/components/IntakeImageEditor";
@@ -965,6 +966,22 @@ const CARDS: CardMeta[] = [
       { stateKey: "groomConsentTitleEn", label: "English: หัวข้อข้อตกลงอาบน้ำ (ไม่บังคับ)" },
       { stateKey: "groomConsentTermsEn", label: "English: ข้อตกลงอาบน้ำ (1 บรรทัด = 1 ข้อ · ไม่บังคับ)", multiline: true },
     ],
+  },  {
+    key: "copyText",
+    name: "ข้อความก๊อปส่งเอง (ปุ่ม 📋 ก๊อปข้อความเต็ม)",
+    desc: "เปิดแล้ว ทุกหน้าพรีวิวก่อนส่งการ์ดจะมีปุ่มก๊อปข้อความเต็มของการ์ด (รายการ ยอด ลิงก์) ไว้วางส่งลูกค้าในแชทเอง เช่นตอนโควตาข้อความ LINE เต็ม",
+    colors: [],
+    fields: [
+      { key: "enabled", label: "เปิดปุ่ม 📋 ก๊อปข้อความเต็ม ในหน้าพรีวิวก่อนส่ง", defaultOff: true },
+      { key: "links", label: "ใส่ลิงก์ของปุ่มในการ์ด (เช่น ลิงก์แนบสลิป / กรอกข้อมูล)" },
+    ],
+    texts: [],
+    styleTexts: [
+      { key: "header", label: "ข้อความขึ้นต้น (ว่าง = ไม่มี)", placeholder: "สวัสดีค่ะ 🐾", multiline: true },
+      { key: "footer", label: "ข้อความปิดท้าย (ว่าง = ไม่มี)", placeholder: "สอบถามเพิ่มเติมทักแชทนี้ได้เลยนะคะ 🙏", multiline: true },
+      { key: "headerEn", label: "English: ข้อความขึ้นต้น (ว่าง = ไม่มี)", placeholder: "Hello 🐾", multiline: true },
+      { key: "footerEn", label: "English: ข้อความปิดท้าย (ว่าง = ไม่มี)", placeholder: "Feel free to message us here 🙏", multiline: true },
+    ],
   },
 ];
 
@@ -1833,6 +1850,45 @@ function Preview({
       <div className="space-y-3">
         {one("vaccine")}
         {one("idcard")}
+      </div>
+    );
+  }
+
+  if (meta.key === "copyText") {
+    const sample = messagesToPlainText(
+      [
+        {
+          type: "flex",
+          altText: "แจ้งยอดชำระ",
+          contents: {
+            type: "bubble",
+            body: {
+              type: "box",
+              layout: "vertical",
+              contents: [
+                { type: "text", text: "💳 แจ้งยอดชำระ" },
+                { type: "text", text: "คุณ Ploy · น้อง Lucky" },
+                { type: "separator" },
+                { type: "box", layout: "horizontal", contents: [{ type: "text", text: "ห้องพัก 3 คืน" }, { type: "text", text: "1,950 บาท" }] },
+                { type: "box", layout: "horizontal", contents: [{ type: "text", text: "อาบน้ำ" }, { type: "text", text: "500 บาท" }] },
+                { type: "separator" },
+                { type: "box", layout: "horizontal", contents: [{ type: "text", text: "ยอดชำระ" }, { type: "text", text: "2,450 บาท" }] },
+              ],
+            },
+            footer: {
+              type: "box",
+              layout: "vertical",
+              contents: [{ type: "button", action: { type: "uri", label: "📎 โอนแล้ว แนบสลิป", uri: "https://liff.line.me/…/pay" } }],
+            },
+          },
+        },
+      ],
+      copyTextOptions(st, "th")
+    );
+    return (
+      <div className="rounded-2xl border border-[#e8e0d0] bg-white p-3 shadow-lg">
+        <p className="mb-2 text-[10px] font-bold text-[#A2907E]">ตัวอย่างข้อความที่ก๊อปได้ (การ์ดแจ้งยอดชำระ)</p>
+        <pre className="whitespace-pre-wrap font-sans text-[11px] leading-relaxed text-[#4E3E32]">{sample}</pre>
       </div>
     );
   }

@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useConfig } from "@/components/ConfigProvider";
+import { toast } from "@/components/Toast";
+import { copyTextOptions, copyToClipboard, countImages, messagesToPlainText } from "@/lib/flex-to-text";
 import { FlexPreviewStack } from "@/components/FlexPreview";
 import { Icon } from "@/components/Icon";
 import { runWithCardLang, type CardLangChoice } from "@/lib/card-lang-client";
@@ -64,6 +67,27 @@ export function PreviewSendModal({
   }, [lang, messages, enMessages, translating]);
 
   const shown = lang === "en" && enMessages ? enMessages : messages;
+
+  // ก๊อปข้อความเต็ม — สำรองไว้วางส่งเองในแชท LINE (เช่นโควตาข้อความ LINE เต็ม)
+  // ร้านเปิดเองที่ /admin/cards › ข้อความก๊อปส่งเอง (ค่าเริ่มต้น ปิด) + ตั้งหัว/ท้ายข้อความได้
+  const { config } = useConfig();
+  const copyStyle = config.cards?.copyText;
+  const copyOn = copyStyle?.show?.enabled === true;
+  const copyLang: "th" | "en" = lang === "en" && enMessages ? "en" : "th";
+  const plainText = useMemo(
+    () => (copyOn ? messagesToPlainText(shown, copyTextOptions(copyStyle, copyLang)) : ""),
+    [copyOn, shown, copyStyle, copyLang]
+  );
+  const imageCount = countImages(shown);
+  const [showText, setShowText] = useState(false);
+  const copyAll = async () => {
+    const ok = await copyToClipboard(plainText);
+    if (ok) toast("ก๊อปข้อความแล้ว — วางในแชท LINE ของลูกค้าได้เลย");
+    else {
+      setShowText(true);
+      toast("ก๊อปอัตโนมัติไม่ได้ — กดค้างที่ข้อความด้านล่างเพื่อก๊อปเองนะคะ");
+    }
+  };
 
   return (
     <div
@@ -144,6 +168,41 @@ export function PreviewSendModal({
             <Icon name="alert" size={16} />
             ข้ามให้: {skipped.join(", ")}
           </p>
+        )}
+
+        {plainText && (
+          <div className="mt-3 rounded-petflow-sm bg-card px-3 py-2 shadow-petflow-sm">
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={copyAll}
+                className="flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-petflow-sm bg-latte-deep text-xs font-extrabold text-card"
+              >
+                📋 ก๊อปข้อความเต็ม
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowText((v) => !v)}
+                className="min-h-[40px] rounded-petflow-sm px-3 text-xs font-bold text-brown-soft"
+              >
+                {showText ? "ซ่อน" : "ดูข้อความ"}
+              </button>
+            </div>
+            <p className="mt-1 text-[10px] text-brown-faint">
+              ส่งการ์ดไม่ได้ (เช่นโควตาข้อความ LINE เต็ม) ก๊อปไปวางในแชทลูกค้าเองได้
+              {lang === "en" && enMessages ? " · ฉบับภาษาอังกฤษ" : lang === "auto" && langEnabled ? " · ลูกค้าภาษาอังกฤษ กด English ก่อนก๊อป" : ""}
+              {imageCount > 0 ? ` · มีรูป ${imageCount} รูป ส่งรูปแยกเอง` : ""}
+            </p>
+            {showText && (
+              <textarea
+                readOnly
+                value={plainText}
+                rows={Math.min(14, plainText.split("\n").length + 1)}
+                className="mt-2 w-full rounded-petflow-sm bg-paper p-2 text-[11px] leading-relaxed text-brown"
+                onFocus={(e) => e.currentTarget.select()}
+              />
+            )}
+          </div>
         )}
 
         <div className="sticky bottom-0 -mx-4 mt-4 flex gap-2 bg-paper px-4 pt-2">
