@@ -67,6 +67,9 @@ type CalendarDay = EditableBooking & {
   catMedical?: string;
   catStaffNote?: string;
   catPrivateNote?: string;
+  /** ประวัติชัก/ช็อค + การแพ้ จากหน้าสมัคร (ส่งมาเมื่อร้านเปิด petHealthTags) */
+  catSeizure?: string;
+  catAllergy?: string;
   careNote?: string;
   consentAcceptedAt?: string;
   consentSignature?: string;
@@ -216,12 +219,21 @@ function formatThaiDate(iso: string) {
  * โน้ตลับร้านเป็นสีแดงเพราะเป็นเรื่องความปลอดภัย (กัด/ข่วน) ไม่ใช่ข้อมูลทั่วไป
  * การ์ดของบ้านที่มีหลายตัวจะติดชื่อน้องกำกับ จะได้ไม่สับสนว่าป้ายของตัวไหน
  */
+/** คำตอบที่แปลว่า "ไม่มี" — ไม่ต้องขึ้นป้าย */
+function noneText(v?: string) {
+  const s = String(v ?? "").trim().toLowerCase();
+  return !s || ["-", "ไม่มี", "ไม่เคย", "no", "none", "ไม่", "ปกติ", "ไม่มีค่ะ", "ไม่มีครับ"].includes(s);
+}
+
 function CatTags({ group }: { group: CalendarDay[] }) {
   const rows = group
     .map((b) => ({
       name: b.catName,
       tags: [
         b.catPrivateNote ? { text: b.catPrivateNote, kind: "danger" as const } : null,
+        // ข้อมูลสุขภาพจากหน้าสมัคร — API ส่งมาเฉพาะร้านที่เปิดฟีเจอร์นี้
+        !noneText(b.catSeizure) ? { text: `เคยชัก/ช็อค: ${b.catSeizure!.trim()}`, kind: "danger" as const } : null,
+        !noneText(b.catAllergy) ? { text: `แพ้: ${b.catAllergy!.trim()}`, kind: "danger" as const } : null,
         b.catMedical && b.catMedical !== "ไม่มี"
           ? { text: b.catMedical, kind: "warn" as const }
           : null,

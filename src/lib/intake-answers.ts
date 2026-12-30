@@ -71,12 +71,25 @@ function formSection(
   const skipDry = form === "groom" && cfg.automation?.groomFirstBathSkipDry === true;
   const fields = skipDry ? all?.filter((f) => !combinedBathHidden(f.key, info as Record<string, unknown>)) : all;
   const required = new Set((fields ?? []).filter((f) => f.required).map((f) => f.label));
-  const rows = Object.entries(groomInfoSummary(info, fields)).map(([label, v]) => ({
-    label,
-    value: v === "-" ? UNANSWERED : v,
-    answered: v !== "-",
-    required: required.has(label) || undefined,
-  }));
+  // ร้านเปิด "ข้อมูลสุขภาพจากหน้าสมัครบนนัด" → ข้อโรคประจำตัว/การแพ้ที่ฟอร์มไม่ถามซ้ำ เติมจากหน้าสมัคร
+  const fromSignup: Record<string, string> = {};
+  if (cat && isFeatureOn(cfg, "petHealthTags")) {
+    const fill = (key: string, v?: string) => {
+      const label = (fields ?? []).find((f) => f.key === key)?.label;
+      if (label && String(v || "").trim()) fromSignup[label] = `${String(v).trim()} (จากหน้าสมัคร)`;
+    };
+    fill("medical", cat.medical);
+    fill("allergy", cat.allergy);
+  }
+  const rows = Object.entries(groomInfoSummary(info, fields)).map(([label, v]) => {
+    const signup = v === "-" ? fromSignup[label] : undefined;
+    return {
+      label,
+      value: signup || (v === "-" ? UNANSWERED : v),
+      answered: v !== "-" || !!signup,
+      required: required.has(label) || undefined,
+    };
+  });
   return {
     form,
     title,
@@ -118,7 +131,12 @@ export async function bookingIntakeAnswers(
   ]
     .filter(([, v]) => String(v || "").trim())
     .map(([label, v]) => ({ label: String(label), value: String(v).trim(), answered: true }));
-  if (signup.length) sections.push({ form: "signup", title: "สุขภาพ (จากหน้าสมัคร)", rows: signup });
+  if (signup.length) {
+    const sec: IntakeSection = { form: "signup", title: "สุขภาพ (จากหน้าสมัคร)", rows: signup };
+    // เปิด petHealthTags → เรื่องความปลอดภัยขึ้นก่อนฟอร์มอื่น
+    if (isFeatureOn(cfg, "petHealthTags")) sections.unshift(sec);
+    else sections.push(sec);
+  }
 
   return {
     catName: String(b.catName || cat?.name || "-"),
