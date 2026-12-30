@@ -29,6 +29,8 @@ import { splitVaccinePhotos } from "@/lib/vaccine-photos";
 import { AUTO_MESSAGE_TOPICS } from "@/lib/auto-messages";
 import { rescheduleGroup, type DatePatch } from "@/lib/stay-sync";
 import { bookingMatchesCustomer } from "@/lib/booking-customer-match";
+import { catNameKey } from "@/lib/cat-name-replace";
+import { isFeatureOn } from "@/lib/features";
 import { groomProgram, isMassageProgram, lookupGroomPrograms, massageMix } from "@/lib/grooming-prices";
 import { SESSION_COOKIE, verifySession } from "@/lib/auth";
 import { withResolvedTenant, withTenant } from "@/lib/tenant-context";
@@ -177,11 +179,19 @@ async function handleGet(lineUserId?: string, customerApp = false, branchId: str
   const branchCfg = await getSiteConfig();
   const branchNameOf = (b: StoredBooking) =>
     isMultiBranch(branchCfg) ? branchById(branchCfg, bookingBranchId(branchCfg, b))?.name : undefined;
+  // ร้านเปิด "ข้อมูลสุขภาพจากหน้าสมัครบนนัด" → แนบชัก/แพ้ + จับคู่ชื่อน้องแบบไม่สนเว้นวรรค/คำว่าน้อง
+  const healthOn = isFeatureOn(branchCfg, "petHealthTags");
+  const bare = (n: string) => catNameKey(n).replace(/^น้อง/, "");
   const items = rows.map((b) => {
     const customer = allCustomers.find((c) => bookingMatchesCustomer(b, c));
     // ป้ายเตือนที่พนักงานต้องเห็นก่อนจับน้อง — โน้ตลับร้านอยู่ในนี้ด้วย
     // จึงแนบเฉพาะฝั่งหลังบ้าน (allCustomers ว่างเสมอเมื่อเป็นแอปลูกค้า)
-    const cat = customer?.cats.find((c) => c.name === b.catName);
+    const cat =
+      customer?.cats.find((c) => c.name === b.catName) ||
+      (healthOn
+        ? customer?.cats.find((c) => catNameKey(c.name) === catNameKey(b.catName || "")) ||
+          (bare(b.catName || "") ? customer?.cats.find((c) => bare(c.name) === bare(b.catName || "")) : undefined)
+        : undefined);
     return {
       ...toBooking(b),
       // เวลาที่ลงนัด — ใช้แยกอาบน้ำที่เพิ่มทีหลัง (หลังปิดบิลค่าห้องแล้ว) ออกเป็นบิลของตัวเอง
@@ -215,6 +225,7 @@ async function handleGet(lineUserId?: string, customerApp = false, branchId: str
       catMedical: cat?.medical || undefined,
       catStaffNote: cat?.staffNote || undefined,
       catPrivateNote: cat?.staffPrivateNote || undefined,
+      ...(healthOn ? { catSeizure: cat?.seizureHistory || undefined, catAllergy: cat?.allergy || undefined } : {}),
     };
   });
   if (lineUserId && customerApp) {

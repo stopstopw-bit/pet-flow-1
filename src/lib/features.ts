@@ -46,7 +46,8 @@ export type FeatureKey =
   | "lineCards"
   | "exportSheets"
   | "guide"
-  | "billBundle";
+  | "billBundle"
+  | "petHealthTags";
 
 export type FeatureDef = {
   key: FeatureKey;
@@ -370,6 +371,13 @@ export const FEATURES: FeatureDef[] = [
     key: "billBundle",
     label: "ส่งการ์ดเป็นชุดจากหน้าบิล",
     hint: "บิลที่ไม่ได้ผูกนัดก็ติ๊กหลายใบ (แจ้งเก็บเงิน/สรุปการจอง/มัดจำ/ใบเสร็จ/ขอรีวิว) ส่งใน LINE ข้อความเดียว และก๊อปข้อความรวมทุกใบได้ครั้งเดียว",
+    group: "หลังร้าน",
+    defaultOff: true,
+  },
+  {
+    key: "petHealthTags",
+    label: "ข้อมูลสุขภาพจากหน้าสมัครบนนัด",
+    hint: "โรคประจำตัว ประวัติชัก/ช็อค และการแพ้ที่ลูกค้ากรอกตอนสมัคร ขึ้นเป็นป้ายบนการ์ดนัด และเติมในคำตอบก่อนเข้าพัก/ก่อนอาบน้ำ (ไม่ขึ้นว่า \"ยังไม่ได้ตอบ\")",
     group: "หลังร้าน",
     defaultOff: true,
   },
