@@ -11,7 +11,7 @@ import { parseGroomInfo, groomInfoSummary } from "@/lib/groom-info";
 import { intakeFields, ownerHistoryKeys, sanitizeIntakeInfo } from "@/lib/intake-rules";
 import { LEGACY_EMERGENCY_KEYS } from "@/lib/emergency-contact";
 import { formKindOf, speciesOf } from "@/lib/pet-kind";
-import { combinedBathHidden } from "@/lib/stay-form";
+import { combinedBathHidden, stayFieldHidden } from "@/lib/stay-form";
 import { householdSameCare } from "@/lib/same-care";
 import { sendTelegramLater, formatBookingTelegram } from "@/lib/telegram";
 
@@ -57,6 +57,7 @@ export async function GET(req: NextRequest) {
       withBath: false,
       firstBathSkipDry: cfg.automation?.groomFirstBathSkipDry === true,
       knownAllergy: Boolean(t.cat.allergy?.trim()),
+      notNeutered: t.cat.neutered === false,
       // น้องตัวอื่นในบ้านที่กรอกไว้แล้ว — พนักงานกรอกแทนก็กด "การดูแลเหมือนน้อง…" ได้ (ร้านเปิดเอง)
       siblings: kind === "stay" && isFeatureOn(cfg, "sameCare") ? householdSameCare(t.c.cats, t.cat.id, cfg.sameCare) : [],
     });
@@ -81,7 +82,9 @@ export async function POST(req: NextRequest) {
     const petKind = formKindOf(speciesOf(t.cat, cfg), cfg);
     const fields = intakeFields(kind, petKind, cfg);
     // filledBy = ร้านกรอกให้ (หน้าสรุปจะได้รู้ว่าไม่ใช่ลูกค้ากรอกเอง)
-    const payload = { ...sanitizeIntakeInfo(fields, body.info || {}), filledBy: "staff" };
+    const payload: Record<string, unknown> = { ...sanitizeIntakeInfo(fields, body.info || {}), filledBy: "staff" };
+    // ทำหมันแล้ว / ยังไม่ตอบเรื่องทำหมัน → ไม่ถาม "ติดสัดไหม"
+    if (kind === "stay") for (const f of fields) if (stayFieldHidden(f.key, t.cat)) delete payload[f.key];
     if (kind === "groom" && cfg.automation?.groomFirstBathSkipDry === true && combinedBathHidden("dryMethod", payload)) {
       delete (payload as Record<string, unknown>).dryMethod;
     }
@@ -100,7 +103,7 @@ export async function POST(req: NextRequest) {
       sendTelegramLater(
         formatBookingTelegram(
           kind === "stay" ? "🏠 ข้อมูลน้องก่อนเข้าพัก (ร้านกรอกให้)" : "🩺 ประวัติน้องก่อนอาบน้ำ (ร้านกรอกให้)",
-          { น้อง: t.cat.name, ลูกค้า: t.c.name || "-", ...groomInfoSummary(payload, fields) }
+          { น้อง: t.cat.name, ลูกค้า: t.c.name || "-", ...groomInfoSummary(payload, kind === "stay" ? fields.filter((f) => !stayFieldHidden(f.key, t.cat)) : fields) }
         )
       );
     }

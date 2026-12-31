@@ -102,6 +102,7 @@ export function FormFieldsEditor({
                       : "พิมพ์สั้น"}
               </span>
             </div>
+            {def.adminNote && <p className="mb-2 text-[10px] font-bold text-brown-faint">ℹ️ {def.adminNote}</p>}
 
             <input
               value={c.label ?? def.label}

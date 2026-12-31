@@ -88,7 +88,7 @@ export function catSections(cat: CatRecord | undefined): { sections: CareSheetSe
   health.push(allergy.length ? `แพ้: ${allergy.join(" · ")}` : "ไม่แพ้");
   if (vacc === "yes") health.push("วัคซีนครบ");
   if (vacc === "no") health.push("วัคซีนยังไม่ครบ");
-  if (cat?.neutered === false) health.push("ยังไม่ทำหมัน");
+  if (cat?.neutered === false) health.push(String(stay.heat ?? "") === "yes" ? "ยังไม่ทำหมัน · กำลังติดสัด" : "ยังไม่ทำหมัน");
 
   const sections: CareSheetSection[] = [];
   sections.push({ title: "อาหาร", lines: food.length ? food : ["ลูกค้ายังไม่ได้ตอบ — ถามตอนรับน้อง"] });

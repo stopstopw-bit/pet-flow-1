@@ -6,6 +6,29 @@ import type { PetKind } from "./pet-kind";
  * ใช้ชนิดคำถามเดียวกับ groom-form (หน้าฟอร์มลูกค้าตัวเดียวกันแสดงได้ทั้งสองชุด)
  * key ห้ามเปลี่ยน (ข้อมูลเก่าอ้างอิงอยู่) · "medical" ข้ามให้ถ้าลูกค้าตอบไว้แล้วตอนสมัครสมาชิก
  */
+/**
+ * "ติดสัดไหม" (ยกจาก Catcha 2026-12-31) — ถามเฉพาะน้องที่ตอบไว้ชัดว่ายังไม่ทำหมัน
+ * ปิดไว้เป็นค่าเริ่มต้น: ร้านเปิดเองที่ หลังบ้าน › การ์ด › ฟอร์มก่อนเข้าพัก (แก้คำถาม/ตัวเลือกได้)
+ */
+export const HEAT_FIELD: GroomField = {
+  key: "heat",
+  type: "single",
+  label: "น้องยังไม่ได้ทำหมัน ช่วงนี้มีอาการติดสัดไหมคะ",
+  required: true,
+  enabled: false,
+  adminNote: "ถามเฉพาะน้องที่ลูกค้าตอบไว้ว่ายังไม่ทำหมัน",
+  options: [
+    { key: "no", label: "✅ ไม่มีอาการ" },
+    { key: "yes", label: "💕 มีอาการติดสัดอยู่" },
+    { key: "unsure", label: "❓ ไม่แน่ใจ" },
+  ],
+};
+
+/** ข้อที่ไม่ถามน้องตัวนี้ — "ติดสัดไหม" ถามเฉพาะตัวที่ตอบว่ายังไม่ทำหมัน (ทำหมันแล้ว / ยังไม่ตอบ = ไม่ถาม) */
+export function stayFieldHidden(key: string, cat: { neutered?: boolean | null } | null | undefined): boolean {
+  return key === "heat" && cat?.neutered !== false;
+}
+
 export const STAY_FORM_DEFAULTS: GroomField[] = [
   {
     key: "food",
@@ -78,6 +101,7 @@ export const STAY_FORM_DEFAULTS: GroomField[] = [
     enabled: false,
     options: [],
   },
+  { ...HEAT_FIELD },
   {
     key: "medical",
     canSkip: true,
@@ -243,6 +267,7 @@ const DOG_FORM: GroomField[] = [
       { key: "unknown", label: "❓ ไม่แน่ใจ" },
     ],
   },
+  { ...HEAT_FIELD },
   {
     key: "note",
     canSkip: true,

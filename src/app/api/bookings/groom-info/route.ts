@@ -19,7 +19,7 @@ import { intakeFields, ownerHistoryKeys, sanitizeIntakeInfo } from "@/lib/intake
 import { LEGACY_EMERGENCY_KEYS } from "@/lib/emergency-contact";
 import { requireCustomerSession, noCustomerSessionResponse } from "@/lib/customer-session";
 import { formKindOf, speciesOf } from "@/lib/pet-kind";
-import { BATH_SHARED_WITH_STAY, combinedBathHidden, shortCombinedFill, shortCombinedSkips } from "@/lib/stay-form";
+import { BATH_SHARED_WITH_STAY, combinedBathHidden, shortCombinedFill, shortCombinedSkips, stayFieldHidden } from "@/lib/stay-form";
 import { catNameKey } from "@/lib/cat-name-replace";
 import { householdSameCare } from "@/lib/same-care";
 
@@ -117,6 +117,8 @@ async function getHandler(req: NextRequest) {
     // ฟอร์มก่อนอาบน้ำ (เปิดรายร้าน) — อาบครั้งแรกไม่ถามวิธีเป่าขน
     firstBathSkipDry: cfg.automation?.groomFirstBathSkipDry === true,
     knownAllergy: Boolean(t.cat?.allergy?.trim()),
+    // ตอบตอนสมัครว่ายังไม่ทำหมัน → ถาม "ติดสัดไหม" (ร้านเปิดข้อนี้เอง)
+    notNeutered: t.cat?.neutered === false,
     // น้องตัวอื่นในบ้านที่กรอกไว้แล้ว → ติ๊ก "การดูแลเหมือนน้อง…" ได้ (ร้านเปิดเอง · เลือกข้อที่คัดลอกได้เอง)
     siblings:
       t.kind === "stay" && t.me && isFeatureOn(cfg, "sameCare") ? householdSameCare(t.me.cats, t.cat?.id, cfg.sameCare) : [],
@@ -159,6 +161,8 @@ async function postHandler(req: NextRequest) {
   const kind = formKindOf(speciesOf(t.cat, cfg), cfg);
   const fields = intakeFields(t.kind, kind, cfg);
   const payload = sanitizeIntakeInfo(fields, info);
+  // ทำหมันแล้ว / ยังไม่ตอบเรื่องทำหมัน → ไม่เก็บ "ติดสัดไหม" (ข้อนี้ไม่ได้ถาม)
+  if (t.kind === "stay") for (const f of fields) if (stayFieldHidden(f.key, t.cat)) delete payload[f.key];
   // อาบครั้งแรก (ร้านเปิดเอง) → ไม่เก็บคำตอบวิธีเป่าขน (ข้อนี้ถูกซ่อนในฟอร์ม อาจมีค่าเก่าค้าง)
   if (t.kind !== "stay" && cfg.automation?.groomFirstBathSkipDry === true && combinedBathHidden("dryMethod", payload)) {
     delete payload.dryMethod;
@@ -229,7 +233,7 @@ async function postHandler(req: NextRequest) {
       {
         น้อง: t.catName,
         ลูกค้า: customerName,
-        ...groomInfoSummary(payload, fields),
+        ...groomInfoSummary(payload, t.kind === "stay" ? fields.filter((f) => !stayFieldHidden(f.key, t.cat)) : fields),
         // ข้อที่ถามครั้งเดียวขึ้นแล้วด้านบน — ไม่ซ้ำ
         ...(groomPayload
           ? groomInfoSummary(groomPayload, groomFields.filter((f) => !(f.key in shared) && !derived.includes(f.key)))

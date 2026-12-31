@@ -14,7 +14,7 @@ import { isFeatureOn } from "@/lib/features";
 import { groomInfoSummary, parseGroomInfo } from "@/lib/groom-info";
 import { stayInfoDone, summaryFields } from "@/lib/intake-rules";
 import { formKindOf, speciesOf } from "@/lib/pet-kind";
-import { combinedBathHidden } from "@/lib/stay-form";
+import { combinedBathHidden, stayFieldHidden } from "@/lib/stay-form";
 import { escapeHtml } from "@/lib/telegram";
 
 /**
@@ -69,7 +69,9 @@ function formSection(
   const all = summaryFields(form, kind, cfg, info as Record<string, unknown>);
   // อาบครั้งแรก (ร้านเปิดเอง) → ข้อวิธีเป่าขนไม่ได้ถาม ไม่ต้องขึ้นว่า "ยังไม่ตอบ"
   const skipDry = form === "groom" && cfg.automation?.groomFirstBathSkipDry === true;
-  const fields = skipDry ? all?.filter((f) => !combinedBathHidden(f.key, info as Record<string, unknown>)) : all;
+  const shown = skipDry ? all?.filter((f) => !combinedBathHidden(f.key, info as Record<string, unknown>)) : all;
+  // "ติดสัดไหม" ถามเฉพาะตัวที่ยังไม่ทำหมัน — ตัวอื่นไม่ต้องขึ้นว่า "ยังไม่ตอบ"
+  const fields = shown?.filter((f) => !(form === "stay" && !(f.key in info) && stayFieldHidden(f.key, cat)));
   const required = new Set((fields ?? []).filter((f) => f.required).map((f) => f.label));
   // ร้านเปิด "ข้อมูลสุขภาพจากหน้าสมัครบนนัด" → ข้อโรคประจำตัว/การแพ้ที่ฟอร์มไม่ถามซ้ำ เติมจากหน้าสมัคร
   const fromSignup: Record<string, string> = {};
