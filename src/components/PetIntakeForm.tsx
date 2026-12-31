@@ -232,7 +232,8 @@ export function PetIntakeForm({ staff }: { staff?: StaffFill } = {}) {
             emoji: speciesWords(species, config).emoji,
             answers,
             weightUnknown: info?.weight === "unknown",
-            skip: d.knownMedical ? ["medical"] : [],
+            // "ติดสัดไหม" ถามเฉพาะตัวที่ยังไม่ทำหมัน
+            skip: [...(d.knownMedical ? ["medical"] : []), ...(stay && d.notNeutered === true ? [] : ["heat"])],
             bath,
             shortBath,
             firstBathSkipDry: !stay && d.firstBathSkipDry === true,

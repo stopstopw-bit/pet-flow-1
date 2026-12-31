@@ -106,7 +106,11 @@ export function catCautions(cat: CatRecord | undefined, kind: BriefKind): BriefI
   if (!isNone(str(stay?.dislikes)) && kind !== "groom") add(`ไม่ชอบ/กลัว: ${str(stay?.dislikes)}`, "amber");
   if (cat.staffPrivateNote?.trim()) add(`โน้ตร้าน: ${cat.staffPrivateNote.trim()}`, "amber");
   if (cat.staffNote?.trim()) add(`โน้ต: ${cat.staffNote.trim()}`, "info");
-  if (cat.neutered === false && kind !== "groom") add("ยังไม่ทำหมัน", "info");
+  if (cat.neutered === false && kind !== "groom") {
+    // ลูกค้าตอบในฟอร์มก่อนเข้าพักว่ากำลังติดสัด (ร้านเปิดข้อนี้เอง) → ต้องระวัง
+    if (String(stay?.heat ?? "") === "yes") add("ยังไม่ทำหมัน · กำลังติดสัด", "amber");
+    else add("ยังไม่ทำหมัน", "info");
+  }
   return out;
 }
 

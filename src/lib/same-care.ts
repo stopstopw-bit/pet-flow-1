@@ -24,7 +24,8 @@ export const SAME_CARE_DEFAULT_KEYS = ["food", "meals", "snacks", "likes", "disl
 export const SAME_CARE_DEFAULT_BATH_KEYS: string[] = [];
 
 /** ห้ามคัดลอกเด็ดขาด ไม่ว่าร้านจะติ๊กหรือไม่ — น้ำหนักคนละตัวไม่เท่ากัน */
-export const SAME_CARE_NEVER = ["weight"];
+// น้ำหนัก / ติดสัด = เรื่องเฉพาะตัว ไม่คัดลอกจากน้องตัวอื่น
+export const SAME_CARE_NEVER = ["weight", "heat"];
 
 export function sameCareKeys(cfg?: SameCareConfig | null): string[] {
   return (cfg?.keys ?? SAME_CARE_DEFAULT_KEYS).filter((k) => !SAME_CARE_NEVER.includes(k));
