@@ -77,6 +77,7 @@ export function getDefaultSiteConfig(): SiteConfig {
         telegramDocPhotos: false,
         billExtras: false,
         stayNotes: false,
+        belongings: false,
         transportReminders: false,
         bookedCard: false,
         groomInfoEnabled: true,

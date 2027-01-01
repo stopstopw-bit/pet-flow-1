@@ -9,6 +9,7 @@ import { listBookings } from "@/lib/bookings-store";
 import { listCustomers } from "@/lib/customers-store";
 import { getSiteConfig } from "@/lib/config-store";
 import { isFeatureOn } from "@/lib/features";
+import { sendBelongingsReminders } from "@/lib/belongings-telegram";
 import { bookingIntakeAnswers, formatIntakeTelegram, intakeBookingsForDate } from "@/lib/intake-answers";
 
 export const runtime = "nodejs";
@@ -42,7 +43,9 @@ async function runForTenant() {
   });
   if (transport) await sendTelegram(transport);
   const intake = await sendIntakeAnswers(today).catch(() => 0);
-  return { ok: res.ok, today, intake };
+  // ของฝากลูกค้าที่ต้องคืนวันนี้ (รูป) + ที่กลับไปแล้วแต่ยังไม่กดคืน — เฉพาะร้านที่เปิด
+  const belongings = await sendBelongingsReminders(today).catch(() => 0);
+  return { ok: res.ok, today, intake, belongings };
 }
 
 /**
