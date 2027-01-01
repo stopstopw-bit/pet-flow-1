@@ -25,6 +25,8 @@ import {
   type BathBillLike,
 } from "@/lib/booking-group";
 import { StayNoteBox } from "@/components/StayNoteBox";
+import { BelongingsBox, useBelongings } from "@/components/BelongingsBox";
+import { belongingsFor, hasBelongings, resolveBelongings, type BelongingsConfig } from "@/lib/belongings-shared";
 import {
   attachClosures,
   buildRoomBoard,
@@ -940,6 +942,11 @@ export function BookingCalendar() {
   // น้องบ้านเดียวกันคนละห้อง → การ์ดโชว์ทุกห้อง (เปิดรายร้าน automation.householdRooms)
   const [householdRoomsOn, setHouseholdRoomsOn] = useState(false);
   const [stayNotesOn, setStayNotesOn] = useState(false);
+  // ของฝากลูกค้า (เปิดรายร้านที่ ตั้งค่า › อัตโนมัติ)
+  const [belongingsOn, setBelongingsOn] = useState(false);
+  const [belongingsConf, setBelongingsConf] = useState<BelongingsConfig | undefined>();
+  const belongingsCfg = resolveBelongings(belongingsConf);
+  const belongingsAll = useBelongings(belongingsOn);
   // แผ่นเพิ่มน้องเข้านัดเดิม (เลือกจากรายชื่อลูกค้า) — เปิดรายร้านที่ automation.addPetPicker
   const [petPickerOn, setPetPickerOn] = useState(false);
   const [addingTo, setAddingTo] = useState<CalendarDay[] | null>(null);
@@ -1182,6 +1189,8 @@ export function BookingCalendar() {
     setTimelineOn(d.config?.automation?.bookingTimeline === true);
     setTimelineCfg(d.config?.bookingTimeline);
     setStayNotesOn(d.config?.automation?.stayNotes === true);
+    setBelongingsOn(d.config?.automation?.belongings === true);
+    setBelongingsConf(d.config?.belongings);
     setPetPickerOn(d.config?.automation?.addPetPicker === true);
     // รอบเวลา/วันหยุด = ของสาขาที่เลือกดูอยู่ (ดูทุกสาขา หรือสาขาไม่ได้ตั้งเอง = ค่ากลางของร้าน)
     const view = d.config ? configInView(d.config) : d.config;
@@ -2816,6 +2825,15 @@ export function BookingCalendar() {
                       <p className="min-w-0 break-words text-sm font-extrabold text-petflow-chocolate">
                         <CustomerLink customerId={b.customerId}>{b.customerName}</CustomerLink>
                       </p>
+                      {belongingsOn &&
+                        (() => {
+                          const be = belongingsAll ? belongingsFor(belongingsAll, group.map((x) => x.id)) : undefined;
+                          return hasBelongings(be) && !be!.returnedAt ? (
+                            <span className="ml-auto shrink-0 rounded-full bg-wait px-2 py-0.5 text-[10px] font-bold text-white">
+                              🎒 ของฝาก
+                            </span>
+                          ) : null;
+                        })()}
                       <span
                         className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                           caseDone || stage === "done"
@@ -2941,6 +2959,10 @@ export function BookingCalendar() {
                 <CatTags group={group} />
                 {/* โน้ตของบ้านนี้เฉพาะรอบนี้ + เตือนโน้ตรอบที่แล้ว (เปิดรายร้าน) */}
                 {stayNotesOn && (b.service === "room" || !stayForGroom(b, liveBookings)) && <StayNoteBox group={group} />}
+                {belongingsOn &&
+                  (b.service === "room" || (belongingsCfg.groom && !stayForGroom(b, liveBookings))) && (
+                    <BelongingsBox group={group} today={today} chips={belongingsCfg.chips} />
+                  )}
                 {/* มัดจำตอนลูกค้าจองเอง — เห็นทันทีว่าใครโอนแล้ว/ยังไม่โอน (แตะเพื่อเปิดดูสลิป/กดรับมัดจำ) */}
                 {(() => {
                   const dep = group.find((x) => x.depositAmount);

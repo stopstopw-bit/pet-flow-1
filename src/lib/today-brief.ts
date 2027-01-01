@@ -3,6 +3,8 @@ import { listBookings, type StoredBooking } from "@/lib/bookings-store";
 import { bookingMatchesCustomer } from "@/lib/booking-customer-match";
 import { stayForGroom } from "@/lib/booking-group";
 import { loadStayNotesMany } from "@/lib/stay-notes";
+import { loadBelongings } from "@/lib/belongings";
+import { belongingsFor, belongingsSummary, hasBelongings, resolveBelongings, type BelongingsEntry } from "@/lib/belongings-shared";
 import { houseKeyOf, pickStayNotes, stayNoteWhen, type StayNoteEntry } from "@/lib/stay-notes-shared";
 import { catNameKey } from "@/lib/cat-name-replace";
 import { getSiteConfig } from "@/lib/config-store";
@@ -201,6 +203,11 @@ export async function buildTodayBrief(date: string): Promise<TodayBrief[]> {
     ? await loadStayNotesMany(drafted.map((d) => houseOf(d.rows[0]))).catch(() => new Map<string, StayNoteEntry[]>())
     : new Map<string, StayNoteEntry[]>();
 
+  // ของฝากลูกค้า — วันรับเตือนถ่ายรูป วันกลับเตือนคืนของ · เปิดรายร้าน
+  const belongingsOn = cfg.automation?.belongings === true;
+  const belongingsOpts = resolveBelongings(cfg.belongings);
+  const belongings = belongingsOn ? await loadBelongings().catch(() => [] as BelongingsEntry[]) : [];
+
   const out: TodayBrief[] = drafted.map((d) => {
     const first = d.rows[0];
     const customer = customerOf(first);
@@ -257,6 +264,15 @@ export async function buildTodayBrief(date: string): Promise<TodayBrief[]> {
       }
       if (on("idCard") && customer && !customer.idCardUrl)
         todos.push({ text: "ยังไม่มีรูปบัตรประชาชน", tone: "amber" });
+    }
+
+    if (belongingsOn && (d.kind !== "groom" || (belongingsOpts.groom && !d.inStay))) {
+      const be = belongingsFor(belongings, d.rows.map((r) => r.id));
+      const has = hasBelongings(be) && !be!.returnedAt;
+      if ((d.kind === "checkout" || d.kind === "groom") && has)
+        todos.push({ text: `🎒 คืนของฝาก: ${belongingsSummary(be!)} — กด "คืนครบแล้ว" บนการ์ดนัด`, tone: "amber" });
+      else if ((d.kind === "checkin" || d.kind === "groom") && !hasBelongings(be) && belongingsOpts.checkinTodo)
+        todos.push({ text: "ลูกค้าฝากของมาไหม — ถ่ายรูปไว้บนการ์ดนัด กันลืมคืน", tone: "info" });
     }
 
     if (d.kind === "checkout") {

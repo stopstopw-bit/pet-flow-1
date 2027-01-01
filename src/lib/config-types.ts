@@ -1,4 +1,5 @@
 import type { CareSheetConfig } from "./care-sheet";
+import type { BelongingsConfig } from "./belongings-shared";
 import type { FormPostersConfig } from "./form-posters";
 import type { CustomerTextConfig } from "./customer-text";
 import type { SpeciesDef } from "./pet-kind";
@@ -197,6 +198,8 @@ export type AutomationConfig = {
   revenueForecast?: boolean;
   /** โน้ตบ้านต่อรอบเข้าพักบนการ์ดนัด + เตือนโน้ตรอบที่แล้วเมื่อบ้านเดิมมาใหม่ — ไม่มีค่า = ปิด (ร้านเดิมเหมือนเดิม ต้องเปิดเองรายร้าน) */
   stayNotes?: boolean;
+  /** ของฝากลูกค้า: ถ่ายรูปของบนการ์ดนัด + ปุ่มคืนครบแล้ว + เตือน/รูปใน Telegram — ไม่มีค่า = ปิด (ต้องเปิดเองรายร้าน) */
+  belongings?: boolean;
   /** การ์ด LINE ที่ร้านสร้างเอง (ส่งเอง/ส่งหลายคน/ส่งอัตโนมัติก่อน-หลังนัด) ดู src/lib/custom-cards.ts — ไม่มีค่า = เปิด (ไม่สร้างการ์ด = ไม่มีอะไรส่ง) · false = ปิด */
   customCards?: boolean;
   /** อาบน้ำระหว่างพักที่เพิ่มหลังบิลค่าห้องจ่ายจบแล้ว → ออกบิลอาบน้ำแยก — ไม่มีค่า = ปิด (รวมบิลค่าห้องเหมือนเดิม ต้องเปิดเองรายร้าน) */
@@ -509,6 +512,8 @@ export type SiteConfig = {
   };
   /** โครงใบเช็กลิสต์ดูแลน้องรายวัน (มื้อ รอบขับถ่าย ช่องเพิ่ม) — ตั้งในหน้าพิมพ์เช็กลิสต์ดูแล › ตั้งค่าแบบฟอร์ม */
   careSheetLayout?: CareSheetConfig;
+  /** ของฝากลูกค้า — ปุ่มลัดชื่อของ + การแจ้งเตือน (ใช้เมื่อเปิด automation.belongings) ตั้งที่ ตั้งค่า › รายการ */
+  belongings?: BelongingsConfig;
 };
 
 /** หัวข้อรายการที่ร้านสร้างเองในหน้าคิดเงิน (ตั้งที่ ตั้งค่า › คิดเงิน) */
