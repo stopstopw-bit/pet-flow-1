@@ -56,6 +56,43 @@ export function StaffIdCardButton({ customer, onDone }: { customer: CustomerReco
   );
 }
 
+/** ลบรูปบัตรประชาชนที่แนบไว้ (แนบผิด/ลูกค้าขอลบ) — ถามยืนยันก่อน */
+export function StaffIdCardRemove({ customer, onDone }: { customer: CustomerRecord; onDone: () => void }) {
+  const [busy, setBusy] = useState(false);
+  if (!customer.idCardUrl) return null;
+  const remove = async () => {
+    if (!confirm("ลบรูปบัตรประชาชนของลูกค้าคนนี้?\nลบแล้วกู้คืนไม่ได้")) return;
+    setBusy(true);
+    try {
+      const res = await fetch("/api/admin/intake-fill", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "idcard_remove", customerId: customer.id }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || "ลบไม่สำเร็จ");
+      toast("ลบรูปบัตรประชาชนแล้ว", "success");
+      onDone();
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "ลบไม่สำเร็จ", "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={remove}
+      aria-label="ลบรูปบัตรประชาชน"
+      title="ลบรูปบัตรประชาชน"
+      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-paper text-wait disabled:opacity-50"
+    >
+      <Icon name="trash" size={14} />
+    </button>
+  );
+}
+
 /**
  * พนักงานอัปเดตยากำจัดเห็บหมัดแทนลูกค้า — เลือกวิธี + วันที่ให้ยาล่าสุด (+ รูปหลักฐานถ้ามี) ทีละตัว
  */

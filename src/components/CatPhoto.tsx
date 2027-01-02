@@ -15,6 +15,7 @@ export function CatPhoto({
   size = 64,
   className = "",
   onPick,
+  onRemove,
   uploading,
 }: {
   src?: string | null;
@@ -23,6 +24,8 @@ export function CatPhoto({
   size?: number;
   className?: string;
   onPick?: (file: File) => void;
+  /** ส่งมา = มีปุ่ม ✕ มุมบนขวาให้ลบรูป (ถามยืนยันก่อน) */
+  onRemove?: () => void;
   uploading?: boolean;
 }) {
   const tr = useTr();
@@ -85,6 +88,22 @@ export function CatPhoto({
             {full && tr("เปลี่ยนรูป", "Change photo")}
           </>
         )}
+
+      {src && onRemove && !uploading && (
+        <button
+          type="button"
+          aria-label={tr("ลบรูป", "Remove photo")}
+          title={tr("ลบรูป", "Remove photo")}
+          onClick={() => {
+            if (confirm(tr(`ลบรูป ${name}?`, `Remove photo of ${name}?`))) onRemove();
+          }}
+          className={`absolute flex items-center justify-center rounded-full bg-black/55 text-white ${
+            full ? "right-2 top-2 h-9 w-9" : "-right-1 -top-1 h-6 w-6"
+          }`}
+        >
+          <Icon name="x" size={full ? 16 : 12} strokeWidth={2.6} />
+        </button>
+      )}
 
       {uploading && (
         <div className="absolute inset-0 flex items-center justify-center rounded-petflow-sm bg-card/75 text-[11px] font-bold text-brown">

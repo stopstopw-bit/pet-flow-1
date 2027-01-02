@@ -3058,11 +3058,12 @@ export async function registerCustomerFromLine(data: {
  * บันทึกรูปบัตรประชาชนผู้ปกครอง — แนบครั้งเดียวใช้ได้ทุกรอบที่เข้าพัก (แนบใหม่ = แทนรูปเดิม)
  * ต้องรัน migration customers.id_card_url ก่อน ไม่งั้นคืน need_sql
  */
-export async function setCustomerIdCard(customerId: string, url: string) {
+/** url = null → ลบรูปบัตรออก */
+export async function setCustomerIdCard(customerId: string, url: string | null) {
   const sb = getSupabase();
   if (!sb) {
     const c = memCustomers.get(customerId);
-    if (c) c.idCardUrl = url;
+    if (c) c.idCardUrl = url || undefined;
     return { ok: true as const };
   }
   const { error } = await sb.from("customers").update({ id_card_url: url }).eq("id", customerId).eq("tenant_id", requireTenantId());

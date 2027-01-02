@@ -182,10 +182,25 @@ export function BelongingsBox({
       {e.photos.length > 0 && (
         <div className="mt-1.5 flex gap-1.5 overflow-x-auto">
           {e.photos.map((p) => (
-            <a key={p} href={p} target="_blank" rel="noreferrer" className="shrink-0">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={p} alt="ของฝาก" className="h-28 w-28 rounded-petflow-sm object-cover ring-1 ring-wait/30" />
-            </a>
+            <div key={p} className="relative shrink-0">
+              <a href={p} target="_blank" rel="noreferrer" className="block">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={p} alt="ของฝาก" className="h-28 w-28 rounded-petflow-sm object-cover ring-1 ring-wait/30" />
+              </a>
+              <button
+                type="button"
+                disabled={busy}
+                aria-label="ลบรูปนี้"
+                title="ลบรูปนี้"
+                onClick={() => {
+                  if (!confirm("ลบรูปของฝากรูปนี้?")) return;
+                  post({ removePhoto: p }, "ลบรูปแล้ว");
+                }}
+                className="absolute right-1 top-1 flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white disabled:opacity-50"
+              >
+                <Icon name="x" size={14} strokeWidth={2.6} />
+              </button>
+            </div>
           ))}
         </div>
       )}
