@@ -35,6 +35,9 @@ import { useLocale, useTr } from "@/components/LocaleProvider";
 import { groomUsesCard } from "@/lib/intake-rules";
 import { ContentBlocks } from "@/components/ContentBlocks";
 
+/** เทียบชื่อน้องระหว่างนัดกับบัญชีลูกค้า — ไม่สนช่องว่าง/ตัวพิมพ์ */
+const nameKey = (name: string) => name.normalize("NFC").replace(/\s+/g, "").toLowerCase();
+
 type StayBooking = Booking & {
   checkin?: string;
   room?: string;
@@ -190,6 +193,8 @@ function ConsentContent() {
   const [vaccineUploading, setVaccineUploading] = useState("");
   // น้องทุกตัวในนัดนี้แนบสมุดวัคซีนไว้แล้ว (ขั้นแนบสมุดวัคซีน / พนักงานแนบให้) → ไม่ถามซ้ำ
   const [vaccineOnFile, setVaccineOnFile] = useState(false);
+  /** ชื่อน้อง (ตัดช่องว่าง/ตัวเล็ก) ที่มีรูปสมุดวัคซีนในบัญชีลูกค้าแล้ว — ใช้กับสวิตช์ "นัดอาบน้ำ ขอสมุดวัคซีนครั้งเดียว" */
+  const [petsWithVaccine, setPetsWithVaccine] = useState<string[]>([]);
   // มาจากการ์ดรวมขอข้อมูล (ไล่ทีละหน้า) — สมุดวัคซีนมีขั้นของตัวเองแล้ว ไม่ถามซ้ำในหน้านี้
   const inFlow = !!flowProgress(params, locale);
   const [fleaTickTreated, setFleaTickTreated] = useState(false);
@@ -211,6 +216,12 @@ function ConsentContent() {
   const massageLink = customerMode && params.get("kind") === "massage";
   const groomLink = customerMode && (params.get("kind") === "groom" || massageLink);
   const isGroom = booking?.service === "groom" || groomLink;
+  // นัดอาบน้ำขอสมุดวัคซีนครั้งเดียว (ร้านเปิดเองใน ตั้งค่า › การ์ดอัตโนมัติ · ค่าเริ่มต้นปิด):
+  // น้องที่มีรูปสมุดในบัญชีแล้วไม่ต้องเห็นช่องแนบซ้ำในหน้านี้ · เข้าพักยังขอทุกรอบ
+  const groomOnce = booking?.service === "groom" && config.automation?.groomVaccineOnce === true;
+  const vaccineAskCats = (groupCats.length ? groupCats : booking ? [{ id: booking.id, catName: booking.catName }] : []).filter(
+    (c) => !(groomOnce && petsWithVaccine.includes(nameKey(c.catName)))
+  );
   const mix = groomLink
     ? { massage: massageLink, bath: !massageLink }
     : massageMix(groupServices, lookupGroomPrograms(config));
@@ -271,6 +282,8 @@ function ConsentContent() {
       .then((r) => r.json())
       .then((d) => {
         const url = d?.customer?.idCardUrl || "";
+        const pets: { name?: string; vaccineCount?: number }[] = d?.customer?.cats || [];
+        setPetsWithVaccine(pets.filter((c) => (c.vaccineCount || 0) > 0).map((c) => nameKey(c.name || "")));
         setIdCardUrl(url);
         setIdCardOnFile(Boolean(url));
       })
@@ -585,7 +598,7 @@ function ConsentContent() {
               )}
 
               {/* ลิงก์จากหน้าข้อมูลลูกค้า / การ์ดรวมขอข้อมูล: สมุดวัคซีนมีขั้นของตัวเองแล้ว · แนบไว้แล้วก็ไม่ถามซ้ำ */}
-              {!customerMode && !inFlow && !vaccineOnFile && isFeatureOn(config, "vaccine") && (
+              {!customerMode && !inFlow && !vaccineOnFile && vaccineAskCats.length > 0 && isFeatureOn(config, "vaccine") && (
               <section className="mt-4 rounded-petflow border border-petflow-line bg-card p-4 shadow-petflow-sm">
                 <label className="flex items-center gap-1.5 text-xs font-bold text-petflow-chocolate">
                   <Icon name="image" size={14} />
@@ -605,7 +618,7 @@ function ConsentContent() {
                     {vaccineLegalNote(config, locale === "en")}
                   </p>
                 )}
-                {(groupCats.length ? groupCats : booking ? [{ id: booking.id, catName: booking.catName }] : []).map(
+                {vaccineAskCats.map(
                   (cat) => {
                     const photos = vaccineByCat[cat.id] || [];
                     return (
