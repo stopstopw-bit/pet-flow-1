@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Icon } from "@/components/Icon";
 import { toast } from "@/components/Toast";
 import { PreviewSendModal } from "@/components/PreviewSendModal";
-import { StaffFleaFill, StaffIdCardButton } from "@/components/StaffDocFill";
+import { StaffFleaFill, StaffIdCardButton, StaffIdCardRemove } from "@/components/StaffDocFill";
 import { VaccinePhotosAdmin } from "@/components/VaccinePhotosAdmin";
 import { useConfig } from "@/components/ConfigProvider";
 import { cardOn, isFeatureOn } from "@/lib/features";
@@ -52,6 +52,18 @@ export function CustomerIntakeCards({
   // พนักงานอัปเดตยาเห็บหมัดแทนลูกค้า (เปิดกล่องกรอกใต้รายการ)
   const [fleaFill, setFleaFill] = useState(false);
   const noLine = !customer.lineUserId;
+  const removeFleaPhoto = async (catId: string, url: string) => {
+    if (!confirm("ลบรูปหลักฐานยาเห็บหมัดรูปนี้?")) return;
+    const res = await fetch("/api/admin/intake-fill", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "flea_photo_remove", customerId: customer.id, catId, url }),
+    });
+    if (res.ok) {
+      toast("ลบรูปแล้ว", "success");
+      onDone();
+    } else toast("ลบไม่สำเร็จ", "error");
+  };
   const cats = customer.cats.filter((c) => catIds.includes(c.id));
 
   const infoDone = cats.length > 0 && cats.every((c) => c.groomHealthInfo);
@@ -315,7 +327,12 @@ export function CustomerIntakeCards({
                   </span>
                 )}
               </span>
-              {r.part === "idcard" && <StaffIdCardButton customer={customer} onDone={onDone} />}
+              {r.part === "idcard" && (
+                <>
+                  <StaffIdCardRemove customer={customer} onDone={onDone} />
+                  <StaffIdCardButton customer={customer} onDone={onDone} />
+                </>
+              )}
               {r.part === "fleaUpdate" && (
                 <button
                   type="button"
@@ -432,11 +449,22 @@ export function CustomerIntakeCards({
               <div key={f.cat.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px]">
                 <span className="flex items-center gap-1 font-bold text-brown-soft">💧 {f.cat.name}</span>
                 {[...f.info.photos].reverse().map((url, i) => (
-                  <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 font-bold text-ok underline">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={url} alt="หลักฐานยาเห็บหมัด" className="h-8 w-8 rounded border border-petflow-line object-cover" />
-                    {i === 0 && "หลักฐานยาเห็บหมัดล่าสุด"}
-                  </a>
+                  <span key={url} className="flex items-center">
+                    <a href={url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 font-bold text-ok underline">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={url} alt="หลักฐานยาเห็บหมัด" className="h-8 w-8 rounded border border-petflow-line object-cover" />
+                      {i === 0 && "หลักฐานยาเห็บหมัดล่าสุด"}
+                    </a>
+                    <button
+                      type="button"
+                      aria-label="ลบรูปนี้"
+                      title="ลบรูปนี้"
+                      onClick={() => removeFleaPhoto(f.cat.id, url)}
+                      className="flex h-8 w-8 items-center justify-center text-brown-faint"
+                    >
+                      <Icon name="x" size={13} />
+                    </button>
+                  </span>
                 ))}
               </div>
             ))}

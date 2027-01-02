@@ -135,7 +135,12 @@ export default function FinancePage() {
       description: form.description,
       date: form.date || TODAY(),
       // ส่ง receipt เฉพาะตอนแนบใหม่ (data URL) — ตอนแก้ไขไม่แนบใหม่ก็ไม่แตะรูปเดิม
-      ...(receipt.startsWith("data:") ? { receipt } : {}),
+      // แก้ไขแล้วกดเอารูปออก (เดิมมีรูป) → ส่ง "" = ลบรูปเดิม
+      ...(receipt.startsWith("data:")
+        ? { receipt }
+        : editingId && !receipt && records.find((x) => x.id === editingId)?.receiptUrl
+          ? { receipt: "" }
+          : {}),
     };
     if (editingId) {
       await fetch("/api/finance", {
@@ -195,6 +200,19 @@ export default function FinancePage() {
     } finally {
       setBusyReceipt(false);
     }
+  };
+
+  /** ลบรูปบิลของรายการ (จากแถวที่กางอยู่) — ตัวรายการยังอยู่ */
+  const removeRowReceipt = async (id: string) => {
+    if (!confirm("ลบรูปบิล/ใบเสร็จของรายการนี้?")) return;
+    const res = await fetch("/api/finance", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, receipt: "" }),
+    });
+    if (res.ok) toast("ลบรูปบิลแล้ว", "success");
+    else toast("ลบไม่สำเร็จ", "error");
+    load();
   };
 
   const del = async (id: string, title: string) => {
@@ -489,6 +507,17 @@ export default function FinancePage() {
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={r.receiptUrl} alt="บิล" className="h-7 w-7 rounded-full object-cover" />
                           ดูรูปบิล
+                        </button>
+                      ) : null}
+                      {r.receiptUrl ? (
+                        <button
+                          type="button"
+                          onClick={() => removeRowReceipt(r.id)}
+                          aria-label="ลบรูปบิล"
+                          title="ลบรูปบิล"
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-card text-wait"
+                        >
+                          <Icon name="trash" size={15} />
                         </button>
                       ) : (
                         <label className="flex h-10 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-card text-[11px] font-bold text-brown">

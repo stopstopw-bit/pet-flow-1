@@ -249,6 +249,20 @@ export default function ArticlesAdminPage() {
                   className="mt-2 h-24 w-full rounded-petflow-sm object-cover"
                 />
               )}
+              {(coverDataUrl || form.coverUrl) && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (!confirm("เอารูปปกออก? (กดบันทึกถึงจะลบจริง)")) return;
+                    setCoverDataUrl("");
+                    patch({ coverUrl: "" });
+                  }}
+                  className="mt-1 inline-flex min-h-[32px] items-center gap-1 text-[11px] font-bold text-wait underline"
+                >
+                  <Icon name="trash" size={12} /> เอารูปปกออก
+                </button>
+              )}
             </label>
             <div className="space-y-2">
               <label className="block text-xs font-bold text-brown-soft">
